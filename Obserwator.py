@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # Polski Obserwator Budżetowy — wersja z logo nr 26; kompletna aplikacja w jednym pliku Python.
-# Uruchom: streamlit run Polski_Obserwator_Budzetowy_4_FILMY.py
+# Uruchom: streamlit run Polski_Obserwator_Budzetowy_4_FILMY_SYNC.py
 # Biblioteki (instalacja jednorazowa):
 # pip install "streamlit>=1.49,<2" "pandas>=2.2,<3" "numpy>=1.26,<3" "plotly>=5.23,<7" "requests>=2.31,<3" "openpyxl>=3.1,<4"
 # Nie potrzeba dodatkowych plików .py, .mp4, .csv ani .json.
@@ -89,10 +89,8 @@ BRAND_SVG = '''<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" 
   <path d="M22 86H96V97H22Z" fill="#EC2838"/>
 </svg>'''
 
-# Ekran otwarcia: wybrany losowo film i jego pierwszy kadr z jednego pliku Python.
-# Poster pojawia się po pierwszym renderze Streamlit; odtwarzanie MP4 odbywa się
-# automatycznie bez dźwięku wewnątrz HTML5, bez YouTube/Pixabay/Pexels.
-POB_INTRO_ID = 'logo26_cztery_filmy_bez_warszawy_noca_v2'
+# Czołówka: pojedynczy iframe, jeden zegar (czas odtwarzanego filmu).
+POB_INTRO_ID = 'logo26_cztery_filmy_sync_v3'
 if st.session_state.get('_intro_version_seen') != POB_INTRO_ID:
     st.session_state['_intro_version_seen'] = POB_INTRO_ID
     st.session_state['splash_shown'] = False
@@ -102,175 +100,99 @@ if 'pob_intro_scene_index' not in st.session_state:
 
 
 def render_intro_first():
-    """Cztery osadzone filmy; tekst i wszystkie podpisy zawsze nad odtwarzaczem."""
     if st.session_state.get('splash_shown', False):
-        return
-
-    scene = POB_INTRO_SCENES[int(st.session_state['pob_intro_scene_index'])]
+        return False
+    if str(st.query_params.get('bez_intro', '0')) == '1':
+        st.session_state['splash_shown'] = True
+        return False
+    scene = POB_INTRO_SCENES[int(st.session_state['pob_intro_scene_index']) % len(POB_INTRO_SCENES)]
     logo_uri = 'data:image/svg+xml;base64,' + base64.b64encode(BRAND_SVG.encode('utf-8')).decode('ascii')
     poster_uri = 'data:image/jpeg;base64,' + scene['poster_b64']
-    video_uri = 'data:video/mp4;base64,' + scene['video_b64']
-    from html import escape as _escape
-    city = _escape(scene['city'])
-    caption = _escape(scene['caption'])
-    mobile_pos = scene['mobile']
-    video_speed = float(scene.get('speed', 1.0))
-    video_resolution = _escape(scene['resolution'])
-
-    # Pierwsza klatka i CAŁA TYPOGRAFIA są w dokumencie głównym Streamlit.
-    # Odtwarzacz w iframe dostaje tylko ruchome wideo; nie zasłoni już podpisów.
-    intro_css = """
-<style>
-html:has(.pob14-preframe),body:has(.pob14-preframe){overflow:hidden!important}
-.pob14-preframe,.pob14-ui,.pob14-preframe *,.pob14-ui *{box-sizing:border-box}
-.pob14-preframe{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;
- height:100dvh!important;z-index:2147482998!important;overflow:hidden!important;pointer-events:none!important;
- background:#091827!important;animation:pob14-close 10.1s linear forwards!important}
-.pob14-preframe img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;
- filter:brightness(.87) saturate(1.05)}
-.pob14-ui{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;
- height:100dvh!important;z-index:2147483070!important;pointer-events:none!important;
- overflow:hidden!important;color:#fff!important;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif!important;
- animation:pob14-close 10.1s linear forwards!important}
-.pob14-ui:before{content:'';position:absolute;inset:0;pointer-events:none;
- background:linear-gradient(90deg,rgba(2,10,23,.78) 0%,rgba(3,15,32,.58) 28%,rgba(3,15,32,.18) 67%,rgba(3,15,32,.07) 100%),
- linear-gradient(0deg,rgba(3,12,27,.34),transparent 25%)}
-.pob14-toprule{position:absolute;z-index:2;top:0;left:0;right:0;height:3px;
- background:linear-gradient(90deg,#fff 0%,#fff 54%,#e7344a 54%,#e7344a 100%)}
-.pob14-copy{position:absolute;left:clamp(20px,5vw,92px);top:50%;transform:translateY(-50%);
- width:min(760px,78vw);z-index:3;color:#fff!important}
-.pob14-brand{display:flex;gap:15px;align-items:center;margin-bottom:clamp(22px,4vh,38px)}
-.pob14-brand img{width:clamp(60px,6vw,88px);height:clamp(60px,6vw,88px);display:block;object-fit:contain}
-.pob14-brand-label{font-size:clamp(.65rem,.89vw,.8rem);font-weight:800;letter-spacing:.11em;
- color:#fff!important;text-shadow:0 2px 14px #0009;line-height:1.4}
-.pob14-brand-line{height:2px;background:#e7344a;width:44px;margin-top:9px}
-.pob14-title{font-size:clamp(2rem,4.3vw,4.55rem)!important;line-height:1.035!important;
- font-weight:890!important;letter-spacing:-.05em;margin:0!important;color:white!important;
- -webkit-text-fill-color:white!important;text-shadow:0 3px 18px #0009}
-.pob14-motto{margin-top:17px;font-size:clamp(.85rem,1.12vw,1.05rem);font-weight:720;
- color:#fff!important;text-shadow:0 2px 12px #000b}
-.pob14-desc{font-size:clamp(.72rem,.97vw,.86rem);font-weight:570;margin-top:9px;
- color:#e6effa!important;text-shadow:0 1px 9px #0009}
-.pob14-loading{margin-top:30px;width:min(320px,78vw)}
-.pob14-loadlabel{display:flex;justify-content:space-between;align-items:center;
- font-weight:800;font-size:.67rem;letter-spacing:.11em;color:#fff!important;margin-bottom:11px}
-.pob14-track{height:3px;background:#ffffff4d;border-radius:999px;overflow:hidden}
-.pob14-track:after{content:'';display:block;width:0;height:100%;border-radius:999px;
- background:linear-gradient(90deg,#fff,#fff 65%,#e7344a);animation:pob14-progress 9.4s linear forwards}
-.pob14-footer{position:absolute;z-index:4;left:clamp(18px,4vw,75px);right:clamp(18px,4vw,75px);
- bottom:clamp(16px,2.6vh,32px);display:flex;align-items:flex-end;justify-content:space-between;
- gap:16px;max-width:calc(100vw - 36px);font-size:clamp(.64rem,.8vw,.82rem);
- font-weight:760;letter-spacing:.035em;color:white!important}
-.pob14-footer span{display:inline-block;max-width:50%;padding:9px 13px;border-radius:9px;
- background:rgba(2,13,30,.64)!important;backdrop-filter:blur(8px);
- color:#fff!important;text-shadow:0 1px 9px #000e!important;
- border:1px solid rgba(255,255,255,.13)}
-.pob14-footer span:last-child{text-align:right;margin-left:auto;white-space:normal}
-.stApp .st-key-pob13_player{position:fixed!important;inset:0!important;
+    # Kontener nie blokuje dokumentu po zakończeniu. CSS jest tylko awaryjnym
+    # bezpiecznikiem na wypadek zablokowanego JS, nie steruje normalną animacją.
+    st.markdown('''<style>
+.st-key-pob_intro_sync_v3:has(iframe){position:fixed!important;inset:0!important;
  width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;
- min-width:100vw!important;min-height:100vh!important;overflow:hidden!important;
- border:0!important;margin:0!important;padding:0!important;z-index:2147483000!important;
- background:transparent!important;animation:pob14-close 10.1s linear forwards!important}
-.stApp .st-key-pob13_player > div,.stApp .st-key-pob13_player [data-testid="stCustomComponentV1"],
-.stApp .st-key-pob13_player iframe{position:absolute!important;inset:0!important;
- width:100%!important;height:100%!important;min-height:100%!important;min-width:100%!important;
- max-width:none!important;border:none!important;margin:0!important;padding:0!important;
- background:transparent!important;display:block!important;box-shadow:none!important}
-.stApp .st-key-intro_skip{position:fixed!important;right:clamp(15px,3vw,36px)!important;
- top:clamp(14px,2vw,26px)!important;z-index:2147483100!important;
- animation:pob14-close 10.1s linear forwards!important}
-.stApp .st-key-intro_skip button{min-height:38px!important;border:1px solid #ffffff80!important;
- background:#041527c9!important;color:#fff!important;border-radius:999px!important;
- padding:5px 16px!important;box-shadow:0 4px 18px #0006!important}
-.stApp .st-key-intro_skip button p{color:#fff!important;font-size:.78rem!important;font-weight:780!important}
-@keyframes pob14-progress{to{width:100%}}
-@keyframes pob14-close{0%,91%{opacity:1;visibility:visible}
- 99%{opacity:0}100%{opacity:0;visibility:hidden}}
-@media(max-aspect-ratio:4/5){
- .pob14-preframe img{object-position:__MOBILE_POS__}
- .pob14-ui:before{background:linear-gradient(180deg,#041024d1 0%,#06172d91 33%,#06172d1e 63%,#051021be 100%)}
- .pob14-copy{top:9vh;left:20px;right:20px;width:calc(100vw - 40px);transform:none}
- .pob14-brand{margin-bottom:17px;gap:11px}.pob14-brand img{width:65px;height:65px}
- .pob14-title{font-size:clamp(1.83rem,8.1vw,3.1rem)!important}
- .pob14-motto{font-size:.83rem;margin-top:13px}.pob14-desc{font-size:.71rem}
- .pob14-loading{margin-top:22px;width:min(235px,70vw)}
- .pob14-footer{left:14px;right:14px;bottom:15px;gap:5px;font-size:.56rem}
- .pob14-footer span{padding:7px 8px;max-width:51%}
-}
-</style>""".replace('__MOBILE_POS__',mobile_pos)
-
-    intro_markup=(intro_css
-      + '<section class="pob14-preframe" aria-hidden="true">'
-      + f'<img src="{poster_uri}" alt="" loading="eager" decoding="sync">'
-      + '</section><section class="pob14-ui" aria-label="Ekran startowy Polskiego Obserwatora Budżetowego">'
-      + '<div class="pob14-toprule"></div><div class="pob14-copy">'
-      + '<div class="pob14-brand">'
-      + f'<img src="{logo_uri}" alt="Logo Polskiego Obserwatora Budżetowego">'
-      + '<div><div class="pob14-brand-label">POLSKA · ANALITYKA PUBLICZNA</div>'
-      + '<div class="pob14-brand-line"></div></div></div>'
-      + '<h1 class="pob14-title">Polski Obserwator<br>Budżetowy</h1>'
-      + '<div class="pob14-motto">Dane. Decyzje. Odpowiedzialność.</div>'
-      + '<div class="pob14-desc">Portal analizy finansów publicznych</div>'
-      + '<div class="pob14-loading"><div class="pob14-loadlabel">'
-      + '<span>OTWIERANIE OBSERWATORA</span><span>● ● ●</span></div>'
-      + '<div class="pob14-track"></div></div></div>'
-      + '<div class="pob14-footer">'
-      + f'<span>{city} · {caption}</span>'
-      + f'<span>FILM UŻYTKOWNIKA · {video_resolution}</span>'
-      + '</div></section>')
-    st.markdown(intro_markup,unsafe_allow_html=True)
-
-    # Iframe wyświetla WYŁĄCZNIE film (nie zawiera napisów, które mogłyby zniknąć).
-    # Poster znika dopiero, gdy przeglądarka rzeczywiście odtworzy pierwszą klatkę.
-    player_html="""<!doctype html><html lang="pl"><head><meta charset="utf-8">
+ min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;
+ overflow:hidden!important;background:transparent!important;z-index:2147483000!important;
+ animation:pobSyncFailOpen 45s step-end forwards!important}
+.st-key-pob_intro_sync_v3:has(iframe) iframe{position:fixed!important;inset:0!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;
+ border:0!important;margin:0!important;padding:0!important;background:transparent!important;display:block!important}
+.st-key-pob_intro_sync_v3.pob-sync-done{display:none!important;pointer-events:none!important}
+[data-testid="stElementContainer"]:has(#pob-sync-report-ready),
+[data-testid="stMarkdownContainer"]:has(#pob-sync-report-ready){display:none!important}
+@keyframes pobSyncFailOpen{from{visibility:visible}to{visibility:hidden;pointer-events:none}}
+</style>''', unsafe_allow_html=True)
+    player_html = r'''<!doctype html><html lang="pl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
-*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent!important}
-#stage{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;isolation:isolate}
-#still,#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
-#still{z-index:0;display:block;opacity:1;filter:brightness(.87) saturate(1.05);transition:opacity .22s ease}
-#video{z-index:1;background:transparent;opacity:0;filter:brightness(.87) saturate(1.05);transition:opacity .22s ease}
-#stage.playing #video{opacity:1}#stage.playing #still{opacity:0}
-#fallback{display:none;position:absolute;z-index:3;right:16px;top:70px;padding:9px 14px;
- border-radius:999px;border:1px solid #fffa;background:#082346e8;color:white;
- font:700 13px system-ui;cursor:pointer}
-#stage.manual #fallback{display:block}
-@media(max-aspect-ratio:4/5){#still,#video{object-position:__MOBILE_POS__}}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent;color:#fff;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+#stage{position:fixed;inset:0;overflow:hidden;isolation:isolate;background:#091827;color:#fff}
+#stage[hidden]{display:none!important}
+#still,#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;filter:brightness(.87) saturate(1.05);pointer-events:none}
+#still{z-index:0;display:block}#video{z-index:1;opacity:0;background:transparent}
+#stage.playing #video{opacity:1}
+#shade{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(90deg,rgba(2,10,23,.78),rgba(3,15,32,.58) 28%,rgba(3,15,32,.18) 67%,rgba(3,15,32,.07)),linear-gradient(0deg,rgba(3,12,27,.34),transparent 25%)}
+#toprule{position:absolute;z-index:3;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#fff 54%,#e7344a 54%)}
+#copy{position:absolute;left:clamp(20px,5vw,92px);top:50%;transform:translateY(-50%);width:min(760px,78vw);z-index:3}
+#brand{display:flex;gap:15px;align-items:center;margin-bottom:clamp(22px,4vh,38px)}
+#brand img{width:clamp(60px,6vw,88px);height:clamp(60px,6vw,88px);object-fit:contain;display:block}
+#brandlabel{font-size:clamp(.65rem,.89vw,.8rem);font-weight:800;letter-spacing:.11em;text-shadow:0 2px 14px #0009;line-height:1.4}
+#brandline{height:2px;background:#e7344a;width:44px;margin-top:9px}
+h1{font-size:clamp(2rem,4.3vw,4.55rem);line-height:1.035;font-weight:890;letter-spacing:-.05em;margin:0;color:white;text-shadow:0 3px 18px #0009}
+#motto{margin-top:17px;font-size:clamp(.85rem,1.12vw,1.05rem);font-weight:720;text-shadow:0 2px 12px #000b}
+#desc{font-size:clamp(.72rem,.97vw,.86rem);font-weight:570;margin-top:9px;color:#e6effa;text-shadow:0 1px 9px #0009}
+#loading{margin-top:30px;width:min(320px,78vw)}
+#loadlabel{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:.67rem;letter-spacing:.11em;margin-bottom:11px}
+#track{height:3px;background:#ffffff4d;border-radius:999px;overflow:hidden}
+#fill{height:100%;width:100%;transform:scaleX(0);transform-origin:left center;border-radius:999px;background:linear-gradient(90deg,#fff,#fff 65%,#e7344a);will-change:transform}
+#scene-caption{position:absolute;z-index:4;right:max(20px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));max-width:85vw;text-align:right;color:#fff;font-size:clamp(.66rem,.84vw,.85rem);font-weight:700;letter-spacing:.035em;text-shadow:0 1px 4px #000,0 2px 12px #000;line-height:1.4}
+#skip{position:absolute;z-index:5;right:clamp(15px,3vw,36px);top:clamp(14px,2vw,26px);min-height:38px;border:1px solid #ffffff80;background:#041527c9;color:#fff;border-radius:999px;padding:5px 16px;font:780 .78rem system-ui;cursor:pointer}
+@media(max-aspect-ratio:4/5){#still,#video{object-position:__MOBILE_POS__}#shade{background:linear-gradient(180deg,#041024d1,#06172d91 33%,#06172d1e 63%,#051021be)}#copy{top:12vh;left:20px;right:20px;width:calc(100vw - 40px);transform:none}#brand{margin-bottom:17px;gap:11px}#brand img{width:65px;height:65px}h1{font-size:clamp(1.83rem,8.1vw,3.1rem)}#motto{font-size:.83rem;margin-top:13px}#desc{font-size:.71rem}#loading{margin-top:22px;width:min(235px,70vw)}#scene-caption{right:14px;bottom:15px}}
 </style></head><body>
-<section id="stage"><img id="still" src="__POSTER__" alt="">
-<video id="video" src="__VIDEO__" poster="__POSTER__" autoplay muted loop playsinline webkit-playsinline
- preload="auto" disablepictureinpicture aria-hidden="true"></video>
-<button id="fallback" type="button">▶ Odtwórz film</button></section>
-<script>(function(){'use strict';
-const v=document.getElementById('video'),p=document.getElementById('stage'),b=document.getElementById('fallback');
-v.muted=true;v.defaultMuted=true;v.autoplay=true;v.playsInline=true;
-v.setAttribute('muted','');v.setAttribute('playsinline','');v.playbackRate=__SPEED__;
-let visible=false;
-function onframe(){if(!visible){visible=true;p.classList.add('playing');p.classList.remove('manual');}}
-function play(){if(!v.paused)return;try{const promise=v.play();
- if(promise&&promise.then){promise.then(function(){
-   if('requestVideoFrameCallback' in v)v.requestVideoFrameCallback(onframe);
-   else if(v.currentTime>0)onframe();
- }).catch(function(){p.classList.add('manual');});}}
- catch(e){p.classList.add('manual');}}
-v.addEventListener('playing',function(){if('requestVideoFrameCallback' in v)v.requestVideoFrameCallback(onframe);});
-v.addEventListener('timeupdate',function(){if(v.currentTime>.02)onframe();});
-v.addEventListener('error',function(){p.classList.add('manual');});
-b.addEventListener('click',function(){p.classList.remove('manual');play();});
-document.addEventListener('visibilitychange',function(){if(!document.hidden)play();});
-play();if(v.readyState<2)v.addEventListener('canplay',play,{once:true});
-})();</script></body></html>"""
-    player_html=(player_html.replace('__POSTER__',poster_uri).replace('__VIDEO__',video_uri)
-        .replace('__MOBILE_POS__',mobile_pos).replace('__SPEED__',f'{video_speed:.3f}'))
-    with st.container(key='pob13_player'):
-        components.html(player_html,height=900,scrolling=False)
-    with st.container(key='intro_skip'):
-        if st.button('Pomiń intro →',key='pob14_skip'):
-            st.session_state['splash_shown']=True
-            st.rerun()
-    st.session_state['splash_shown']=True
+<section id="stage" aria-label="Ekran startowy Polskiego Obserwatora Budżetowego">
+<img id="still" src="__POSTER__" alt="" decoding="async">
+<video id="video" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
+<div id="shade"></div><div id="toprule"></div><div id="copy">
+<div id="brand"><img src="__LOGO__" alt="Logo Polskiego Obserwatora Budżetowego"><div><div id="brandlabel">POLSKA · ANALITYKA PUBLICZNA</div><div id="brandline"></div></div></div>
+<h1>Polski Obserwator<br>Budżetowy</h1><div id="motto">Dane. Decyzje. Odpowiedzialność.</div><div id="desc">Portal analizy finansów publicznych</div>
+<div id="loading"><div id="loadlabel"><span id="status">PRZYGOTOWANIE</span><span id="percent">0%</span></div><div id="track" role="progressbar" aria-label="Postęp czołówki" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill"></div></div></div></div>
+<div id="scene-caption">__CAPTION__</div><button id="skip" type="button">Pomiń intro →</button></section>
+<script type="application/octet-stream" id="media-data">__VIDEO_B64__</script>
+<script>(()=>{'use strict';
+const v=document.getElementById('video'),stage=document.getElementById('stage'),fill=document.getElementById('fill'),percent=document.getElementById('percent'),status=document.getElementById('status'),track=document.getElementById('track');
+let done=false,starting=false,started=false,ready=false,reportReady=false,url=null,raf=0,watch=0,gate=0,firstFrameTimer=0,frameRequest=0,lastTime=0,lastAdvance=0,framePending=false,wrapper=null,parentDoc=null,lastPercent=-1;
+try{parentDoc=window.parent.document;wrapper=window.frameElement?.closest('.st-key-pob_intro_sync_v3')||null;}catch(e){}
+function progress(p){p=Math.max(0,Math.min(1,p));fill.style.transform=`scaleX(${p})`;const n=p===1?100:Math.min(99,Math.floor(p*100));if(n!==lastPercent){lastPercent=n;percent.textContent=n+'%';track.setAttribute('aria-valuenow',String(n));}}
+function finish(reason){if(done)return;done=true;cancelAnimationFrame(raf);clearInterval(watch);clearInterval(gate);clearTimeout(firstFrameTimer);if(frameRequest&&v.cancelVideoFrameCallback)v.cancelVideoFrameCallback(frameRequest);if(reason==='ended')progress(1);stage.dataset.finishReason=reason;stage.hidden=true;try{wrapper=wrapper||window.frameElement?.closest('.st-key-pob_intro_sync_v3');if(wrapper){wrapper.classList.add('pob-sync-done');wrapper.style.setProperty('display','none','important');}else if(window.frameElement){window.frameElement.style.setProperty('display','none','important');}}catch(e){}v.pause();v.removeAttribute('src');v.load();if(url)URL.revokeObjectURL(url);}
+function tick(){if(done||!started)return;if(v.ended){finish('ended');return;}const t=v.currentTime;if(t>lastTime+.001){lastTime=t;lastAdvance=performance.now();}if(Number.isFinite(v.duration)&&v.duration>0)progress(Math.min(.999999,t/v.duration));raf=requestAnimationFrame(tick);}
+function firstFrame(){if(done||started||v.paused||v.readyState<2)return;started=true;clearTimeout(firstFrameTimer);stage.classList.add('playing');status.textContent='OTWIERANIE OBSERWATORA';lastTime=v.currentTime;lastAdvance=performance.now();tick();}
+function onPlaying(){if(done||started||framePending)return;framePending=true;if(typeof v.requestVideoFrameCallback==='function'){frameRequest=v.requestVideoFrameCallback(()=>{framePending=false;firstFrame();});}else{firstFrameTimer=setTimeout(()=>{framePending=false;firstFrame();},0);}}
+function startIfReady(){if(done||starting||!ready||!reportReady)return;starting=true;v.muted=true;v.defaultMuted=true;v.playsInline=true;v.playbackRate=__SPEED__;v.play().catch(()=>finish('autoplay-blocked'));}
+function checkGate(){if(done)return;if(!parentDoc||window.parent===window)reportReady=true;else try{reportReady=!!parentDoc.getElementById('pob-sync-report-ready');}catch(e){reportReady=true;}if(v.readyState>=4)ready=true;startIfReady();}
+v.addEventListener('canplaythrough',()=>{ready=true;checkGate();});v.addEventListener('playing',onPlaying);v.addEventListener('timeupdate',()=>{if(!started&&starting&&!v.paused&&v.currentTime>0&&!('requestVideoFrameCallback' in v))firstFrame();});v.addEventListener('ended',()=>finish('ended'));v.addEventListener('error',()=>finish('media-error'));document.getElementById('skip').addEventListener('click',()=>finish('skip'));
+const began=performance.now();gate=setInterval(checkGate,100);watch=setInterval(()=>{if(done)return;const now=performance.now();if(!started&&now-began>25000){finish('startup-timeout');return;}if(started&&!document.hidden&&now-lastAdvance>4000){finish('playback-timeout');}},200);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastAdvance=performance.now();if(started&&!done&&v.paused&&!v.ended)v.play().catch(()=>finish('resume-error'));}});
+// Cały MP4 już jest w iframe. Blob zapewnia lokalne źródło bez pobierania w trakcie odtwarzania.
+try{const data=document.getElementById('media-data');const encoded=data.textContent.trim();const chunks=[];for(let i=0;i<encoded.length;i+=1048576){const binary=atob(encoded.slice(i,i+1048576));const bytes=new Uint8Array(binary.length);for(let j=0;j<binary.length;j++)bytes[j]=binary.charCodeAt(j);chunks.push(bytes);}data.remove();url=URL.createObjectURL(new Blob(chunks,{type:'video/mp4'}));v.src=url;v.load();checkGate();}catch(e){finish('decode-error');}
+})();</script></body></html>'''
+    # Podstawienie w jednym przebiegu: brak wielokrotnego kopiowania dużego filmu.
+    import re as _re
+    replacements = {
+        '__POSTER__': poster_uri, '__LOGO__': logo_uri,
+        '__CAPTION__': escape(scene['city'] + ' · ' + scene['caption']),
+        '__MOBILE_POS__': scene['mobile'], '__SPEED__': f"{float(scene.get('speed', 1.0)):.3f}",
+        '__VIDEO_B64__': scene['video_b64'],
+    }
+    player_html = _re.sub(r'__[A-Z0-9_]+__', lambda m: replacements[m.group()], player_html)
+    with st.container(key='pob_intro_sync_v3'):
+        components.html(player_html, height=0, scrolling=False)
+    st.session_state['splash_shown'] = True
+    return True
 
-render_intro_first()
+
+_pob_intro_emitted = render_intro_first()
 
 
 # =============================================================
@@ -2533,64 +2455,6 @@ header[data-testid="stHeader"] {{height:0!important;min-height:0!important;displ
 @media(max-width:810px){{.game5-progress{{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}}
  .game5-stage{{padding:10px 9px;gap:7px;}}.game5-stage strong{{font-size:.73rem;}}
  .game5-stage span{{width:26px;height:26px;flex-basis:26px;}}}}
-/* Film otwierający jest pełnoekranowy, automatyczny i znika bez przeładowania. */
-.intro-overlay {{position:fixed;z-index:100000;inset:0;overflow:hidden;isolation:isolate;
- background:linear-gradient(135deg,#07162b,#0b3152 52%,#235e91);color:white;display:flex;align-items:center;
- animation:intro-close 8.2s linear forwards;}}
-.intro-overlay::after {{content:"";position:absolute;inset:0;z-index:1;
- background:linear-gradient(90deg,rgba(2,10,27,.82),rgba(2,10,25,.2) 75%),
- linear-gradient(0deg,rgba(4,15,36,.7),transparent 50%,rgba(4,15,36,.35));}}
-/* Rezerwowe style starej czołówki; aktualnie używane jest wideo HTML5. */
-.intro-poster {{position:absolute;inset:0;background-position:center 48%;background-repeat:no-repeat;
- background-size:cover;transform:scale(1.05);filter:saturate(1.08) contrast(1.06);}}
-.intro-logo-row {{display:flex;align-items:center;gap:25px;margin-bottom:18px;}}
-.intro-logo {{width:clamp(90px,10vw,136px);height:clamp(90px,10vw,136px);
- flex:none;filter:drop-shadow(0 0 30px rgba(70,178,255,.26));}}
-.intro-place {{position:absolute;bottom:32px;left:clamp(22px,5.5vw,110px);
- z-index:4;color:rgba(235,246,255,.87);font-weight:750;letter-spacing:.04em;font-size:.76rem;}}
-.intro-place b {{color:white;font-size:.86rem;}}
-@media(max-width:760px) {{.intro-logo-row {{gap:10px;margin-bottom:8px;}}
- .intro-logo {{width:88px;height:88px;}}.intro-place {{bottom:68px;font-size:.68rem;}}
- .intro-credit {{bottom:24px!important;left:22px;right:auto!important;font-size:.64rem!important;}}}}
-.intro-video {{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;opacity:.98;
- filter:saturate(1.05) contrast(1.06);animation:intro-video-move 8s ease-out both;}}
-@keyframes intro-video-move {{0%{{transform:scale(1.03)}}100%{{transform:scale(1.13)}}}}
-.intro-credit {{position:absolute;bottom:30px;right:34px;font-size:.72rem;font-weight:600;
- color:#bfd5e6;z-index:3;letter-spacing:.04em;opacity:.8;}}
-.intro-credit a {{color:#c2edff!important;text-decoration:none;border-bottom:1px solid rgba(194,237,255,.38);}}
-.intro-credit a:hover {{color:#ffffff!important;}}
-.intro-pulses {{display:flex;gap:6px;align-items:center;}}
-.intro-pulses i {{width:6px;height:6px;display:block;border-radius:50%;background:#83deff;
- animation:intro-dot 1.1s ease-in-out infinite alternate;}}
-.intro-pulses i:nth-child(2){{animation-delay:.2s}}
-.intro-pulses i:nth-child(3){{animation-delay:.4s}}
-@keyframes intro-dot {{to {{opacity:.25;transform:translateY(-4px)}}}}
-.intro-content {{position:relative;z-index:2;padding:clamp(25px,7.5vw,150px);width:min(100%,1080px);
- animation:intro-title-reveal .85s ease-out both;}}
-@keyframes intro-title-reveal {{from{{opacity:0;transform:translateY(19px)}}to{{opacity:1;transform:translateY(0)}}}}
-.intro-badge {{display:inline-flex;align-items:center;gap:12px;border:1px solid rgba(138,213,255,.4);
- background:rgba(20,75,132,.38);border-radius:100px;padding:9px 17px;
- color:#bceaff;font-size:.75rem;font-weight:850;letter-spacing:.16em;}}
-.intro-heading {{font-size:clamp(2.6rem,7.6vw,7rem);letter-spacing:-.07em;
- line-height:.98;font-weight:900;margin:27px 0 20px;text-shadow:0 8px 36px rgba(0,0,0,.24);}}
-.intro-heading b {{color:#8cecff;}}
-.intro-tagline {{font-size:clamp(1rem,1.65vw,1.6rem);font-weight:780;letter-spacing:.07em;color:#d6eeff;}}
-.intro-desc {{display:none!important;}}
-.intro-loading {{max-width:420px;margin-top:55px;}}
-.intro-loading-label {{display:flex;justify-content:space-between;font-size:.75rem;font-weight:780;
- letter-spacing:.13em;color:#c3def6;}}
-.intro-loading-track {{height:5px;margin-top:14px;border-radius:20px;overflow:hidden;background:rgba(176,215,255,.19);}}
-.intro-loading-progress {{height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,#51cbff,#96e7e7,#fad07e);
- box-shadow:0 0 18px rgba(130,233,255,.6);animation:intro-progress 7.45s ease-in-out forwards;}}
-.stApp .st-key-intro_skip {{position:fixed!important;right:clamp(18px,4vw,80px);top:30px;z-index:100001!important;
- animation:intro-hide-skip 8.2s linear forwards;}}
-.stApp .st-key-intro_skip button {{color:#fff!important;background:rgba(8,32,69,.58)!important;
- border:1px solid rgba(202,229,253,.42)!important;border-radius:999px!important;padding:9px 18px!important;
- backdrop-filter:blur(12px)!important;}}
-.stApp .st-key-intro_skip button p {{font-weight:750!important;color:#fff!important;}}
-@keyframes intro-progress {{0%{{width:0}} 16%{{width:17%}} 50%{{width:57%}} 85%{{width:90%}} 100%{{width:100%}}}}
-@keyframes intro-close {{0%,86%{{opacity:1;visibility:visible;pointer-events:auto}}100%{{opacity:0;visibility:hidden;pointer-events:none}}}}
-@keyframes intro-hide-skip {{0%,85%{{opacity:1;visibility:visible;pointer-events:auto}}100%{{opacity:0;visibility:hidden;pointer-events:none}}}}
 @media(max-width:1180px) {{
  .nav-brand-name {{font-size:1.44rem;}}.nav-brand-tagline {{font-size:.76rem;}}
  .nav-meta {{display:none;}}.stApp .st-key-site_nav .st-key-nav_tabs button p {{font-size:.78rem!important;}}
@@ -2611,9 +2475,6 @@ header[data-testid="stHeader"] {{height:0!important;min-height:0!important;displ
  .stApp .st-key-site_nav .st-key-nav_theme button p {{font-size:.65rem!important;}}
  .stApp .st-key-top_filters {{padding:14px 14px!important;}}
  .filter-topline {{align-items:start;flex-direction:column;gap:5px;}}
- .intro-heading {{font-size:clamp(2.65rem,11vw,4.3rem);}}
- .intro-content {{padding:26px;}}
- .intro-loading {{margin-top:38px;}}
  .stApp .kpi-card {{min-height:0!important;}}
 }}
 /* 6.0 — ujednolicone karty wykresów, rozbudowane decyzje gry */
@@ -2644,8 +2505,6 @@ header[data-testid="stHeader"] {{height:0!important;min-height:0!important;displ
     .stApp .st-key-cofog_panel_rank,.stApp .st-key-cofog_panel_trend {{min-height:0!important;}}
 }}
 @media(prefers-reduced-motion:reduce) {{
- .intro-overlay,.stApp .st-key-intro_skip {{animation-duration:.15s!important;}}
- .intro-loading-progress {{animation-duration:.15s!important;}}
  .stApp * {{scroll-behavior:auto!important;}}
 }}
 </style>
@@ -3183,3 +3042,6 @@ if st.session_state.current_tab in (TAB_1,TAB_2,TAB_3):
             "suma jednostek nie jest skonsolidowanym rachunkiem sektora."
         )
 
+# Znacznik gotowości raportu: iframe nie rusza z filmem przed wyrenderowaniem strony.
+if _pob_intro_emitted:
+    st.markdown('<span id="pob-sync-report-ready" hidden></span>', unsafe_allow_html=True)
