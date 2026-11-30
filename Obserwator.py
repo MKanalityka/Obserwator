@@ -1041,11 +1041,208 @@ def cofog_show_cofog(palette: dict):
     st.link_button('Źródło, metadane i aktualizacje Eurostatu', cofog_BROWSER_URL)
 
 
+# =============================================================
+# FINANSE PUBLICZNE / TWÓJ RACHUNEK OD PAŃSTWA
+# ESA 2010 — niezależne opracowanie Polskiego Obserwatora Budżetowego.
+# =============================================================
+POB_GUS_FISCAL_URL = 'https://publikacje.new.stat.gov.pl/portal-publikacje/deficyt-i-dlug-sektora-instytucji-rzadowych-i-samorzadowych-w-latach-2022-2025-0'
+POB_GUS_POP_URL = 'https://ssgk.stat.gov.pl/03.2026/Ludnosc.html'
+POB_GUS_POP_FINAL_URL = 'https://publikacje.new.stat.gov.pl/portal-publikacje/ludnosc-stan-i-struktura-ludnosci-oraz-ruch-naturalny-w-przekroju-terytorialnym-w-2025-r-stan-w-dniu-31-grudnia'
+POB_FOR_URL = 'https://for.org.pl/2026/08/05/komentarz-for-11-2026-rachunek-od-panstwa-za-2025-rok/'
+POB_COF_FALLBACK_URL = 'https://ec.europa.eu/eurostat/statistics-explained/SEPDF/cache/10912.pdf#page=5'
+# GUS, notyfikacja z 21.10.2026, mln zł: dochody, wydatki, dług EDP, PKB.
+POB_FISCAL = {2022:(1236579,1341054,1512812,3100850),
+              2023:(1422920,1600363,1691261,3415274),
+              2024:(1569887,1806449,2012620,3669531),
+              2025:(1707618,1991233,2335137,3915394)}
+# GUS: stan ludności 31 XII, w tys. osób. 2024–2025 z publikacji 29.04.2026.
+POB_POP = {2016:38433,2017:38434,2018:38411,2019:38383,2020:38089,
+           2021:37908,2022:37766,2023:37637,2024:37489.1,2025:37332.5}
+# Eurostat, tabela 1 COFOG 2024, udziały w PKB z dokładnością 0,1 p.p.
+POB_COF_PCT_2024 = dict(zip(cofog_TOP, [5.2,2.9,2.4,6.1,0.7,0.6,6.1,1.4,5.6,18.2]))
+POB_COF_EXAMPLES = {'GF01':'Administracja, instytucje publiczne, odsetki od długu',
+ 'GF02':'Wojsko i obronność', 'GF03':'Policja, straż pożarna, sądy',
+ 'GF04':'Transport, infrastruktura, wsparcie gospodarki', 'GF05':'Gospodarka odpadami, ochrona środowiska',
+ 'GF06':'Mieszkalnictwo, infrastruktura komunalna', 'GF07':'Szpitale, leczenie i profilaktyka',
+ 'GF08':'Kultura, sport, rekreacja i religia', 'GF09':'Szkoły, przedszkola, szkolnictwo wyższe',
+ 'GF10':'Emerytury, renty, świadczenia rodzinne i pomoc społeczna'}
+
+
+def pob_fiscal_frame():
+    rows=[]
+    for y,(r,e,d,gdp) in POB_FISCAL.items():
+        b=ANNUAL_TOTALS[y]
+        rows.append({'Rok':y,'Dochody S.13':r/1000,'Wydatki S.13':e/1000,
+                     'Saldo S.13':(r-e)/1000,'Dług EDP':d/1000,'PKB':gdp/1000,
+                     'Dochody budżetu':b['income_actual'],'Wydatki budżetu':b['spend_actual'],
+                     'Saldo budżetu':b['income_actual']-b['spend_actual'],
+                     'Saldo S.13 / PKB':100*(r-e)/gdp,'Dług / PKB':100*d/gdp,
+                     'Wydatki / PKB':100*e/gdp})
+    return pd.DataFrame(rows)
+
+
+@st.cache_data(ttl=6*3600, show_spinner=False)
+def pob_bill_cofog():
+    """Pobieranie wyłącznie MIO_NAC; nie obciąża startu ani pozostałych stron."""
+    try:
+        data,error=cofog__fetch_unit('MIO_NAC')
+        if data.empty:
+            return {},error
+        data=data[data['Kod'].isin(cofog_TOP) & data['Rok'].isin(POB_POP)]
+        result={}
+        for year,group in data.groupby('Rok'):
+            if len(group)!=10 or group['Kod'].nunique()!=10:
+                continue
+            values={str(k):float(v) for k,v in zip(group['Kod'],group['Wartość'])}
+            if all(math.isfinite(v) and v>=0 for v in values.values()) and sum(values.values())>0:
+                result[int(year)]=values
+        return result,error
+    except Exception as exc:
+        return {},str(exc)[:160]
+
+
+def pob_bill_breakdown(year, live):
+    if year in live:
+        return live[year],False
+    if year==2024:
+        # Przybliżenie, a nie odtworzenie dokładnych obserwacji MIO_NAC:
+        # rozdział oficjalnej sumy wydatków według zaokrąglonych wag COFOG.
+        total=POB_FISCAL[2024][1]/1000
+        weights=sum(POB_COF_PCT_2024.values())
+        return {k:total*v/weights for k,v in POB_COF_PCT_2024.items()},True
+    return {},False
+
+
+def pob_public_header(kicker,title,lead):
+    st.markdown(f'<div class="portal-kicker">{kicker}</div><div class="portal-title">{title}</div><div class="portal-lead">{lead}</div>',unsafe_allow_html=True)
+
+
+def pob_show_public_finance():
+    pob_public_header('FINANSE PUBLICZNE · POLSKA · ESA 2010','Finanse publiczne',
+        'Całościowy obraz dochodów, wydatków, deficytu i zadłużenia sektora instytucji rządowych i samorządowych.')
+    with st.container(border=True):
+        st.markdown('### Jak finanse publiczne mają się do budżetu państwa?')
+        st.markdown('**Budżet państwa** jest rocznym planem dochodów i wydatków centralnego budżetu uchwalanym przez Sejm. '
+            '**Finanse publiczne** to znacznie szersze pojęcie: obejmują gromadzenie i wydawanie środków publicznych, '
+            'budżety samorządów, fundusze celowe, ubezpieczenia społeczne, finansowanie ochrony zdrowia i zarządzanie długiem. '
+            'W tej zakładce mierzymy je za pomocą europejskiej definicji sektora S.13, która nie jest tożsama z krajowym sektorem finansów publicznych.')
+        a,b,c=st.columns(3)
+        a.markdown('**S.1311 · szczebel centralny**\n\nBudżet państwa i inne jednostki centralne zaliczane do S.13.')
+        b.markdown('**S.1313 · szczebel lokalny**\n\nSamorządy i jednostki lokalne zaliczane do sektora.')
+        c.markdown('**S.1314 · zabezpieczenie społeczne**\n\nFundusze ubezpieczeń społecznych, w tym FUS i NFZ według klasyfikacji ESA.')
+        st.info('Nie dodajemy do siebie budżetu państwa, ZUS, NFZ i samorządów: transfery wewnątrz sektora są konsolidowane. '
+                'Różnice wynikają także z zakresu jednostek i zasad memoriałowych ESA 2010, a nie tylko z wydatków pozabudżetowych.')
+    df=pob_fiscal_frame()
+    year=st.selectbox('Rok analizy',list(POB_FISCAL),index=len(POB_FISCAL)-1,key='pob_public_year')
+    r=df.loc[df.Rok==year].iloc[0]
+    cols=st.columns(4)
+    for col,name,val in zip(cols,['Dochody S.13','Wydatki S.13','Saldo S.13','Dług EDP'],[r['Dochody S.13'],r['Wydatki S.13'],r['Saldo S.13'],r['Dług EDP']]):
+        col.metric(name,pl(val,1)+' mld zł')
+    c1,c2,c3=st.columns(3)
+    c1.metric('Wydatki / PKB',pl(r['Wydatki / PKB'],1)+'%')
+    c2.metric('Saldo / PKB',pl(r['Saldo S.13 / PKB'],1)+'%')
+    c3.metric('Dług EDP / PKB',pl(r['Dług / PKB'],1)+'%')
+    with st.container(border=True):
+        st.subheader('Budżet państwa a cały sektor – porównanie')
+        fig=go.Figure()
+        for label,fields,color in [('Budżet państwa',['Dochody budżetu','Wydatki budżetu','Saldo budżetu'],'#64748b'),('Sektor S.13',['Dochody S.13','Wydatki S.13','Saldo S.13'],'#2563eb')]:
+            fig.add_bar(name=label,x=['Dochody','Wydatki','Saldo'],y=[r[k] for k in fields],marker_color=color,hovertemplate='%{y:,.1f} mld zł<extra>%{fullData.name}</extra>')
+        fig.update_layout(barmode='group',yaxis_title='mld zł')
+        show_fig(style_fig(fig,legend_top=True,h=360))
+        st.caption('Dwie odrębne metodologie. Zestawienie ma charakter porównawczy; różnica nie jest miarą wydatków poza budżetem.')
+    a,b=st.columns(2)
+    with a:
+        st.subheader('Dochody i wydatki sektora')
+        fig=px.line(df,x='Rok',y=['Dochody S.13','Wydatki S.13'],markers=True,color_discrete_sequence=['#16a34a','#2563eb'])
+        fig.update_layout(yaxis_title='mld zł',xaxis_title=None)
+        fig.update_xaxes(dtick=1)
+        show_fig(style_fig(fig,legend_top=True,h=360))
+    with b:
+        st.subheader('Dług EDP i saldo sektora')
+        fig=px.line(df,x='Rok',y=['Dług / PKB','Saldo S.13 / PKB'],markers=True,color_discrete_sequence=['#2563eb','#d97706'])
+        fig.update_layout(yaxis_title='% PKB',xaxis_title=None)
+        fig.update_xaxes(dtick=1)
+        show_fig(style_fig(fig,legend_top=True,h=360))
+    st.subheader('Dane roczne')
+    st.dataframe(df.round(2),hide_index=True,use_container_width=True)
+    st.download_button('Pobierz dane finansów publicznych (CSV)',df.to_csv(index=False,sep=';',decimal=',').encode('utf-8-sig'),file_name='finanse_publiczne_ESA2010.csv',mime='text/csv',key='pob_public_csv')
+    st.caption('Źródło danych GUS: notyfikacja fiskalna z 21.10.2026, tablice 1 i 2 (2022–2025); obliczenia własne. Budżet państwa: dane MF w dotychczasowym zbiorze aplikacji. Dług EDP to stan na koniec roku, nie roczny wydatek.')
+    st.markdown(f'[Publikacja GUS i tablice źródłowe]({POB_GUS_FISCAL_URL}) · [Eurostat: gov_10a_main](https://ec.europa.eu/eurostat/databrowser/view/gov_10a_main/default/table?lang=pl) · [Ustawa o finansach publicznych](https://eli.gov.pl/eli/DU/2009/1240/ogl)')
+
+
+def pob_show_bill():
+    pob_public_header('RACHUNEK OBYWATELSKI · WYDATKI SEKTORA S.13','Twój rachunek od Państwa',
+        'Ile średnio kosztują usługi publiczne, świadczenia i funkcjonowanie państwa? Zobacz roczny rachunek na mieszkańca i w przeliczeniu na swoje gospodarstwo domowe.')
+    st.info('To statystyczny udział w wydatkach całego sektora, nie indywidualny podatek, faktura ani oszacowanie świadczeń otrzymanych przez konkretną osobę. Część wydatków pokrywa deficyt, nie tylko bieżące podatki i składki.')
+    with st.spinner('Pobieranie struktury wydatków z Eurostatu…'):
+        live,err=pob_bill_cofog()
+    years=sorted(set(POB_FISCAL)|set(live)|{2024})
+    a,b,c=st.columns([1,1,1.4])
+    year=a.selectbox('Rok rachunku',years,index=len(years)-1,key='pob_bill_year')
+    people=b.number_input('Liczba osób w gospodarstwie',min_value=1,max_value=12,value=1,step=1,key='pob_bill_people')
+    period=c.radio('Okres prezentacji',['Rok','Miesiąc','Dzień'],horizontal=True,key='pob_bill_period')
+    divisor={'Rok':1,'Miesiąc':12,'Dzień':366 if year%4==0 and (year%100!=0 or year%400==0) else 365}[period]
+    pop=POB_POP[year]*1000
+    details,approx=pob_bill_breakdown(year,live)
+    total=POB_FISCAL[year][1]/1000 if year in POB_FISCAL else sum(details.values())
+    annual=total*1e9/pop
+    amount=annual*people/divisor
+    st.markdown(f'<div class="card-box" style="padding:24px;margin:12px 0"><div class="portal-kicker">ŚREDNI RACHUNEK · {year} · {period.upper()}</div><div class="portal-title" style="font-variant-numeric:tabular-nums">{pl(amount,0)} zł</div><div class="portal-lead" style="margin-bottom:0">{people} os. w gospodarstwie · {pl(annual,0)} zł na mieszkańca rocznie</div></div>',unsafe_allow_html=True)
+    x,y,z=st.columns(3)
+    x.metric('Rocznie na mieszkańca',pl(annual,0)+' zł')
+    y.metric('Miesięcznie na mieszkańca',pl(annual/12,0)+' zł')
+    z.metric('Wydatki sektora',pl(total,1)+' mld zł')
+    if year in POB_FISCAL:
+        rev,exp,_,_=POB_FISCAL[year]
+        st.subheader('Skąd pochodzi finansowanie?')
+        a,b=st.columns(2)
+        a.metric('Dochody publiczne / gospodarstwo',pl(rev*1e6/pop*people/divisor,0)+' zł')
+        b.metric('Luka finansowania / gospodarstwo',pl((exp-rev)*1e6/pop*people/divisor,0)+' zł')
+        st.caption('Dochody obejmują podatki, składki i inne dochody sektora. Luka to arytmetyczny odpowiednik deficytu, nie osobiste zadłużenie.')
+    st.subheader('Na co przeznaczane są wydatki publiczne?')
+    if not details:
+        st.warning(f'Brak pełnego podziału COFOG za {year} w dostępnym zbiorze. Kwota łączna powyżej nie jest szacunkiem struktury.')
+        available=sorted(set(live)|{2024})
+        detail_year=st.selectbox('Pokaż strukturę z innego roku',available,index=len(available)-1,key='pob_bill_detail_year')
+        details,approx=pob_bill_breakdown(detail_year,live)
+    else:
+        detail_year=year
+    detail_pop=POB_POP[detail_year]*1000
+    detail_div={'Rok':1,'Miesiąc':12,'Dzień':366 if detail_year%4==0 and (detail_year%100!=0 or detail_year%400==0) else 365}[period]
+    if approx:
+        st.warning('Tryb awaryjny: struktura 2024 jest przybliżona na podstawie opublikowanych przez Eurostat udziałów COFOG zaokrąglonych do 0,1 p.p. PKB i łącznych wydatków GUS. Nie są to dokładne obserwacje kwotowe Eurostatu.')
+    else:
+        st.caption(f'Dane funkcjonalne Eurostatu za {detail_year}; mogą pochodzić z innej rewizji niż kwoty ogółem GUS.')
+    if details:
+        sum_cof=sum(details.values())
+        rows=[{'Kod':k,'Kategoria':cofog_TOP[k],'Przykłady':POB_COF_EXAMPLES[k], 'Wydatki (mld zł)':v,
+               'Udział (%)':100*v/sum_cof,'Na mieszkańca rocznie (zł)':v*1e9/detail_pop,
+               'Rachunek (zł)':v*1e9/detail_pop*people/detail_div} for k,v in details.items()]
+        table=pd.DataFrame(rows).sort_values('Rachunek (zł)',ascending=False)
+        st.markdown(f'**Struktura za {detail_year} · {period.lower()} · {people} os.**')
+        fig=px.bar(table.sort_values('Rachunek (zł)'),x='Rachunek (zł)',y='Kategoria',orientation='h',color='Udział (%)',color_continuous_scale=['#75b8ed','#153f81'],hover_data={'Przykłady':True,'Udział (%)':':.1f','Rachunek (zł)':':.0f'})
+        fig.update_layout(coloraxis_showscale=False,xaxis_title='zł',yaxis_title=None)
+        show_fig(style_fig(fig,h=480))
+        st.dataframe(table.round({'Wydatki (mld zł)':2,'Udział (%)':2,'Na mieszkańca rocznie (zł)':0,'Rachunek (zł)':0}),hide_index=True,use_container_width=True)
+        st.metric(f'Suma dziesięciu funkcji COFOG · {detail_year}',pl(sum_cof*1e9/detail_pop*people/detail_div,0)+' zł')
+        if detail_year==year and abs(sum_cof-total)>0.01:
+            st.caption(f'Różnica wobec sumy ogółem GUS: {pl(sum_cof-total,2)} mld zł; nie rozdzielamy jej sztucznie między funkcje (możliwe rewizje danych).')
+        export=table.copy(); export.insert(0,'Rok',detail_year); export['Liczba osób']=people; export['Okres']=period; export['Metoda']='Przybliżenie z udziałów COFOG' if approx else 'Eurostat MIO_NAC'
+        st.download_button('Pobierz swój rachunek (CSV)',export.to_csv(index=False,sep=';',decimal=',').encode('utf-8-sig'),file_name=f'rachunek_od_panstwa_{detail_year}.csv',mime='text/csv',key='pob_bill_csv')
+    with st.expander('Metodyka i źródła',expanded=False):
+        st.markdown('**Obliczenia:** wydatki sektora / liczba ludności GUS (stan 31 grudnia) × liczba osób. Miesiąc = 1/12 roku, dzień = 1/365 lub 1/366. '
+                    'To uśrednienie, nie pomiar indywidualnego korzystania z usług. Podział na 10 funkcji COFOG nie dubluje grup szczegółowych; obsługa długu (odsetki) zawiera się w odpowiedniej funkcji, nie jest dodawana drugi raz. Dług jako stan zobowiązań nie wchodzi do rachunku.')
+        st.markdown(f'[GUS: dochody, wydatki i deficyt]({POB_GUS_FISCAL_URL}) · [GUS: ludność 1990–2025]({POB_GUS_POP_URL}) · [GUS: ludność na koniec 2025]({POB_GUS_POP_FINAL_URL}) · [Eurostat COFOG]({cofog_BROWSER_URL}) · [Publikacja tabeli COFOG 2024]({POB_COF_FALLBACK_URL})')
+        st.markdown(f'Inspiracja formą: [„Rachunek od państwa” Forum Obywatelskiego Rozwoju]({POB_FOR_URL}). To niezależne opracowanie POB z inną klasyfikacją kategorii i możliwymi różnicami w mianowniku oraz rewizjach danych; nie jest oficjalnym rachunkiem FOR.')
+
+
 TAB_1 = "Stan Budżetu"
 TAB_2 = "Kategorie dochodów i wydatków"
 TAB_3 = "Finanse samorządów"
 TAB_4 = "Zaprojektuj budżet"
 TAB_5 = "Eurostat COFOG"
+TAB_6 = "Finanse publiczne"
+TAB_7 = "Twój rachunek od Państwa"
 
 
 # W nowej sesji zawsze startujemy z jasnym motywem. Użytkownik może
@@ -2386,7 +2583,7 @@ lata_dostepne = sorted(df_raw["Rok"].unique().tolist())
 # NAWIGACJA 4.0 — ROZBUDOWANY, STAŁY BANER / TABS Z DOLNĄ LINIĄ
 # ---------------------------------------------------------
 active_key = {TAB_1: "nav_overview", TAB_2: "nav_categories", TAB_3: "nav_regions",
-              TAB_4: "nav_game", TAB_5: "nav_cofog"}.get(st.session_state.current_tab, "nav_overview")
+              TAB_4: "nav_game", TAB_5: "nav_cofog", TAB_6: "nav_public", TAB_7: "nav_bill"}.get(st.session_state.current_tab, "nav_overview")
 
 # Ostatnia warstwa stylów nadpisuje starszy CSS zachowany dla kompatybilności wykresów.
 site_css = f"""
@@ -2618,6 +2815,12 @@ st.markdown(f"""<style>
 .category-card small {{color:{P['muted']};font-size:.76rem;}}
 @media(max-width:920px) {{.category-cards {{grid-template-columns:repeat(2,minmax(0,1fr));}}
  .stApp .st-key-game5_panel {{padding:17px 15px 22px!important;}}}}
+@media(max-width:1180px) {{
+ .stApp .st-key-site_nav .st-key-nav_tabs [data-testid="stHorizontalBlock"] {{overflow-x:auto!important;flex-wrap:nowrap!important;scrollbar-width:thin;padding-bottom:3px;}}
+ .stApp .st-key-site_nav .st-key-nav_tabs [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{min-width:120px!important;flex:1 0 120px!important;}}
+ .stApp .st-key-site_nav .st-key-nav_tabs button p {{font-size:.77rem!important;}}
+ .stApp .st-key-site_nav .st-key-nav_tabs button {{min-height:48px!important;}}
+}}
 @media(max-width:560px) {{.category-cards {{grid-template-columns:1fr;}}}}
 </style>""", unsafe_allow_html=True)
 
@@ -2638,12 +2841,12 @@ with st.container(key="site_nav"):
                   args=("dark" if st.session_state.theme == "light" else "light",))
     st.markdown('<div class="nav-separator"></div>', unsafe_allow_html=True)
     with st.container(key="nav_tabs"):
-        tabs = st.columns([1.7, 1.7, 1.6, 1.85, 1.55], gap="small", vertical_alignment="bottom")
+        tabs = st.columns([1.2, 1.45, 1.35, 1.35, 1.4, 1.15, 1.75], gap="small", vertical_alignment="bottom")
         for slot, label, key, page in zip(
             tabs,
-            ["Stan budżetu", "Dochody i wydatki", "Finanse samorządów", "Zaprojektuj budżet", "Eurostat COFOG"],
-            ["nav_overview", "nav_categories", "nav_regions", "nav_game", "nav_cofog"],
-            [TAB_1, TAB_2, TAB_3, TAB_4, TAB_5],
+            ["Stan budżetu", "Dochody i wydatki", "Finanse publiczne", "Finanse samorządów", "Zaprojektuj budżet", "Eurostat COFOG", "Twój rachunek od Państwa"],
+            ["nav_overview", "nav_categories", "nav_public", "nav_regions", "nav_game", "nav_cofog", "nav_bill"],
+            [TAB_1, TAB_2, TAB_6, TAB_3, TAB_4, TAB_5, TAB_7],
         ):
             with slot:
                 st.button(label, key=key, use_container_width=True, on_click=set_tab, args=(page,))
@@ -2952,6 +3155,10 @@ elif st.session_state.current_tab == TAB_4:
     sim_show_game(P, ANNUAL_TOTALS[2025], SPENDING_COMPONENTS[2025], INCOME_COMPONENTS[2025])
 elif st.session_state.current_tab == TAB_5:
     cofog_show_cofog(P)
+elif st.session_state.current_tab == TAB_6:
+    pob_show_public_finance()
+elif st.session_state.current_tab == TAB_7:
+    pob_show_bill()
 else:
     if df_filtered.empty:
         st.warning("Brak danych spełniających wybrane kryteria filtrowania.")
