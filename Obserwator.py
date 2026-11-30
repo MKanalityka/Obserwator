@@ -85,7 +85,7 @@ BRAND_SVG = '''<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" 
 </svg>'''
 
 # Czołówka: pojedynczy iframe, jeden zegar (czas odtwarzanego filmu).
-POB_INTRO_ID = 'logo26_cztery_filmy_premium_v8'
+POB_INTRO_ID = 'logo26_cztery_filmy_premium_v8_v3'
 if st.session_state.get('_intro_version_seen') != POB_INTRO_ID:
     st.session_state['_intro_version_seen'] = POB_INTRO_ID
     st.session_state['splash_shown'] = False
@@ -117,7 +117,8 @@ def render_intro_first():
 #still,#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
 #still{z-index:0;display:block;max-width:none!important}#video{z-index:1;opacity:0;background:transparent}
 #stage.playing #video{opacity:1}
-#shade{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(90deg,rgba(2,8,19,.97) 0%,rgba(2,10,23,.92) 23%,rgba(3,15,32,.72) 43%,rgba(3,15,32,.34) 65%,rgba(3,15,32,.08) 85%,transparent 100%)}
+#shade{position:absolute;inset:0;z-index:2;pointer-events:none;transition:background 280ms ease;background:linear-gradient(90deg,rgba(2,8,19,.97) 0%,rgba(2,10,23,.92) 23%,rgba(3,15,32,.72) 43%,rgba(3,15,32,.34) 65%,rgba(3,15,32,.08) 85%,transparent 100%)}
+#stage.playing #shade{background:linear-gradient(90deg,rgba(2,8,19,.985) 0%,rgba(2,10,23,.95) 25%,rgba(3,15,32,.79) 46%,rgba(3,15,32,.43) 68%,rgba(3,15,32,.14) 87%,transparent 100%)}
 #toprule{position:absolute;z-index:3;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#fff 54%,#e7344a 54%)}
 #copy{position:absolute;left:clamp(20px,5vw,92px);top:50%;transform:translateY(-50%);width:min(700px,78vw);z-index:3;display:flex;flex-direction:column;align-items:flex-start;text-align:left;margin:0;padding:0}
 #brand{display:flex;flex-direction:column;gap:12px;align-items:flex-start;justify-content:flex-start;margin:0 0 clamp(20px,3.4vh,32px);padding:0;width:100%}
@@ -132,7 +133,7 @@ def render_intro_first():
 #track{height:4px;background:#ffffff42;border-radius:999px;overflow:hidden}
 #fill{height:100%;width:100%;transform:scaleX(0);transform-origin:left center;border-radius:999px;background:linear-gradient(90deg,#fff,#fff 65%,#e7344a);will-change:transform}
 #scene-caption{position:absolute;z-index:4;right:max(20px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));max-width:85vw;text-align:right;color:#fff;font-size:clamp(10px,.72vw,11.52px);font-weight:400;letter-spacing:.005em;text-shadow:0 1px 4px #000,0 2px 12px #000;line-height:1.4}
-@media(max-aspect-ratio:4/5){#still,#video{object-position:__MOBILE_POS__}#shade{background:linear-gradient(90deg,rgba(2,8,19,.96) 0%,rgba(2,10,23,.88) 30%,rgba(3,15,32,.56) 58%,rgba(3,15,32,.12) 85%,transparent 100%)}#copy{top:12vh;left:20px;right:20px;width:calc(100vw - 40px);transform:none}#brand{margin-bottom:17px;gap:10px;align-items:flex-start}#brand img{width:48px;height:48px}#brandlabel{max-width:100%}#copy h1{font-size:clamp(26px,7.3vw,44px)}#motto{font-size:13px;margin-top:13px}#desc{font-size:.71rem}#loading{margin-top:22px;width:min(235px,70vw)}#scene-caption{right:14px;bottom:15px}}
+@media(max-aspect-ratio:4/5){#still,#video{object-position:__MOBILE_POS__}#shade{background:linear-gradient(90deg,rgba(2,8,19,.96) 0%,rgba(2,10,23,.88) 30%,rgba(3,15,32,.56) 58%,rgba(3,15,32,.12) 85%,transparent 100%)}#stage.playing #shade{background:linear-gradient(90deg,rgba(2,8,19,.98) 0%,rgba(2,10,23,.92) 32%,rgba(3,15,32,.64) 60%,rgba(3,15,32,.20) 86%,transparent 100%)}#copy{top:12vh;left:20px;right:20px;width:calc(100vw - 40px);transform:none}#brand{margin-bottom:17px;gap:10px;align-items:flex-start}#brand img{width:48px;height:48px}#brandlabel{max-width:100%}#copy h1{font-size:clamp(26px,7.3vw,44px)}#motto{font-size:13px;margin-top:13px}#desc{font-size:.71rem}#loading{margin-top:22px;width:min(235px,70vw)}#scene-caption{right:14px;bottom:15px}}
 </style></head><body>
 <section id="stage" aria-label="Ekran startowy Polskiego Obserwatora Budżetowego">
 <img id="still" src="__POSTER__" alt="" decoding="async">
