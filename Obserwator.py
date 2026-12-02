@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # Polski Obserwator Budżetowy — wersja z logo nr 26; kompletna aplikacja w jednym pliku Python.
-# Uruchom: streamlit run Polski_Obserwator_Budzetowy_PREMIUM_CLOUD_V11.py
+# Uruchom: streamlit run Obserwator_V12.py
 # Biblioteki (instalacja jednorazowa):
 # pip install "streamlit>=1.49,<2" "pandas>=2.2,<3" "numpy>=1.26,<3" "plotly>=5.23,<7" "requests>=2.31,<3" "openpyxl>=3.1,<4"
 # Nie potrzeba dodatkowych plików .py, .mp4, .csv ani .json.
@@ -1220,13 +1220,290 @@ def pob_show_bill():
         st.markdown(f'Inspiracja formą: [„Rachunek od państwa” Forum Obywatelskiego Rozwoju]({POB_FOR_URL}). To niezależne opracowanie POB z inną klasyfikacją kategorii i możliwymi różnicami w mianowniku oraz rewizjach danych; nie jest oficjalnym rachunkiem FOR.')
 
 
+# =============================================================
+# LICZNIK DŁUGU I MAPA GMIN — moduły POB
+# =============================================================
+from datetime import datetime, timezone
+import calendar
+import re
+import os
+
+POB_DEBT_MF = 'https://www.gov.pl/web/finanse/zadluzenie-sektora-finansow-publicznych'
+POB_DEBT_EU = 'https://ec.europa.eu/eurostat/databrowser/view/gov_10q_ggdebt/default/table?lang=pl'
+POB_DEBT_FOR = 'https://dlugpubliczny.org.pl/'
+POB_PENSION_GUS = 'https://stat.gov.pl/en/topics/national-accounts/accrued-to-date-pension-entitlements-in-social-insurance/pension-and-disability-pension-entitlements-of-households-accrued-in-social-insurance-till-31-st-december-2021,1,3.html'
+POB_BDL = 'https://bdl.stat.gov.pl/api/v1/'
+POB_VOIV = {'02':'dolnośląskie','04':'kujawsko-pomorskie','06':'lubelskie','08':'lubuskie','10':'łódzkie','12':'małopolskie','14':'mazowieckie','16':'opolskie','18':'podkarpackie','20':'podlaskie','22':'pomorskie','24':'śląskie','26':'świętokrzyskie','28':'warmińsko-mazurskie','30':'wielkopolskie','32':'zachodniopomorskie'}
+
+
+def pob_get_json(url, params=None, headers=None):
+    r=requests.get(url,params=params,headers=headers,timeout=(6,25))
+    r.raise_for_status()
+    return r.json()
+
+
+@st.cache_data(ttl=6*3600,show_spinner=False)
+def pob_debt_quarters():
+    # MF — zweryfikowane dane II kwartału 2026, mld PLN; Q1 z różnicy MF.
+    fallback={'2025-Q4':2335.1,'2026-Q1':2444.2,'2026-Q2':2598.3}
+    try:
+        data=pob_get_json('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10q_ggdebt',
+                          {'lang':'EN','geo':'PL','sector':'S13','na_item':'GD','unit':'MIO_NAC','sinceTimePeriod':'2025-Q4'})
+        ids=data['id']; sizes=data['size']; dim=data['dimension']['time']['category']['index']
+        if any(size!=1 for key,size in zip(ids,sizes) if key!='time'):
+            raise ValueError('Niejednoznaczny szereg Eurostat')
+        if isinstance(dim,list): dim={v:i for i,v in enumerate(dim)}
+        vals=data['value']; out={}
+        for period,i in dim.items():
+            v=vals.get(str(i)) if isinstance(vals,dict) else vals[i]
+            if v is not None and float(v)>0: out[period]=float(v)/1000
+        if len(out)>=2 and max(out)>='2026-Q2': return dict(sorted(out.items())), 'Eurostat · gov_10q_ggdebt'
+    except (requests.RequestException,ValueError,KeyError,TypeError,IndexError):
+        pass
+    return fallback,'MF · II kw. 2026 (wbudowana kopia)'
+
+
+def pob_quarter_end(period):
+    year=int(period[:4]); month=int(period[-1])*3
+    return datetime(year,month,calendar.monthrange(year,month)[1],23,59,59,tzinfo=timezone.utc)
+
+
+def pob_clock_markup(base, rate, anchor, pop, palette):
+    # JavaScript odświeża tylko wartości wewnątrz iframe; bez rerun Streamlit.
+    config=json.dumps({'base':base,'rate':rate,'anchor':anchor.timestamp()*1000,'pop':pop})
+    return '''<!doctype html><html lang="pl"><meta charset="utf-8"><style>
+    *{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#e2e8f0} .hero{position:relative;overflow:hidden;padding:clamp(20px,4vw,40px);border-radius:24px;background:radial-gradient(ellipse at 92% 10%,#21496a,transparent 58%),linear-gradient(125deg,#0b172a,#142a42);border:1px solid #38536c}.tag{font-size:11px;font-weight:800;letter-spacing:.13em;color:#a7dbfd}.title{font-size:clamp(18px,2.4vw,26px);font-weight:650;margin:15px 0 6px}.number{font-size:clamp(25px,5vw,68px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:white;overflow-wrap:anywhere}.sub{color:#c4d6e8;font-size:12px;margin:10px 0 22px}.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tile{background:#ffffff0c;border:1px solid #ffffff25;border-radius:13px;padding:12px;min-width:0}.tile span{display:block;color:#a9c5df;font-size:11px}.tile b{display:block;font-size:clamp(14px,2vw,24px);margin-top:5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.dot{display:inline-block;background:#5eead4;width:8px;height:8px;border-radius:50%;margin-right:7px}.unit{font-size:.48em;color:#b9d1e6;letter-spacing:0}@media(max-width:500px){.hero{padding:16px}.tiles{gap:5px}.tile{padding:8px}.sub{margin-bottom:13px}}</style>
+    <div class="hero"><div class="tag"><i class="dot"></i>ESTYMACJA MODELOWA • NIE POMIAR NA ŻYWO</div><div class="title">Jawny dług publiczny · EDP</div><div class="number"><span id="debt"></span> <span class="unit">zł</span></div><div class="sub" id="status"></div><div class="tiles"><div class="tile"><span>Na mieszkańca*</span><b id="person"></b></div><div class="tile"><span>Średnio na sekundę</span><b id="speed"></b></div><div class="tile"><span>Średnio na dobę</span><b id="day"></b></div></div></div>
+    <script>const c='''+config+''';const f=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:0});function tick(){const elapsed=Math.max(0,(Date.now()-c.anchor)/1000),cap=180*86400;const v=Math.max(0,c.base+c.rate*Math.min(elapsed,cap));document.getElementById('debt').textContent=f.format(v);document.getElementById('person').textContent=f.format(v/c.pop)+' zł';document.getElementById('speed').textContent=f.format(c.rate)+' zł';document.getElementById('day').textContent=f.format(c.rate*86400)+' zł';document.getElementById('status').textContent=elapsed>cap?'Szacunek zatrzymany po 180 dniach — potrzebna aktualizacja danych.':'Ekstrapolacja od ostatniego kwartału • wartości aktualizowane co sekundę';}tick();setInterval(tick,1000);</script></html>'''
+
+
+def pob_show_debt():
+    pob_public_header('MONITOR ZADŁUŻENIA · POLSKA','Licznik długu publicznego','Dług jawny, zobowiązania emerytalne i skala zadłużenia w jednym miejscu. Inspiracja projektem FOR; niezależne obliczenia POB.')
+    quarters,source=pob_debt_quarters(); periods=sorted(quarters); prev,last=periods[-2:]; anchor=pob_quarter_end(last)
+    rate=(quarters[last]-quarters[prev])*1e9/(anchor-pob_quarter_end(prev)).total_seconds()
+    pop=POB_POP[2025]*1000
+    components.html(pob_clock_markup(quarters[last]*1e9,rate,anchor,pop,P),height=365,scrolling=True)
+    st.caption(f'Baza: {pl(quarters[last],1)} mld zł na {anchor:%d.%m.%Y} · {source}. Tempo = zmiana między {prev} i {last} podzielona przez liczbę sekund. *Ludność: GUS, 31.12.2025. Aktualizacja animacji nie oznacza aktualizacji danych urzędowych.')
+    col1,col2,col3=st.columns(3)
+    col1.metric('EDP · stan oficjalny',pl(quarters[last],1)+' mld zł',last)
+    col2.metric('PDP · metodologia krajowa', '2 147,8 mld zł','30.06.2026',delta_color='off')
+    col3.metric('EDP / PKB · 2025',pl(100*POB_FISCAL[2025][2]/POB_FISCAL[2025][3],1)+'%', 'koniec 2025',delta_color='off')
+    with st.container(border=True):
+        st.markdown('### Dług jawny i zobowiązania emerytalne')
+        a,b=st.columns(2)
+        with a:
+            st.metric('Dług EDP',pl(quarters[last],1)+' mld zł')
+            st.caption('Zadłużenie sektora S.13: m.in. obligacje, kredyty i pożyczki po konsolidacji. To oficjalna miara unijna.')
+        with b:
+            st.metric('Uprawnienia emerytalno-rentowe ZUS', '6 783,5 mld zł')
+            st.caption('GUS, 31.12.2021, scenariusz bazowy ADL, system powszechny ZUS. Historyczny punkt odniesienia do pojęcia długu ukrytego, nie aktualny licznik FOR.')
+        st.info('Zobowiązania emerytalne to szacowana wartość bieżąca już nabytych uprawnień, wrażliwa na stopę dyskontową, demografię i zasady systemu. Nie są długiem EDP ani PDP. Nie sumujemy tych wartości z różnych dat i nie ekstrapolujemy zobowiązań emerytalnych bez nowej podstawy.')
+    left,right=st.columns(2)
+    with left:
+        st.markdown('#### Jak zmieniał się dług EDP?')
+        historical={str(y)+'-Q4':v[2]/1000 for y,v in POB_FISCAL.items()}; historical.update(quarters)
+        series=pd.DataFrame(sorted(historical.items()),columns=['Okres','Dług EDP (mld zł)'])
+        fig=px.line(series,x='Okres',y='Dług EDP (mld zł)',markers=True,color_discrete_sequence=['#2563eb']); show_fig(style_fig(fig,h=330))
+    with right:
+        st.markdown('#### Dlaczego istnieją dwie miary długu?')
+        frame=pd.DataFrame({'Miara':['PDP','EDP'],'mld zł':[2147.8,2598.3]})
+        fig=px.bar(frame,x='mld zł',y='Miara',orientation='h',color='Miara',color_discrete_sequence=['#0d9488','#2563eb'],text_auto='.1f'); fig.update_layout(showlegend=False); show_fig(style_fig(fig,h=330))
+        st.caption('Porównanie na tę samą datę: 30.06.2026. EDP obejmuje także część zobowiązań poza krajowym PDP; różnica wynosi 450,5 mld zł.')
+    st.markdown('### Dlaczego dług ma znaczenie?')
+    a,b,c=st.columns(3)
+    for box,title,txt in [(a,'01 · Ryzyko fiskalne','Duże zadłużenie może ograniczać możliwość reakcji państwa na kryzysy i zwiększać ryzyko problemów z finansowaniem.'),(b,'02 · Koszt kapitału','Wyższe koszty obsługi długu ograniczają środki na inne cele; wzrost premii za ryzyko może podnosić koszt finansowania gospodarki.'),(c,'03 · Przyszłe pokolenia','Deficyty mogą przenosić koszty na przyszłych podatników. Znaczenie ma także to, czy dług finansuje produktywne inwestycje.')]:
+        with box:
+            with st.container(border=True): st.markdown('**'+title+'**'); st.write(txt)
+    with st.expander('Metodyka i objaśnienia licznika',expanded=False):
+        st.markdown('**Dług a deficyt:** dług jest stanem zobowiązań na określony dzień; deficyt to różnica wydatków i dochodów w okresie. Nie są to te same wielkości. **PDP a EDP:** limity krajowe odnoszą się do krajowej definicji PDP, zaś unijna wartość referencyjna 60% PKB do EDP. **Licznik:** liniowa ekstrapolacja ostatniej zmiany kwartalnej, nie prognoza MF ani FOR; po 180 dniach zatrzymuje się. Dług rzeczywisty nie rośnie równomiernie. **Na mieszkańca:** iloraz szacunku i populacji, nie osobisty rachunek do zapłaty. **Dług ukryty:** zobowiązania z systemów emerytalnych nie są tożsame z bieżącym długiem publicznym.')
+        st.markdown(f'[MF: zadłużenie]({POB_DEBT_MF}) · [Eurostat: dług kwartalny]({POB_DEBT_EU}) · [GUS: uprawnienia emerytalne]({POB_PENSION_GUS}) · [FOR: licznik źródłowy]({POB_DEBT_FOR})')
+    st.link_button('Otwórz oryginalny licznik FOR',POB_DEBT_FOR)
+
+
+def pob_bdl_pages(path, params):
+    headers={'Accept':'application/json'}
+    if os.environ.get('BDL_CLIENT_ID'): headers['X-ClientId']=os.environ['BDL_CLIENT_ID']
+    page=0; results=[]
+    while True:
+        obj=pob_get_json(POB_BDL+path,{**params,'page-size':100,'page':page,'lang':'pl'},headers)
+        batch=obj.get('results',[]); results.extend(batch)
+        total=obj.get('totalRecords')
+        if not batch or (total is not None and len(results)>=int(total)) or (total is None and len(batch)<100): break
+        page+=1
+        if page>100: raise ValueError('Przekroczono limit stron BDL')
+    return results
+
+
+def pob_norm(value):
+    return ' '.join(str(value).casefold().replace('ł','l').translate(str.maketrans('ąćęńóśźż','acenoszz')).split())
+
+
+@st.cache_data(ttl=24*3600,show_spinner=False)
+def pob_bdl_var(subject,year):
+    rows=pob_bdl_pages('variables',{'subject-id':subject})
+    candidates=[]
+    for row in rows:
+        name=pob_norm(' – '.join(str(row[k]) for k in ('n1','n2','n3','n4','n5') if row.get(k)) or row.get('name','')); years=row.get('years') or []
+        if years and str(year) not in [str(y) for y in years]: continue
+        if 'gminy lacznie z miastami na prawach powiatu' not in name: continue
+        tail=name.replace('gminy lacznie z miastami na prawach powiatu','').strip(' ;,:/-–()')
+        if tail in ('ogolem','dochody ogolem','wydatki ogolem','wydatki z budzetu ogolem','') and str(row.get('measureUnitId',4))=='4' and int(row.get('level',6))==6:
+            candidates.append(row)
+    if len(candidates)!=1:
+        raise ValueError(f'Nie można jednoznacznie ustalić zmiennej ogółem {subject}: {len(candidates)} dopasowań. Sprawdź metadane BDL.')
+    row=candidates[0]; return int(row['id'])
+
+
+def pob_terc_from_bdl(code):
+    code=str(code)
+    if len(code)==12: return code[2:4]+code[7:12]
+    if len(code)==7: return code
+    return ''
+
+
+@st.cache_data(ttl=12*3600,show_spinner=False)
+def pob_bdl_municipal(year):
+    inc=pob_bdl_var('P2621',year); exp=pob_bdl_var('P2633',year)
+    def read(var,label):
+        rows=pob_bdl_pages(f'data/by-variable/{var}',{'unit-level':6,'year':year})
+        out=[]
+        for row in rows:
+            code=pob_terc_from_bdl(row.get('id',''))
+            if len(code)!=7 or code[-1] not in '123': continue
+            for v in row.get('values',[]):
+                if str(v.get('year'))==str(year) and v.get('val') is not None:
+                    out.append({'TERC':code,'Gmina':row.get('name',code),label:float(v['val'])})
+        if not out: raise ValueError('BDL nie zwrócił danych gmin dla '+str(year))
+        d=pd.DataFrame(out)
+        if d['TERC'].duplicated().any(): raise ValueError('Powielony kod TERC w odpowiedzi BDL')
+        return d
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        fi=pool.submit(read,inc,'Dochody'); fe=pool.submit(read,exp,'Wydatki'); a,b=fi.result(),fe.result()
+    d=a.merge(b,on='TERC',how='outer',suffixes=('','_w')); d['Gmina']=d['Gmina'].fillna(d['Gmina_w']); d=d.drop(columns='Gmina_w')
+    d['Saldo']=d['Dochody']-d['Wydatki']; d['Woj']=d.TERC.str[:2]; d['Powiat']=d.TERC.str[:4]; d['Geo']=d.TERC.str[:6]
+    return d
+
+
+@st.cache_data(ttl=7*86400,show_spinner=False)
+def pob_boundaries(level,province=''):
+    data=pob_get_json('https://teryt24.pl/v1/boundaries/'+level,{'province':province} if province else None)
+    if not data.get('features'): raise ValueError('Brak granic')
+    return data
+
+
+def pob_geo_chart(features, values, field, key):
+    # Kształty z PRG, klikalne punkty etykiet w środku jednostek (Plotly selection).
+    fig=go.Figure(); rows=[]; xs=[];ys=[]
+    for feature in features:
+        prop=feature['properties']; code=str(prop['terc']); name=prop.get('name') or code
+        v=values.get(code,float('nan')); geometry=feature['geometry']; polygons=[geometry['coordinates']] if geometry['type']=='Polygon' else geometry['coordinates']
+        color='#94a3b8' if not np.isfinite(v) else ('#0d9488' if field=='Saldo' and v>=0 else '#dc2626' if field=='Saldo' else '#2563eb')
+        for polygon in polygons:
+            if not polygon: continue
+            ring=polygon[0]; x,y=zip(*ring); xs.extend(x);ys.extend(y)
+            fig.add_trace(go.Scatter(x=x,y=y,mode='lines',fill='toself',fillcolor=rgba(color,.16),line=dict(color=P['muted'],width=.55),hoverinfo='skip',showlegend=False))
+        lon,lat=prop.get('labelLon'),prop.get('labelLat')
+        if lon is not None and lat is not None: rows.append((code,name,lon,lat,v,color))
+    if not rows: return None
+    pts=pd.DataFrame(rows,columns=['code','name','lon','lat','value','color']); maxv=max(float(pts.value.abs().max()) if pts.value.notna().any() else 0,1)
+    pts['size']=9+20*np.sqrt(pts.value.abs().fillna(0)/maxv)
+    pts['description']=[('brak danych' if not np.isfinite(v) else pl(v/1e6,2)+' mln zł') for v in pts.value]
+    fig.add_trace(go.Scatter(x=pts.lon,y=pts.lat,mode='markers',text=pts.name,customdata=pts[['code','description']].to_numpy(),marker=dict(size=pts['size'],color=pts.color,line=dict(color=P['bg'],width=1.5)),hovertemplate='<b>%{text}</b><br>%{customdata[1]}<br>Kliknij punkt, aby przejść dalej<extra></extra>',showlegend=False))
+    fig.update_xaxes(visible=False,range=[min(xs)-.1,max(xs)+.1]); fig.update_yaxes(visible=False,range=[min(ys)-.08,max(ys)+.08],scaleanchor='x',scaleratio=1.6)
+    fig.update_layout(template=P['template'],height=510,margin=dict(l=5,r=5,t=5,b=5),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',clickmode='event+select',dragmode='pan',showlegend=False)
+    event=st.plotly_chart(fig,key=key,on_select='rerun',selection_mode='points',use_container_width=True,theme=None,config={'displayModeBar':True,'scrollZoom':True})
+    selected=event.selection.points
+    if selected and selected[-1].get('customdata'): return str(selected[-1]['customdata'][0])
+    return None
+
+
+def pob_geo_aggregate(data,key,metric):
+    # Nie pokazujemy częściowej sumy jako pełnego wyniku.
+    return {str(k):float(g[metric].sum()) if g[metric].notna().all() else float('nan') for k,g in data.groupby(key)}
+
+
+def pob_show_municipal():
+    st.markdown('## Mapa interaktywna · od województwa do gminy')
+    st.caption('Dane BDL GUS: wykonanie budżetów gmin oraz miast na prawach powiatu. Sumy obszarowe obejmują tylko te jednostki, nie budżety powiatów ani samorządów wojewódzkich. Klikaj punkty na mapie lub użyj list wyboru.')
+    c1,c2=st.columns(2)
+    year=c1.selectbox('Rok wykonania',list(range(2025,2015,-1)),key='mun_year'); metric=c2.segmented_control('Kolor i wielkość punktów',['Dochody','Wydatki','Saldo'],default='Saldo',key='mun_metric') or 'Saldo'
+    with st.spinner('Pobieranie danych gmin z BDL GUS (pierwsze pobranie wymaga połączenia z API)…'):
+        try: d=pob_bdl_municipal(year)
+        except (requests.RequestException,ValueError,KeyError,TypeError) as exc:
+            st.warning('Nie udało się pobrać danych gmin z BDL. Nie zastępujemy ich wartościami przykładowymi. Możesz ponowić próbę lub wgrać plik z danymi.')
+            st.caption(str(exc)); d=None
+    if d is None:
+        upload=st.file_uploader('CSV: TERC (7 cyfr), Gmina, Rok, Dochody, Wydatki — kwoty w zł',type=['csv'],key='mun_upload')
+        if upload is None: return
+        try:
+            d=pd.read_csv(upload,sep=None,engine='python',decimal=',',dtype={'TERC':str}); d=d[pd.to_numeric(d['Rok'])==year].copy(); d['TERC']=d['TERC'].str.zfill(7)
+            if d.empty or d.TERC.duplicated().any() or not d.TERC.str.fullmatch(r'\d{6}[123]').all(): raise ValueError('Nieprawidłowe lub powielone TERC albo brak roku')
+            for k in ['Dochody','Wydatki']: d[k]=pd.to_numeric(d[k].astype(str).str.replace(',','.',regex=False),errors='raise')
+            d['Saldo']=d['Dochody']-d['Wydatki'];d['Woj']=d.TERC.str[:2];d['Powiat']=d.TERC.str[:4];d['Geo']=d.TERC.str[:6]
+            st.warning('Źródło: plik użytkownika, niezweryfikowany przez POB. Agregaty dotyczą wyłącznie wgranych jednostek.')
+        except Exception as exc: st.error(f'Nieprawidłowy plik: {exc}');return
+    # Stan drilldown jest niezależny od globalnych filtrów i zachowany na rerun.
+    state=st.session_state; state.setdefault('mun_path',[]); state.setdefault('mun_epoch',0)
+    path=list(state.mun_path); available=set(d.Woj)
+    if path and path[0] not in available: path=[]
+    if len(path)>1 and path[1] not in set(d.Powiat): path=path[:1]
+    if len(path)>2 and path[2] not in set(d.TERC): path=path[:2]
+    state.mun_path=path
+    def navigate(new):
+        state.mun_path=list(new);state.mun_epoch+=1;st.rerun()
+    trail=['Polska']+[POB_VOIV.get(path[0],path[0])] if path else ['Polska']
+    if len(path)>1: trail.append('Powiat '+path[1])
+    if len(path)>2: trail.append(str(d.loc[d.TERC==path[2],'Gmina'].iloc[0]))
+    st.markdown('**'+'  ›  '.join(trail)+'**')
+    back,reset=st.columns(2)
+    if back.button('← Poziom wyżej',disabled=not path,key='mun_back'): navigate(path[:-1])
+    if reset.button('⌂ Cała Polska',disabled=not path,key='mun_reset'): navigate([])
+    scope=d if not path else d[d.Woj==path[0]] if len(path)==1 else d[d.Powiat==path[1]] if len(path)==2 else d[d.TERC==path[2]]
+    a,b,c=st.columns(3)
+    for box,label in [(a,'Dochody'),(b,'Wydatki'),(c,'Saldo')]:
+        v=scope[label].sum() if scope[label].notna().all() else None
+        box.metric(label,'brak pełnych danych' if v is None else pl(v/1e6,2)+' mln zł')
+    st.caption(f'{len(scope)} jednostek w zbiorze · {int(scope.Saldo.notna().sum())} z kompletem dochodów i wydatków · {year}')
+    if len(path)<3:
+        level=['regions','counties','gminas'][len(path)]; group=['Woj','Powiat','Geo'][len(path)]; names={}; features=[]
+        try:
+            geo=pob_boundaries(level,path[0] if path else ''); features=[f for f in geo['features'] if (len(path)<2 or str(f['properties']['terc']).startswith(path[1]))]; names={str(f['properties']['terc']):f['properties'].get('name') for f in features}
+            selection=pob_geo_chart(features,pob_geo_aggregate(scope,group,metric),metric,f'mun_map_{year}_{metric}_{state.mun_epoch}')
+        except (requests.RequestException,ValueError,KeyError,TypeError) as exc:
+            st.warning('Granice administracyjne są chwilowo niedostępne. Nadal możesz przejść do gminy za pomocą listy poniżej.');selection=None
+        if len(path)==0: names.update(POB_VOIV)
+        if len(path)==2: names.update(scope.set_index('Geo')['Gmina'].to_dict())
+        options=sorted(scope[group].unique(),key=lambda x:str(names.get(x,x)))
+        choice=st.selectbox(['Wybierz województwo','Wybierz powiat','Wybierz gminę'][len(path)],options,index=None,format_func=lambda x:f'{names.get(x) or x} · {x}',key=f'mun_select_{year}_{state.mun_epoch}',placeholder='Wybierz jednostkę…')
+        next_code=selection if selection in options else choice
+        if next_code:
+            if len(path)==2:
+                match=scope[scope.Geo==next_code].TERC.tolist()
+                if len(match)==1: navigate(path+[match[0]])
+                else: st.warning('Niejednoznaczny kod historyczny — wybierz inny rok.')
+            else: navigate(path+[next_code])
+        if selection and selection not in options: st.caption('Brak danych BDL w wybranym roku dla tej jednostki.')
+        st.caption('Granice bieżące PRG (mogą różnić się od granic w roku danych). Szare punkty: brak danych. Zielony/czerwony: znak salda; rozmiar: wartość bezwzględna wybranej miary.')
+    else:
+        r=scope.iloc[0]; st.markdown('### Bilans budżetowy: '+str(r.Gmina)); st.caption('TERC '+str(r.TERC)+' · rok '+str(year)+' · saldo wykonanych dochodów i wydatków, nie bilans księgowy ani stan zadłużenia.')
+        if pd.notna(r.Saldo):
+            fig=go.Figure(go.Bar(x=['Dochody','Wydatki','Saldo'],y=[r.Dochody/1e6,r.Wydatki/1e6,r.Saldo/1e6],marker_color=['#0d9488','#2563eb',P['pos'] if r.Saldo>=0 else P['neg']],text=[pl(v/1e6,2) for v in [r.Dochody,r.Wydatki,r.Saldo]],textposition='auto'));fig.update_yaxes(title='mln zł');show_fig(style_fig(fig,h=340))
+            st.metric('Saldo / dochody',pl(100*r.Saldo/r.Dochody,2)+'%' if r.Dochody else '—')
+        else: st.info('Brak pełnych danych potrzebnych do obliczenia salda.')
+    table=scope[['TERC','Gmina','Dochody','Wydatki','Saldo']].sort_values(metric,ascending=False)
+    with st.expander('Dane jednostek (zł)',expanded=len(path)==3): st.dataframe(table,hide_index=True,use_container_width=True)
+    st.download_button('Pobierz dane wybranego obszaru (CSV)',table.assign(Rok=year).to_csv(index=False,sep=';',decimal=',').encode('utf-8-sig'),file_name=f'gminy_{year}_{path[-1] if path else "PL"}.csv',mime='text/csv',key='mun_export')
+    st.markdown('[GUS BDL: dochody](https://bdl.stat.gov.pl/bdl/metadane/metryka/2621) · [GUS BDL: wydatki](https://bdl.stat.gov.pl/bdl/metadane/metryka/2633) · [Granice: GUS TERYT, punkty adresowe PRG (GUGiK), kody pocztowe GeoNames — przez teryt24.pl](https://teryt24.pl/docs/boundaries)')
+
+
 TAB_1 = "Stan Budżetu"
-TAB_2 = "Kategorie dochodów i wydatków"
+TAB_2 = "Dochody i Wydatki"
 TAB_3 = "Finanse samorządów"
 TAB_4 = "Zaprojektuj budżet"
 TAB_5 = "Eurostat COFOG"
-TAB_6 = "Finanse publiczne"
+TAB_6 = "Finanse Publiczne"
 TAB_7 = "Twój rachunek od Państwa"
+TAB_8 = "Licznik długu"
 
 
 # W nowej sesji zawsze startujemy z jasnym motywem. Użytkownik może
@@ -1239,6 +1516,10 @@ if not st.session_state.get("_domyslny_motyw_realne_dane_v1", False):
 
 if "current_tab" not in st.session_state:
     st.session_state.current_tab = TAB_1
+elif st.session_state.current_tab == "Kategorie dochodów i wydatków":
+    st.session_state.current_tab = TAB_2
+elif st.session_state.current_tab == "Finanse publiczne":
+    st.session_state.current_tab = TAB_6
 elif st.session_state.current_tab == "Symulator budżetu":
     st.session_state.current_tab = TAB_4
 if "splash_shown" not in st.session_state:
@@ -2669,7 +2950,7 @@ lata_dostepne = sorted(df_raw["Rok"].unique().tolist())
 # NAWIGACJA 4.0 — ROZBUDOWANY, STAŁY BANER / TABS Z DOLNĄ LINIĄ
 # ---------------------------------------------------------
 active_key = {TAB_1: "nav_overview", TAB_2: "nav_categories", TAB_3: "nav_regions",
-              TAB_4: "nav_game", TAB_5: "nav_cofog", TAB_6: "nav_public", TAB_7: "nav_bill"}.get(st.session_state.current_tab, "nav_overview")
+              TAB_4: "nav_game", TAB_5: "nav_cofog", TAB_6: "nav_public", TAB_7: "nav_bill", TAB_8: "nav_debt"}.get(st.session_state.current_tab, "nav_overview")
 
 # Ostatnia warstwa stylów nadpisuje starszy CSS zachowany dla kompatybilności wykresów.
 site_css = f"""
@@ -2949,12 +3230,12 @@ with st.container(key="site_nav"):
                   args=("dark" if st.session_state.theme == "light" else "light",))
     st.markdown('<div class="nav-separator"></div>', unsafe_allow_html=True)
     with st.container(key="nav_tabs"):
-        tabs = st.columns([1.2, 1.45, 1.35, 1.35, 1.4, 1.15, 1.75], gap="small", vertical_alignment="bottom")
+        tabs = st.columns([1.15, 1.25, 1.15, 1.35, 1.45, 1.8, 1.1, 1.35], gap="small", vertical_alignment="bottom")
         for slot, label, key, page in zip(
             tabs,
-            ["Stan budżetu", "Dochody i wydatki", "Finanse publiczne", "Finanse samorządów", "Zaprojektuj budżet", "Eurostat COFOG", "Twój rachunek od Państwa"],
-            ["nav_overview", "nav_categories", "nav_public", "nav_regions", "nav_game", "nav_cofog", "nav_bill"],
-            [TAB_1, TAB_2, TAB_6, TAB_3, TAB_4, TAB_5, TAB_7],
+            ["Stan Budżetu", "Finanse Publiczne", "Eurostat COFOG", "Dochody i Wydatki", "Finanse samorządów", "Twój rachunek od Państwa", "Licznik długu", "Zaprojektuj budżet"],
+            ["nav_overview", "nav_public", "nav_cofog", "nav_categories", "nav_regions", "nav_bill", "nav_debt", "nav_game"],
+            [TAB_1, TAB_6, TAB_5, TAB_2, TAB_3, TAB_7, TAB_8, TAB_4],
         ):
             with slot:
                 st.button(label, key=key, use_container_width=True, on_click=set_tab, args=(page,))
@@ -2969,9 +3250,10 @@ def opis_zakresu_lat(lata):
     return str(lata[0]) if len(lata)==1 else f"{lata[0]}–{lata[-1]}"
 
 POB_READING = {
+ TAB_8: ("Monitor długu", "Ile wynosi zadłużenie Polski?", [("01","Obserwuj licznik","Szacunek EDP na podstawie ostatniego kwartału."),("02","Porównaj miary","PDP, EDP i zobowiązania emerytalne to różne pojęcia."),("03","Sprawdź metodykę","Dane urzędowe, daty i sposób ekstrapolacji.")]),
  TAB_1: ('Budżet państwa', 'Ile państwo zebrało i wydało?', [('01','Wybierz lata','Domyślnie ostatni pełny rok. Kilka lat oznacza sumę kwot.'),('02','Sprawdź saldo','Dochody minus wydatki pokazują nadwyżkę lub deficyt.'),('03','Zobacz strukturę i trend','Porównaj główne źródła wpływów, wydatki i zmiany w czasie.')]),
  TAB_2: ('Budżet państwa', 'Skąd pochodzą dochody i dokąd trafiają wydatki?', [('01','Wybierz zakres','Rok lub lata i typ pozycji.'),('02','Porównaj kategorie','Kwoty i udziały w dochodach lub wydatkach.'),('03','Sprawdź plan','Różnica planu i wykonania pokazuje skalę odchylenia.')]),
- TAB_3: ('Samorządy · 2025', 'Jak różnią się finanse regionów?', [('01','Wybierz miarę','Dochody, wydatki lub wynik JST.'),('02','Odczytaj mapę','Rozmiar punktu pokazuje wartość; kolor znak salda.'),('03','Porównaj ranking','Te same dane w kolejności; źródło regionu poniżej.')]),
+ TAB_3: ('Samorządy', 'Jak wyglądają finanse Twojej gminy?', [('01','Wybierz rok','Wykonanie budżetów gmin z BDL.'),('02','Przejdź po mapie','Kliknij województwo, powiat i gminę.'),('03','Sprawdź bilans','Dochody, wydatki i saldo; niżej porównanie wszystkich JST w 2025 r.')]),
  TAB_4: ('Symulacja · budżet 2025', 'Co zmieni Twoja decyzja budżetowa?', [('01','Ustal zasady','Wybierz założenia scenariusza.'),('02','Zmień parametry','Sprawdź dochody i wydatki względem bazy.'),('03','Oceń konsekwencje','Saldo, dług i ograniczenia modelu; nie prognoza.')]),
  TAB_5: ('Eurostat · COFOG', 'Na jakie funkcje przeznacza się środki publiczne?', [('01','Wybierz rok i jednostkę','Kwota, udział lub relacja do PKB zależnie od dostępności.'),('02','Sprawdź strukturę','Funkcje główne lub grupy szczegółowe, bez sumowania poziomów.'),('03','Porównaj historię','Trend największych funkcji i mapa zmian.')]),
  TAB_6: ('Sektor S.13 · ESA 2010', 'Jak budżet państwa ma się do całego sektora?', [('01','Poznaj zakres','Sektor S.13 obejmuje więcej niż budżet państwa.'),('02','Porównaj kwoty','Dochody, wydatki, saldo i dług — osobne wielkości.'),('03','Oceń skalę','Relacje do PKB i trend; dług to stan, nie wydatek.')]),
@@ -3210,6 +3492,8 @@ if st.session_state.current_tab == TAB_1:
     st.caption('Pełny szereg budżetowy pozostaje dostępny w eksporcie danych. '
                'Końcową tabelę zastąpiły wykresy i podsumowania na tej stronie.')
 elif st.session_state.current_tab == TAB_3:
+    pob_show_municipal()
+    st.divider()
     st.markdown(section_header(
         "Finanse samorządów",
         "Mapa dochodów, wydatków i wyniku wszystkich typów JST według województw",
@@ -3287,6 +3571,8 @@ elif st.session_state.current_tab == TAB_6:
     pob_show_public_finance()
 elif st.session_state.current_tab == TAB_7:
     pob_show_bill()
+elif st.session_state.current_tab == TAB_8:
+    pob_show_debt()
 else:
     if df_filtered.empty:
         st.warning("Brak danych spełniających wybrane kryteria filtrowania.")
@@ -3452,9 +3738,10 @@ if st.session_state.current_tab in (TAB_1,TAB_2,TAB_3):
 
 # Stopka zawsze widoczna, również gdy moduł nie pobrał danych.
 POB_SOURCE_FOOTERS = {
+ TAB_8: ("Dług publiczny — MF, Eurostat i GUS", "Licznik jest szacunkiem POB, nie oficjalnym licznikiem FOR; zobowiązania ZUS na datę historyczną nie są sumowane z EDP.", [("MF · dług",POB_DEBT_MF),("Eurostat · dług kwartalny",POB_DEBT_EU),("GUS · emerytury",POB_PENSION_GUS),("FOR · oryginalny licznik",POB_DEBT_FOR)]),
  TAB_1: ('Budżet państwa: wykonanie i plan 2016–2025', 'MF — roczne sprawozdania; 2016–2021 oraz szczegółowe pozycje: prezentacja budzetpanstwa.pl na podstawie MF. PKB: GUS, różne rewizje. Kwoty nominalne; wynik = dochody minus wydatki.', [('MF · sprawozdanie 2025',SOURCES_MF[2025]),('dane.gov.pl','https://dane.gov.pl/'),('GUS · PKB 2025','https://publikacje.new.stat.gov.pl/portal-publikacji/produkt-krajowy-brutto-zaktualizowany-szacunek-za-2025-r')]),
  TAB_2: ('Kategorie dochodów i części budżetowe', 'Zestawienia budzetpanstwa.pl oparte na MF/dane.gov.pl i sumy rocznych sprawozdań MF. Wydatki według części, nie funkcji COFOG. Udziały liczone osobno dla dochodów i wydatków; „Pozostałe” domyka sumy po zaokrągleniach.', [('MF · sprawozdanie 2025',SOURCES_MF[2025]),('Dochody 2025',SOURCES_DETAIL[2025]['dochody']),('Wydatki 2025',SOURCES_DETAIL[2025]['wydatki'])]),
- TAB_3: ('Budżety jednostek samorządu terytorialnego · 2025', 'Agregacja regionalna budzetpanstwa.pl na podstawie sprawozdań Rb-27S i Rb-28S MF. Kwoty zaokrąglone; transfery między JST mogą się dublować. Brak konsolidacji ESA.', [('MF · sprawozdania JST','https://www.gov.pl/web/finanse/sprawozdania-budzetowe'),('Katalog JST','https://budzetpanstwa.pl/samorzady'),('FinanseJST','https://finansejst.mf.gov.pl/')]),
+ TAB_3: ('Budżety jednostek samorządu terytorialnego · 2025', 'Mapa gmin: BDL GUS, wykonanie dochodów i wydatków; granice PRG przez teryt24.pl. Porównanie wszystkich JST 2025: budzetpanstwa.pl na podstawie Rb-27S i Rb-28S MF. Transfery mogą się dublować; brak konsolidacji ESA.', [('MF · sprawozdania JST','https://www.gov.pl/web/finanse/sprawozdania-budzetowe'),('Katalog JST','https://budzetpanstwa.pl/samorzady'),('FinanseJST','https://finansejst.mf.gov.pl/')]),
  TAB_4: ('Symulator: budżet 2025 i założenia scenariusza', 'Baza MF; wybrane programy z informacji sejmowej i danych budzetpanstwa.pl. Zmiany wprowadzone przez użytkownika to scenariusz, nie prognoza wpływów ani skutków gospodarczych. Szczegóły w metodyce symulatora.', [('MF · budżet 2025',sim_STATE_BUDGET_SOURCE),('Sejm · programy',sim_PROGRAM_SOURCE),('MF · zadłużenie',SIM_DEBT_SOURCE)]),
  TAB_5: ('Eurostat · gov_10a_exp', 'Całkowite wydatki TE sektora S.13 według COFOG i ESA 2010. Dane od 2016 r., jednostki i rewizje zgodne z API; brak ekstrapolacji. Import CSV jest danymi użytkownika, nie zweryfikowaną aktualizacją.', [('Eurostat · tabela i metadane',cofog_BROWSER_URL)]),
  TAB_6: ('GUS · notyfikacja fiskalna 21.10.2026', 'Tablice 1 i 2, lata 2022–2025, ESA 2010 i dług EDP. Budżet państwa z rocznych danych MF; zakresy nie są tożsame. Dług to stan na koniec roku.', [('GUS · publikacja i tablice',POB_GUS_FISCAL_URL),('Eurostat · gov_10a_main','https://ec.europa.eu/eurostat/databrowser/view/gov_10a_main/default/table?lang=pl'),('MF · budżet 2025',SOURCES_MF[2025])]),
