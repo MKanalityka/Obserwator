@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Polski Obserwator Budżetowy — V13 — licznik odsetek i objaśnienia pod wizualizacjami; kompletna aplikacja w jednym pliku Python.
+# Polski Obserwator Budżetowy — V14 — uproszczone karty i dwa panele licznika; kompletna aplikacja w jednym pliku Python.
 # Uruchom: streamlit run Obserwator_V13.py
 # Biblioteki (instalacja jednorazowa):
 # pip install "streamlit>=1.49,<2" "pandas>=2.2,<3" "numpy>=1.26,<3" "plotly>=5.23,<7" "requests>=2.31,<3" "openpyxl>=3.1,<4"
@@ -522,7 +522,7 @@ def sim_debt_thresholds(result):
         st.progress(min(1.0, max(0.0, d['pdp_pct']/65)),
             text=f'Relacja długu krajowego do PKB: {sim_fmt(d["pdp_pct"],2)}% '
                  '(progi 55% ustawowy i 60% konstytucyjny)')
-        pob_visual_note('Pasek skaluje relację PDP do PKB od 0 do 65%; nie jest procentem realizacji limitu. 55% to próg ostrożnościowy, 60% to limit konstytucyjny. EDP ma osobną unijną wartość referencyjną. Model nie jest prognozą ani oceną prawną.')
+        pob_visual_note('PDP / PKB w skali 0–65%. Próg ostrożnościowy to 55%, limit konstytucyjny 60%; EDP ma odrębną miarę. To symulacja, nie prognoza.')
     if d['konstytucyjny_60_przekroczony']:
         st.error('**Przekroczono w modelu limit konstytucyjny 60% PKB** (art. 216 ust. 5).')
     else:
@@ -720,7 +720,7 @@ def sim_show_game(palette: dict, annual: dict, spending_parts: dict, incomes: di
             else:
                 st.success('Twój projekt mieści się w wybranym ograniczeniu finansowym.')
             pob_chart_with_note(pob_chart_hover(sim_waterfall(result, palette)), use_container_width=True, theme=None, config={'displayModeBar':False,'responsive':True},
-                            key='game5_waterfall', explanation='Wykres kaskadowy zaczyna się od bazowego salda budżetu państwa, kolejne słupki pokazują wpływ decyzji na dochody lub wydatki, a ostatni słupek to nowe saldo. Wzrost dochodów lub ograniczenie wydatków poprawia saldo; wynik = dochody − wydatki. Kwoty w mld zł, scenariusz statyczny bez reakcji gospodarki. Źródło: baza MF 2025 i decyzje użytkownika.', card=True)
+                            key='game5_waterfall', explanation='Od salda bazowego do nowego wyniku: każdy słupek pokazuje wpływ decyzji na dochody lub wydatki (mld zł). Saldo = dochody − wydatki. Model statyczny, baza MF 2025.', card=True)
 
             modified = [x for x in programs + revenues if abs(x['delta']) > 1e-6]
             st.markdown('#### Ocena poszczególnych decyzji — koszty, oszczędności i kompromisy')
@@ -996,7 +996,7 @@ def cofog_show_cofog(palette: dict):
             top = this.head(32).iloc[::-1]
             fig = px.bar(top, y='Pozycja', x='Wartość', orientation='h', color='Pozycja', color_discrete_sequence=POB_CHART_COLORS, hover_data=['Kod', 'Funkcja Eurostatu'], labels={'Wartość':cofog_UNITS[unit]})
             fig.update_layout(template=palette['template'], height=max(560, len(top) * 27 + 100), showlegend=False, paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', margin=dict(l=5, r=7, t=8, b=30), xaxis_title=cofog_UNITS[unit], yaxis_title='')
-            show_fig(fig, 'Każdy słupek oznacza wydatki sektora S.13 na jedną funkcję COFOG w wybranym roku. Długość to kwota w mld zł, udział w wydatkach lub % PKB zależnie od filtra. COFOG porządkuje wydatki według celu, a nie instytucji. Nie sumuj działów i ich grup; pokazujemy maksymalnie 32 pozycje. Źródło: Eurostat gov_10a_exp, ESA 2010.', card=False)
+            show_fig(fig, 'COFOG klasyfikuje wydatki sektora S.13 według celu. Słupki pokazują kwotę lub udział w wybranej jednostce; nie sumujemy funkcji z ich grupami. Eurostat, ESA 2010 (maks. 32 pozycji).', card=False)
     with right:
         with st.container(key='cofog_panel_trend'):
             st.markdown('#### Historia największych funkcji')
@@ -1004,7 +1004,7 @@ def cofog_show_cofog(palette: dict):
             trends = d[d['Kod'].isin(top_codes)]
             fig = px.line(trends, x='Rok', y='Wartość', color='Pozycja', markers=True, color_discrete_sequence=POB_CHART_COLORS, labels={'Wartość':cofog_UNITS[unit]})
             fig.update_layout(template=palette['template'], height=560, legend_title='', legend=dict(orientation='h', y=-0.28), paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', margin=dict(l=5, r=5, t=8, b=70), yaxis_title=cofog_UNITS[unit])
-            show_fig(fig, 'Linie pokazują roczne wydatki na pięć największych funkcji/grup z wybranego roku. Oś pozioma to rok, pionowa to wybrana jednostka. Wzrost kwot nominalnych może wynikać z inflacji, zmian zakresu usług lub liczby beneficjentów; nie oznacza automatycznie wzrostu realnego. Źródło: Eurostat gov_10a_exp.', card=False)
+            show_fig(fig, 'Pięć największych funkcji lub grup z wybranego roku w czasie. Wzrost nominalny może wynikać z inflacji, zmian usług lub liczby beneficjentów. Źródło: Eurostat.', card=False)
     with st.container(key='cofog_panel_heat'):
         st.markdown('#### Mapa zmian w czasie')
         heat = d.pivot_table(index='Pozycja', columns='Rok', values='Wartość', aggfunc='first')
@@ -1012,7 +1012,7 @@ def cofog_show_cofog(palette: dict):
             heat = heat.loc[this.head(35)['Pozycja'].tolist()]
         fig = px.imshow(heat, color_continuous_scale='Blues', aspect='auto', labels={'color': cofog_UNITS[unit], 'x': 'Rok', 'y': 'Funkcja'})
         fig.update_layout(template=palette['template'], height=max(390, 23 * len(heat) + 130), paper_bgcolor='rgba(0,0,0,0)', margin=dict(l=5, r=5, t=10, b=30))
-        show_fig(fig, 'Wiersz to funkcja COFOG, kolumna to rok. Ciemniejszy odcień oznacza wyższą wartość w tej samej jednostce, nie tempo wzrostu; puste pole oznacza brak obserwacji. Przy wielu grupach widoczne jest maksymalnie 35 największych w wybranym roku. Źródło: Eurostat gov_10a_exp.', card=False)
+        show_fig(fig, 'Wiersze = funkcje COFOG, kolumny = lata. Ciemniejszy kolor oznacza większą wartość, nie dynamikę. Puste pole = brak danych; maks. 35 grup. Eurostat.', card=False)
     st.download_button('Pobierz kompletny szereg COFOG (CSV)',
         data=data.to_csv(index=False).encode('utf-8-sig'),
         file_name='eurostat_cofog_PL_S13_2016_plus.csv', mime='text/csv')
@@ -1099,8 +1099,7 @@ def pob_public_header(kicker,title,lead):
 def pob_show_public_finance():
     pob_public_header('FINANSE PUBLICZNE · POLSKA · ESA 2010','Finanse publiczne',
         'Całościowy obraz dochodów, wydatków, deficytu i zadłużenia sektora instytucji rządowych i samorządowych.')
-    with st.container(border=True):
-        st.markdown('### Jak finanse publiczne mają się do budżetu państwa?')
+    with st.expander('Zakres sektora finansów publicznych (S.13)', expanded=False):
         st.markdown('**Budżet państwa** jest rocznym planem dochodów i wydatków centralnego budżetu uchwalanym przez Sejm. '
             '**Finanse publiczne** to znacznie szersze pojęcie: obejmują gromadzenie i wydawanie środków publicznych, '
             'budżety samorządów, fundusze celowe, ubezpieczenia społeczne, finansowanie ochrony zdrowia i zarządzanie długiem. '
@@ -1128,24 +1127,24 @@ def pob_show_public_finance():
         for label,fields,color in [('Budżet państwa',['Dochody budżetu','Wydatki budżetu','Saldo budżetu'],'#64748b'),('Sektor S.13',['Dochody S.13','Wydatki S.13','Saldo S.13'],'#2563eb')]:
             fig.add_bar(name=label,x=['Dochody','Wydatki','Saldo'],y=[r[k] for k in fields],marker_color=color,hovertemplate='<b>%{x}</b><br>Kwota: %{y:,.1f} mld zł<extra>%{fullData.name}</extra>')
         fig.update_layout(barmode='group',yaxis_title='mld zł')
-        show_fig(style_fig(fig,legend_top=True,h=360), 'Szare słupki: budżet państwa według MF, niebieskie: cały sektor instytucji rządowych i samorządowych S.13 według ESA 2010. Saldo = dochody − wydatki; wartość ujemna oznacza deficyt. Różnice wynikają z zakresu jednostek, konsolidacji transferów i memoriału (ujęcia w okresie, którego transakcja dotyczy), nie tylko z finansowania pozabudżetowego. Źródło: MF i GUS, notyfikacja fiskalna.', card=False)
+        show_fig(style_fig(fig,legend_top=True,h=360), 'Szary: budżet państwa (MF); niebieski: cały sektor S.13 (GUS, ESA 2010). Różnice wynikają z zakresu jednostek, konsolidacji transferów i ujęcia memoriałowego. Saldo = dochody − wydatki.', card=False)
     a,b=st.columns(2)
     with a:
         st.subheader('Dochody i wydatki sektora')
         fig=px.line(df,x='Rok',y=['Dochody S.13','Wydatki S.13'],markers=True,color_discrete_sequence=['#16a34a','#2563eb'])
         fig.update_layout(yaxis_title='mld zł',xaxis_title=None)
         fig.update_xaxes(dtick=1)
-        show_fig(style_fig(fig,legend_top=True,h=360), 'Zielona linia to dochody całego sektora S.13, niebieska to wydatki, w nominalnych mld zł. Odstęp między nimi pokazuje rozmiar deficytu lub nadwyżki; nie jest stanem długu. Na poziom kwot wpływają m.in. inflacja, podatki, składki, świadczenia i inwestycje. Źródło: GUS, notyfikacja fiskalna.', card=True)
+        show_fig(style_fig(fig,legend_top=True,h=360), 'Dochody (zielony) i wydatki (niebieski) sektora S.13 w nominalnych mld zł. Odstęp to deficyt lub nadwyżka, nie dług. Na kwoty wpływają m.in. inflacja, podatki i świadczenia. GUS.', card=True)
     with b:
         st.subheader('Dług EDP i saldo sektora')
         fig=px.line(df,x='Rok',y=['Dług / PKB','Saldo S.13 / PKB'],markers=True,color_discrete_sequence=['#2563eb','#d97706'])
         fig.update_layout(yaxis_title='% PKB',xaxis_title=None)
         fig.update_xaxes(dtick=1)
-        show_fig(style_fig(fig,legend_top=True,h=360), 'EDP (Excessive Deficit Procedure) to unijny skonsolidowany dług brutto sektora S.13 na koniec roku; saldo B.9 to przepływ w ciągu roku. Obie wielkości dzielimy przez nominalny PKB tego roku. Ujemne saldo to deficyt. Dług może zmienić się także przez kursy walut, operacje finansowe i zmiany klasyfikacji. Unijne wartości referencyjne to 60% PKB dla długu oraz 3% PKB dla deficytu. Źródło: GUS, ESA 2010.', card=True)
+        show_fig(style_fig(fig,legend_top=True,h=360), 'EDP to skonsolidowany dług brutto sektora S.13 na koniec roku; B.9 to roczne saldo. Obie miary w % nominalnego PKB. Unijne wartości referencyjne: dług 60%, deficyt 3%. Źródło: GUS, ESA 2010.', card=True)
     st.subheader('Dane roczne')
     with pob_visual_panel():
         st.dataframe(df.round(2),hide_index=True,use_container_width=True)
-        pob_visual_note('Każdy wiersz to rok. Kwoty w mld zł, relacje do nominalnego PKB w procentach. B.9 oznacza saldo sektora (dochody minus wydatki), EDP stan długu na koniec roku. Dane MF dla budżetu państwa i GUS dla S.13 mają różne zakresy.')
+        pob_visual_note('Kwoty w mld zł, relacje do nominalnego PKB w %. B.9 = dochody minus wydatki; EDP = stan długu na koniec roku. Budżet państwa i sektor S.13 mają różne zakresy.')
     st.download_button('Pobierz dane finansów publicznych (CSV)',df.to_csv(index=False,sep=';',decimal=',').encode('utf-8-sig'),file_name='finanse_publiczne_ESA2010.csv',mime='text/csv',key='pob_public_csv')
     st.caption('Źródło danych GUS: notyfikacja fiskalna z 21.10.2026, tablice 1 i 2 (2022–2025); obliczenia własne. Budżet państwa: dane MF w dotychczasowym zbiorze aplikacji. Dług EDP to stan na koniec roku, nie roczny wydatek.')
     st.markdown(f'[Publikacja GUS i tablice źródłowe]({POB_GUS_FISCAL_URL}) · [Eurostat: gov_10a_main](https://ec.europa.eu/eurostat/databrowser/view/gov_10a_main/default/table?lang=pl) · [Ustawa o finansach publicznych](https://eli.gov.pl/eli/DU/2009/1240/ogl)')
@@ -1168,7 +1167,7 @@ def pob_show_bill():
     total=POB_FISCAL[year][1]/1000 if year in POB_FISCAL else sum(details.values())
     annual=total*1e9/pop
     amount=annual*people/divisor
-    st.markdown(f'<div class="card-box" style="padding:24px;margin:12px 0"><div class="portal-kicker">ŚREDNI RACHUNEK · {year} · {period.upper()}</div><div class="portal-title" style="font-variant-numeric:tabular-nums">{pl(amount,0)} zł</div><div class="portal-lead" style="margin-bottom:0">{people} os. w gospodarstwie · {pl(annual,0)} zł na mieszkańca rocznie</div><div class="pob-visual-note"><strong>Jak obliczamy rachunek?</strong>Wydatki sektora S.13 ÷ ludność na koniec roku × liczba osób ÷ liczba okresów. To średnia statystyczna, nie indywidualny podatek.</div></div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="card-box" style="padding:24px;margin:12px 0"><div class="portal-kicker">ŚREDNI RACHUNEK · {year} · {period.upper()}</div><div class="portal-title" style="font-variant-numeric:tabular-nums">{pl(amount,0)} zł</div><div class="portal-lead" style="margin-bottom:0">{people} os. w gospodarstwie · {pl(annual,0)} zł na mieszkańca rocznie</div><div class="pob-visual-note">Wydatki sektora S.13 ÷ ludność na koniec roku × liczba osób ÷ liczba okresów. To średnia statystyczna, nie indywidualny podatek.</div></div>',unsafe_allow_html=True)
     x,y,z=st.columns(3)
     pob_metric_with_note(x, 'Roczne wydatki sektora S.13 ÷ ludność GUS na koniec roku. Średnia statystyczna.', 'Rocznie na mieszkańca',pl(annual,0)+' zł')
     pob_metric_with_note(y, 'Roczny koszt na mieszkańca ÷ 12, nie faktyczne wydatki konkretnego miesiąca.', 'Miesięcznie na mieszkańca',pl(annual/12,0)+' zł')
@@ -1203,10 +1202,10 @@ def pob_show_bill():
         st.markdown(f'**Struktura za {detail_year} · {period.lower()} · {people} os.**')
         fig=px.bar(table.sort_values('Rachunek (zł)'),x='Rachunek (zł)',y='Kategoria',orientation='h',color='Kategoria',color_discrete_sequence=POB_CHART_COLORS,hover_data={'Przykłady':True,'Udział (%)':':.1f','Rachunek (zł)':':.0f'})
         fig.update_layout(showlegend=False,xaxis_title='zł',yaxis_title=None)
-        show_fig(style_fig(fig,h=480), 'Długość słupka pokazuje przeciętny koszt danej funkcji państwa dla wybranej liczby osób i okresu: wydatki COFOG ÷ ludność na koniec roku × liczba osób ÷ liczba okresów w roku. To statystyczna średnia, nie faktura, podatek ani wartość usług otrzymanych przez konkretną rodzinę. Odsetki są już ujęte w wydatkach, nie doliczamy ich ponownie. Źródło: Eurostat COFOG i GUS; ewentualne przybliżenie jest oznaczone powyżej.', card=True)
+        show_fig(style_fig(fig,h=480), 'Wydatki na funkcję COFOG ÷ ludność × liczba osób ÷ liczba okresów w roku. To średnia, nie indywidualny podatek. Odsetki są już ujęte w wydatkach. Eurostat i GUS.', card=True)
         with pob_visual_panel():
             st.dataframe(table.round({'Wydatki (mld zł)':2,'Udział (%)':2,'Na mieszkańca rocznie (zł)':0,'Rachunek (zł)':0}),hide_index=True,use_container_width=True)
-            pob_visual_note('Kwota roczna w mld zł pochodzi z podziału COFOG. Udział = kwota funkcji ÷ suma funkcji × 100%; na mieszkańca = kwota w zł ÷ ludność. Rachunek uwzględnia wybraną liczbę osób i okres. Zaokrąglenia mogą powodować różnice w sumach.')
+            pob_visual_note('Udział = kwota funkcji ÷ suma funkcji; na mieszkańca = kwota w zł ÷ ludność. Rachunek uwzględnia wybrany okres i liczbę osób; możliwe różnice zaokrągleń.')
         pob_metric_with_note(st, 'Suma wartości funkcji COFOG po przeliczeniu na wybrany okres i gospodarstwo. Może różnić się od ogółem przez rewizje lub zaokrąglenia.', f'Suma dziesięciu funkcji COFOG · {detail_year}',pl(sum_cof*1e9/detail_pop*people/detail_div,0)+' zł')
         if detail_year==year and abs(sum_cof-total)>0.01:
             st.caption(f'Różnica wobec sumy ogółem GUS: {pl(sum_cof-total,2)} mld zł; nie rozdzielamy jej sztucznie między funkcje (możliwe rewizje danych).')
@@ -1267,13 +1266,35 @@ def pob_quarter_end(period):
     return datetime(year,month,calendar.monthrange(year,month)[1],23,59,59,tzinfo=timezone.utc)
 
 
+def pob_counter_html(config, label, cells, script, palette, accent):
+    # One flat, responsive visual per panel. No nested cards or independent background.
+    style = ("*{box-sizing:border-box}body{margin:0;font:14px system-ui;color:"+palette['text']+";}"
+             ".counter{padding:3px 1px 5px}.label{font-size:13px;font-weight:600;color:"+palette['muted']+";}"
+             ".number{font-size:clamp(25px,5.1vw,64px);font-weight:760;letter-spacing:-.045em;line-height:1.12;"
+             "font-variant-numeric:tabular-nums;color:"+accent+";margin:7px 0 6px;overflow-wrap:anywhere;}"
+             ".status{font-size:12px;color:"+palette['muted']+";min-height:18px;}"
+             ".metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;"
+             "border-top:1px solid "+palette['border']+";margin-top:13px;padding-top:12px;}"
+             ".metric{min-width:0}.metric small{display:block;color:"+palette['muted']+";font-size:11px;}"
+             ".metric b{display:block;margin-top:3px;font-size:clamp(13px,2.1vw,24px);font-weight:650;"
+             "font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}"
+             "@media(max-width:480px){.metrics{gap:7px}.metric small{font-size:10px}.number{font-size:clamp(23px,6.1vw,35px)}}")
+    items=''.join('<div class="metric"><small>'+escape(name)+'</small><b id="'+ident+'"></b></div>' for ident,name in cells)
+    return ('<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<style>'+style+'</style><div class="counter"><div class="label">'+escape(label)+'</div>'
+            '<div class="number" id="total"></div><div class="status" id="status"></div>'
+            '<div class="metrics">'+items+'</div></div><script>const c='+json.dumps(config)+';'
+            "const f=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:0});"
+            "const put=(id,t)=>document.getElementById(id).textContent=t;"+script+"</script></html>")
+
+
 def pob_clock_markup(base, rate, anchor, pop, palette):
-    # JavaScript odświeża tylko wartości wewnątrz iframe; bez rerun Streamlit.
-    config=json.dumps({'base':base,'rate':rate,'anchor':anchor.timestamp()*1000,'pop':pop})
-    return '''<!doctype html><html lang="pl"><meta charset="utf-8"><style>
-    *{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#e2e8f0} .hero{position:relative;overflow:hidden;padding:clamp(20px,4vw,40px);border-radius:24px;background:radial-gradient(ellipse at 92% 10%,#21496a,transparent 58%),linear-gradient(125deg,#0b172a,#142a42);border:1px solid #38536c}.tag{font-size:11px;font-weight:800;letter-spacing:.13em;color:#a7dbfd}.title{font-size:clamp(18px,2.4vw,26px);font-weight:650;margin:15px 0 6px}.number{font-size:clamp(25px,5vw,68px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:white;overflow-wrap:anywhere}.sub{color:#c4d6e8;font-size:12px;margin:10px 0 22px}.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tile{background:#ffffff0c;border:1px solid #ffffff25;border-radius:13px;padding:12px;min-width:0}.tile span{display:block;color:#a9c5df;font-size:11px}.tile b{display:block;font-size:clamp(14px,2vw,24px);margin-top:5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.dot{display:inline-block;background:#5eead4;width:8px;height:8px;border-radius:50%;margin-right:7px}.unit{font-size:.48em;color:#b9d1e6;letter-spacing:0}@media(max-width:500px){.hero{padding:16px}.tiles{gap:5px}.tile{padding:8px}.sub{margin-bottom:13px}}</style>
-    <div class="hero"><div class="tag"><i class="dot"></i>ESTYMACJA MODELOWA • NIE POMIAR NA ŻYWO</div><div class="title">Jawny dług publiczny · EDP</div><div class="number"><span id="debt"></span> <span class="unit">zł</span></div><div class="sub" id="status"></div><div class="tiles"><div class="tile"><span>Na mieszkańca*</span><b id="person"></b></div><div class="tile"><span>Średnio na sekundę</span><b id="speed"></b></div><div class="tile"><span>Średnio na dobę</span><b id="day"></b></div></div></div>
-    <script>const c='''+config+''';const f=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:0});function tick(){const elapsed=Math.max(0,(Date.now()-c.anchor)/1000),cap=180*86400;const v=Math.max(0,c.base+c.rate*Math.min(elapsed,cap));document.getElementById('debt').textContent=f.format(v);document.getElementById('person').textContent=f.format(v/c.pop)+' zł';document.getElementById('speed').textContent=f.format(c.rate)+' zł';document.getElementById('day').textContent=f.format(c.rate*86400)+' zł';document.getElementById('status').textContent=elapsed>cap?'Szacunek zatrzymany po 180 dniach — potrzebna aktualizacja danych.':'Ekstrapolacja od ostatniego kwartału • wartości aktualizowane co sekundę';}tick();setInterval(tick,1000);</script></html>'''
+    config={'base':base,'rate':rate,'anchor':anchor.timestamp()*1000,'pop':pop}
+    script="""function tick(){const elapsed=Math.max(0,(Date.now()-c.anchor)/1000),cap=180*86400;
+    const v=Math.max(0,c.base+c.rate*Math.min(elapsed,cap));put('total',f.format(v)+' zł');
+    put('person',f.format(v/c.pop)+' zł');put('sec',f.format(c.rate)+' zł');put('day',f.format(c.rate*86400)+' zł');
+    put('status',elapsed>cap?'Szacunek zatrzymany po 180 dniach.':'Szacunek na podstawie ostatniego kwartału · co sekundę');}tick();setInterval(tick,1000);"""
+    return pob_counter_html(config,'Szacowany dług publiczny EDP',[('person','Na mieszkańca'),('sec','Zmiana / sekundę'),('day','Zmiana / dobę')],script,palette,palette['accent'])
 
 
 POB_INTEREST_SOURCE = 'https://ec.europa.eu/eurostat/documents/1015035/24347494/PL-2026-10.pdf/5c06d570-0192-bcd3-69de-7d57f749edab?t=1792503679973'
@@ -1285,66 +1306,65 @@ POB_DIFF_EXPLAIN = ('EDP i PDP różnią się zakresem jednostek, instrumentów 
 
 def pob_interest_markup(year, amount, pop):
     start=datetime(year,1,1,tzinfo=timezone.utc); end=datetime(year+1,1,1,tzinfo=timezone.utc)
-    config=json.dumps({'start':start.timestamp()*1000,'end':end.timestamp()*1000,'amount':amount*1e9,'pop':pop,'planned':year==2026,'year':year})
-    return '''<!doctype html><html lang="pl"><meta charset="utf-8"><style>
-    *{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#17233a}.hero{padding:clamp(16px,3vw,30px);border-radius:20px;background:linear-gradient(120deg,#fff7ed,#fff);border:1px solid #fed7aa}.tag{font-weight:750;font-size:12px;letter-spacing:.08em;color:#9a3412}.label{font-weight:600;margin-top:12px}.num{font-size:clamp(24px,4.6vw,52px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:#9a3412;overflow-wrap:anywhere}.sub{font-size:13px;color:#475569;margin:8px 0 16px}.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tile{background:#ffffffb0;border:1px solid #fed7aa;border-radius:10px;padding:10px;min-width:0}.tile span{font-size:11px;color:#475569;display:block}.tile b{font-size:clamp(13px,1.8vw,22px);display:block;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.progress{height:6px;border-radius:4px;background:#ffedd5;margin:12px 0}.progress i{height:100%;display:block;background:#ea580c;border-radius:4px}@media(max-width:450px){.tiles{grid-template-columns:1fr 1fr}.hero{padding:12px}}</style>
-    <div class="hero"><div class="tag" id="tag"></div><div class="label" id="label"></div><div class="num" id="total"></div><div class="progress"><i id="bar"></i></div><div class="sub" id="sub"></div><div class="tiles"><div class="tile"><span>Rocznie na mieszkańca</span><b id="person"></b></div><div class="tile"><span>Średnio na sekundę</span><b id="sec"></b></div><div class="tile"><span>Średnio na dobę</span><b id="day"></b></div><div class="tile"><span>Średnio na minutę</span><b id="minute"></b></div><div class="tile"><span>Średnio na godzinę</span><b id="hour"></b></div><div class="tile"><span>Pełny rok</span><b id="annual"></b></div></div></div>
-    <script>const c='''+config+''';const f=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:0});const put=(id,t)=>document.getElementById(id).textContent=t;const rate=c.amount/((c.end-c.start)/1000);function tick(){const frac=Math.max(0,Math.min(1,(Date.now()-c.start)/(c.end-c.start)));put('tag',c.planned?'PLAN ROCZNY • SZACUNEK LINIOWY':'DANE ROCZNE • WYKONANIE');put('label',c.planned?'Szacunkowe odsetki narastająco od 1 stycznia '+c.year:'Odsetki w całym roku '+c.year);put('total',f.format(c.amount*(c.planned?frac:1))+' zł');document.getElementById('bar').style.width=(c.planned?frac*100:100)+'%';put('sub',c.planned?'Kwota modelowa; nie stan faktycznie zapłaconych odsetek.':'Odsetki skonsolidowane S.13 (D.41) w ujęciu memoriałowym.');for(const [id,v] of Object.entries({person:c.amount/c.pop,sec:rate,day:rate*86400,minute:rate*60,hour:rate*3600,annual:c.amount}))put(id,f.format(v)+' zł');}tick();setInterval(tick,1000);</script></html>'''
+    config={'start':start.timestamp()*1000,'end':end.timestamp()*1000,'amount':amount*1e9,'pop':pop,'planned':year==2026}
+    script="""const rate=c.amount/((c.end-c.start)/1000);function tick(){
+    const frac=Math.max(0,Math.min(1,(Date.now()-c.start)/(c.end-c.start)));
+    put('total',f.format(c.amount*(c.planned?frac:1))+' zł');
+    put('status',c.planned?'Szacunek narastająco od 1 stycznia · plan roczny':'Wykonanie za cały rok · dane roczne');
+    for(const [id,v] of Object.entries({person:c.amount/c.pop,sec:rate,day:rate*86400}))put(id,f.format(v)+' zł');}tick();setInterval(tick,1000);"""
+    accent='#FBBF24' if P['scheme']=='dark' else '#B45309'
+    return pob_counter_html(config,'Koszt odsetek sektora publicznego (D.41)',[('person','Rocznie na mieszkańca'),('sec','Średnio / sekundę'),('day','Średnio / dobę')],script,P,accent)
+
+
+def pob_debt_inline_metrics(items):
+    # No extra Streamlit cards: one row of compact values inside the parent panel.
+    html=''.join(f'<div><small>{escape(label)}</small><b>{escape(value)}</b></div>' for label,value in items)
+    st.markdown('<div class="pob-debt-inline">'+html+'</div>',unsafe_allow_html=True)
 
 
 def pob_show_debt():
-    pob_public_header('MONITOR ZADŁUŻENIA · POLSKA','Licznik długu publicznego','Dług jawny, odsetki i zobowiązania emerytalne. Inspiracja FOR — niezależne obliczenia POB.')
+    st.markdown('## Licznik długu publicznego')
     quarters,source=pob_debt_quarters(); periods=sorted(quarters); prev,last=periods[-2:]; anchor=pob_quarter_end(last)
     rate=(quarters[last]-quarters[prev])*1e9/(anchor-pob_quarter_end(prev)).total_seconds()
     pop=POB_POP[2025]*1000
+    st.markdown(f"""<style>
+    .pob-debt-inline {{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:8px 0;border-top:1px solid {P['border']};}}
+    .pob-debt-inline small {{display:block;font-size:.76rem;color:{P['muted']};}}
+    .pob-debt-inline b {{display:block;font-size:clamp(.88rem,1.65vw,1.18rem);font-weight:650;color:{P['text']};font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}}
+    @media(max-width:480px) {{.pob-debt-inline {{gap:6px;}}}}
+    </style>""",unsafe_allow_html=True)
+    # Exactly two top-level cards. Definitions are visible; auxiliary charts stay within them.
     with pob_visual_panel():
-        components.html(pob_clock_markup(quarters[last]*1e9,rate,anchor,pop,P),height=365,scrolling=True)
-        pob_visual_note(f'Podstawa: {pl(quarters[last],1)} mld zł na {anchor:%d.%m.%Y} ({source}). Tempo = różnica stanów {prev} i {last} ÷ liczba sekund między datami. Szacunek od ostatniego kwartału, aktualizowany co sekundę; po 180 dniach zatrzymuje się. Dług nie zmienia się równomiernie. Na mieszkańca = szacunek ÷ ludność GUS na 31.12.2025; nie osobiste zobowiązanie. '+POB_EDP_EXPLAIN)
-        st.markdown(f'[MF: zadłużenie]({POB_DEBT_MF}) · [Eurostat: dług kwartalny]({POB_DEBT_EU})')
-    a,b,c=st.columns(3)
-    pob_metric_with_note(a, 'Stan oficjalny EDP w ostatnim dostępnym kwartale, bez animacji.', 'EDP · stan oficjalny',pl(quarters[last],1)+' mld zł',last,delta_color='off')
-    pob_metric_with_note(b, 'PDP według MF na 30.06.2026; data może być wcześniejsza niż najnowsza obserwacja EDP. Na mieszkańca: '+pl(2147.8e9/pop,0)+' zł (ludność 31.12.2025).', 'PDP · stan oficjalny','2 147,8 mld zł','30.06.2026',delta_color='off')
-    pob_metric_with_note(c, 'Stan EDP na koniec 2025 podzielony przez nominalny PKB 2025 × 100%; nie relacja bieżącego szacunku do PKB.', 'EDP / PKB · 2025',pl(100*POB_FISCAL[2025][2]/POB_FISCAL[2025][3],1)+'%')
+        st.subheader('Dług publiczny')
+        components.html(pob_clock_markup(quarters[last]*1e9,rate,anchor,pop,P),height=210,scrolling=True)
+        pob_debt_inline_metrics([('EDP · '+anchor.strftime('%d.%m.%Y'),pl(quarters[last],1)+' mld zł'),('PDP · 30.06.2026','2 147,8 mld zł'),('EDP / PKB · 2025',pl(100*POB_FISCAL[2025][2]/POB_FISCAL[2025][3],1)+'%')])
+        pob_visual_note(f'Podstawa: {source}, {anchor:%d.%m.%Y}. Zmiana między {prev} i {last} rozłożona równomiernie na sekundy; ekstrapolacja zatrzymuje się po 180 dniach. Na mieszkańca = dług ÷ ludność na koniec 2025. To szacunek, nie pomiar na żywo ani osobiste zobowiązanie.')
+        pob_visual_note('EDP (Excessive Deficit Procedure) — unijna miara skonsolidowanego długu brutto sektora instytucji rządowych i samorządowych (S.13): depozyty, papiery dłużne, kredyty i pożyczki według wartości nominalnej. Bez zobowiązań wewnątrz sektora i bez odliczania aktywów. Wartość referencyjna UE: 60% PKB.')
+        pob_visual_note('PDP (państwowy dług publiczny) — krajowa miara zobowiązań sektora finansów publicznych, zgodnie z art. 72–73 ustawy o finansach publicznych. Obejmuje m.in. papiery dłużne, pożyczki, depozyty i wymagalne zobowiązania. Konstytucyjny limit: 60% PKB. EDP ma inny zakres, m.in. obejmuje odpowiednio klasyfikowane fundusze BGK i operacje PFR. Nie sumuje się obu miar.')
+        with st.expander('Historia długu i dodatkowe dane',expanded=False):
+            historical={str(y)+'-Q4':v[2]/1000 for y,v in POB_FISCAL.items()}; historical.update(quarters)
+            series=pd.DataFrame(sorted(historical.items()),columns=['Okres','Dług EDP (mld zł)'])
+            series['Data']=[pob_quarter_end(p).date() for p in series.Okres]
+            fig=px.line(series,x='Data',y='Dług EDP (mld zł)',markers=True,color_discrete_sequence=['#2563eb'],hover_data=['Okres'])
+            show_fig(style_fig(fig,h=300),'Stan długu EDP na koniec roku lub kwartału. Na zmianę wpływają deficyt, operacje finansowe i wycena walut. Kwoty nominalne. GUS, MF, Eurostat.',card=False)
+            pob_visual_note('Porównanie na 30.06.2026: EDP 2 598,3 mld zł, PDP 2 147,8 mld zł; różnica 450,5 mld zł wynika z zakresu jednostek, instrumentów i zasad wyceny. MF.')
+            st.markdown('**Uprawnienia emerytalno-rentowe ZUS (ADL)** · 6 783,5 mld zł na 31.12.2021 ('+pl(6783.5e9/(POB_POP[2021]*1000),0)+' zł na mieszkańca w 2021). Wartość bieżąca nabytych uprawnień, zależna m.in. od dyskonta i demografii. Nie jest długiem EDP/PDP i nie jest z nim sumowana.')
+        st.caption(f'[MF]({POB_DEBT_MF}) · [Eurostat]({POB_DEBT_EU}) · [GUS – emerytury]({POB_PENSION_GUS}) · [Ustawa o finansach publicznych](https://eli.gov.pl/eli/DU/2009/1240/ogl) · [Rozporządzenie 479/2009](https://eur-lex.europa.eu/legal-content/PL/TXT/?uri=CELEX:32009R0479) · [FOR]({POB_DEBT_FOR})')
     with pob_visual_panel():
         st.subheader('Odsetki od długu publicznego')
-        year=st.segmented_control('Rok odsetek',['2026 — plan','2025 — wykonanie'],default='2026 — plan',key='pob_interest_year') or '2026 — plan'
+        year=st.segmented_control('Rok odsetek',['2026 — plan','2025 — wykonanie'],default='2026 — plan',key='pob_interest_year',label_visibility='collapsed') or '2026 — plan'
         y=int(year[:4]); amount=POB_INTEREST_MLD[y]
-        components.html(pob_interest_markup(y,amount,pop),height=380,scrolling=True)
-        pob_visual_note('Odsetki D.41 to wynagrodzenie wierzycieli za udostępniony kapitał, ujmowane memoriałowo w sektorze S.13 i po wyłączeniu przepływów odsetkowych wewnątrz sektora. Nie obejmują spłaty kapitału; nie są też tożsame z częścią 79 budżetu państwa. Kwota 2025 jest wykonaniem, 2026 planem z notyfikacji 07.10.2026. Licznik planu narastającego = plan × upływ roku; tempo = plan ÷ liczba sekund roku, a koszt na mieszkańca = roczna kwota ÷ ludność na koniec 2025. Rzeczywiste naliczanie i wypłaty są nierównomierne. Odsetki zależą od wielkości długu, oprocentowania, terminów zapadalności, inflacji (dla długu indeksowanego) oraz warunków refinansowania.')
-        st.markdown(f'[Eurostat: notyfikacja EDP, tabela 1, D.41, 07.10.2026]({POB_INTEREST_SOURCE})')
-    a,b=st.columns(2)
-    gdp = 4154.807 if y==2026 else POB_FISCAL[2025][3]/1000
-    pob_metric_with_note(a, 'Odsetki D.41 podzielone przez nominalny PKB tego samego roku; dla 2026 zarówno odsetki, jak i PKB są planem notyfikacji, dla 2025 wykonaniem.', 'Odsetki / PKB',pl(100*amount/gdp,2)+'%')
-    pob_metric_with_note(b, 'Odsetki roczne ÷ 12 ÷ ludność na koniec 2025. Statystyczna średnia miesięczna, nie rachunek do zapłaty.', 'Odsetki / mies. / os.',pl(amount*1e9/12/pop,0)+' zł')
-    with pob_visual_panel():
-        st.subheader('Ile kosztują odsetki w kolejnych latach?')
-        hist=pd.DataFrame([{'Rok':str(y),'Odsetki (mld zł)':v,'Status':'Plan' if y==2026 else 'Wykonanie'} for y,v in POB_INTEREST_MLD.items()])
-        fig=px.bar(hist,x='Rok',y='Odsetki (mld zł)',color='Status',text_auto='.1f',color_discrete_map={'Wykonanie':'#2563eb','Plan':'#d97706'})
-        show_fig(style_fig(fig,legend_top=True,h=360),'Słupki pokazują skonsolidowane roczne odsetki D.41 sektora S.13. Niebieskie wartości są wykonaniem, pomarańczowa to plan 2026, nie dane o zakończonym roku. W 2025 koszt wyniósł 98,134 mld zł, a plan na 2026 to 111,833 mld zł. Odsetki są częścią wydatków sektora i nie należy ich do nich dodawać. Źródło: notyfikacja EDP Eurostat 07.10.2026, tabela 1.',card=False)
-        st.markdown(f'[Dane źródłowe]({POB_INTEREST_SOURCE})')
-    with pob_visual_panel():
-        st.subheader('Dług jawny — dwie definicje na tę samą datę')
-        frame=pd.DataFrame({'Miara':['PDP','EDP'],'mld zł':[2147.8,2598.3]})
-        fig=px.bar(frame,x='mld zł',y='Miara',orientation='h',color='Miara',color_discrete_sequence=['#0d9488','#2563eb'],text_auto='.1f'); fig.update_layout(showlegend=False)
-        show_fig(style_fig(fig,h=300),'Dane MF na 30.06.2026: PDP = 2 147,8 mld zł; EDP = 2 598,3 mld zł; różnica = 450,5 mld zł. '+POB_PDP_EXPLAIN+' '+POB_EDP_EXPLAIN+' '+POB_DIFF_EXPLAIN,card=False)
-        st.markdown(f'[MF: dług PDP i EDP]({POB_DEBT_MF}) · [Ustawa o finansach publicznych](https://eli.gov.pl/eli/DU/2009/1240/ogl) · [Rozporządzenie 479/2009](https://eur-lex.europa.eu/legal-content/PL/TXT/?uri=CELEX:32009R0479)')
-    with pob_visual_panel():
-        st.subheader('Jak zmieniał się dług EDP?')
-        historical={str(y)+'-Q4':v[2]/1000 for y,v in POB_FISCAL.items()}; historical.update(quarters)
-        series=pd.DataFrame(sorted(historical.items()),columns=['Okres','Dług EDP (mld zł)'])
-        series['Data']=[pob_quarter_end(p).date() for p in series.Okres]
-        fig=px.line(series,x='Data',y='Dług EDP (mld zł)',markers=True,color_discrete_sequence=['#2563eb'],hover_data=['Okres'])
-        show_fig(style_fig(fig,h=330),'Punkty pokazują stan długu EDP na koniec roku lub kwartału; odstępy na osi odpowiadają datom. Dług jest stanem, deficyt przepływem. Zmiana długu zależy od deficytu, operacji na aktywach, wyceny walut i innych korekt. Wartości nominalne; wzrost kwoty nie musi oznaczać wzrostu relacji do PKB. Źródło: GUS, MF i Eurostat.',card=False)
-    with pob_visual_panel():
-        st.subheader('Zobowiązania emerytalne — tzw. dług ukryty')
-        st.metric('Uprawnienia emerytalno-rentowe ZUS','6 783,5 mld zł','31.12.2021',delta_color='off')
-        st.metric('Na mieszkańca · 2021',pl(6783.5e9/(POB_POP[2021]*1000),0)+' zł')
-        pob_visual_note('GUS, 31.12.2021, scenariusz bazowy ADL, system powszechny ZUS. ADL oznacza wartość bieżącą uprawnień nabytych do dnia wyceny, a nie wszystkie przyszłe świadczenia ani deficyt systemu po odjęciu przyszłych składek. Wynik zależy od dyskonta, demografii, waloryzacji i zasad systemu. Nie jest to dług EDP ani PDP, nie sumujemy danych z różnych dat i nie ekstrapolujemy bez nowej podstawy. Na mieszkańca = historyczna kwota ÷ ludność Polski na koniec 2021 r. To historyczny punkt odniesienia, nie aktualny licznik FOR.')
-        st.markdown(f'[GUS: uprawnienia emerytalno-rentowe]({POB_PENSION_GUS})')
-    st.markdown('### Dlaczego dług ma znaczenie?')
-    for title,txt in [('Dług a deficyt','Deficyt to nadwyżka wydatków nad dochodami w danym okresie. Dług to stan zobowiązań na określony dzień. Zmiany długu nie muszą odpowiadać deficytowi.'),('Rolowanie długu','Wykup zapadających obligacji może być finansowany emisją nowych; jest to refinansowanie, a nie automatyczne zmniejszenie długu. Wyższe stopy zwiększają koszt nowych emisji i długu o zmiennej stopie.'),('Bezpieczeństwo finansów','Znaczenie mają relacja długu i odsetek do PKB i dochodów, tempo wzrostu, waluta długu, terminy zapadalności oraz zdolność do refinansowania. Nie istnieje jeden ekonomiczny próg bezpieczeństwa dla wszystkich państw.'),('Kto otrzymuje odsetki?','Odsetki otrzymują wierzyciele — m.in. banki, fundusze, gospodarstwa domowe i inwestorzy zagraniczni. Koszt dla sektora nie jest automatycznie dochodem wszystkich obywateli.'),('Wpływ na gospodarkę','Obsługa długu ogranicza środki na inne cele; nadmierne zadłużenie może zwiększyć premię za ryzyko. Skutki zależą także od koniunktury i tego, czy finansowane wydatki tworzą przyszły dochód lub korzyści publiczne.')]:
-        st.markdown('**'+title+'** — '+txt)
-    st.markdown(f'[FOR: ABC długu](https://dlugpubliczny.org.pl/abc-dlugu/) · [Oryginalny licznik FOR]({POB_DEBT_FOR})')
+        components.html(pob_interest_markup(y,amount,pop),height=210,scrolling=True)
+        gdp=4154.807 if y==2026 else POB_FISCAL[2025][3]/1000
+        pob_debt_inline_metrics([('Pełny rok · '+str(y),pl(amount,3)+' mld zł'),('Odsetki / PKB',pl(100*amount/gdp,2)+'%'),('Miesięcznie / os.',pl(amount*1e9/12/pop,0)+' zł')])
+        pob_visual_note('Odsetki (D.41) to koszt korzystania z pożyczonego kapitału, bez jego spłaty. Dane obejmują cały sektor S.13, po wyłączeniu odsetek wewnątrz sektora, w ujęciu memoriałowym. Koszty zależą od wielkości długu, oprocentowania i refinansowania.')
+        pob_visual_note('2025 to wykonanie, 2026 plan. Licznik planu narastającego rozkłada roczną kwotę równomiernie w czasie; rzeczywiste płatności są nierównomierne. Koszt na mieszkańca opiera się na ludności na koniec 2025, a relacja do PKB na danych tego samego roku.')
+        with st.expander('Historia kosztów odsetkowych',expanded=False):
+            hist=pd.DataFrame([{'Rok':str(vy),'Odsetki (mld zł)':v,'Status':'Plan' if vy==2026 else 'Wykonanie'} for vy,v in POB_INTEREST_MLD.items()])
+            fig=px.bar(hist,x='Rok',y='Odsetki (mld zł)',color='Status',text_auto='.1f',color_discrete_map={'Wykonanie':'#2563eb','Plan':'#d97706'})
+            show_fig(style_fig(fig,legend_top=True,h=300),'Roczne odsetki D.41 sektora S.13. Niebieski = wykonanie, pomarańczowy = plan. Odsetki są już częścią wydatków sektora. Eurostat.',card=False)
+            pob_visual_note('Średnio na minutę: '+pl(amount*1e9/((datetime(y+1,1,1)-datetime(y,1,1)).total_seconds()/60),0)+' zł; na godzinę: '+pl(amount*1e9/((datetime(y+1,1,1)-datetime(y,1,1)).total_seconds()/3600),0)+' zł.')
+        st.caption(f'[Eurostat · notyfikacja EDP, tabela 1 (D.41), 07.10.2026]({POB_INTEREST_SOURCE})')
 
 
 def pob_bdl_pages(path, params):
@@ -1438,7 +1458,7 @@ def pob_geo_chart(features, values, field, key):
     fig.add_trace(go.Scatter(x=pts.lon,y=pts.lat,mode='markers',text=pts.name,customdata=pts[['code','description']].to_numpy(),marker=dict(size=pts['size'],color=pts.color,line=dict(color=P['bg'],width=1.5)),hovertemplate='<b>%{text}</b><br>%{customdata[1]}<br>Kliknij punkt, aby przejść dalej<extra></extra>',showlegend=False))
     fig.update_xaxes(visible=False,range=[min(xs)-.1,max(xs)+.1]); fig.update_yaxes(visible=False,range=[min(ys)-.08,max(ys)+.08],scaleanchor='x',scaleratio=1.6)
     fig.update_layout(template=P['template'],height=510,margin=dict(l=5,r=5,t=5,b=5),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',clickmode='event+select',dragmode='pan',showlegend=False)
-    event=pob_chart_with_note(fig,key=key,on_select='rerun',selection_mode='points',use_container_width=True,theme=None,config={'displayModeBar':True,'scrollZoom':True}, explanation='Mapa pokazuje granice i klikalne punkty jednostek. Kliknij punkt, by przejść z województwa do powiatu i gminy. Rozmiar punktu odpowiada wartości bezwzględnej wybranej miary (mln zł po przeliczeniu z danych GUS); przy saldzie zielony = nadwyżka, czerwony = deficyt, szary = brak danych. Sumujemy wyłącznie gminy i miasta na prawach powiatu; nie budżety powiatów. Granice bieżące PRG mogą różnić się od historycznych. Źródło: BDL GUS, PRG przez teryt24.pl.', card=True)
+    event=pob_chart_with_note(fig,key=key,on_select='rerun',selection_mode='points',use_container_width=True,theme=None,config={'displayModeBar':True,'scrollZoom':True}, explanation='Kliknij punkt, by przejść do powiatu lub gminy. Rozmiar = wartość bezwzględna miary w mln zł; saldo: zielony — nadwyżka, czerwony — deficyt, szary — brak danych. Suma gmin (bez budżetów powiatów). BDL GUS; bieżące granice PRG.', card=True)
     selected=event.selection.points
     if selected and selected[-1].get('customdata'): return str(selected[-1]['customdata'][0])
     return None
@@ -1513,14 +1533,14 @@ def pob_show_municipal():
     else:
         r=scope.iloc[0]; st.markdown('### Bilans budżetowy: '+str(r.Gmina)); st.caption('TERC '+str(r.TERC)+' · rok '+str(year)+' · saldo wykonanych dochodów i wydatków, nie bilans księgowy ani stan zadłużenia.')
         if pd.notna(r.Saldo):
-            fig=go.Figure(go.Bar(x=['Dochody','Wydatki','Saldo'],y=[r.Dochody/1e6,r.Wydatki/1e6,r.Saldo/1e6],marker_color=['#0d9488','#2563eb',P['pos'] if r.Saldo>=0 else P['neg']],text=[pl(v/1e6,2) for v in [r.Dochody,r.Wydatki,r.Saldo]],textposition='auto'));fig.update_yaxes(title='mln zł');show_fig(style_fig(fig,h=340), 'Dochody to wpływy budżetu gminy (m.in. podatki, udziały w PIT/CIT, dotacje i subwencje), wydatki to wykonane wydatki bieżące i majątkowe. Saldo = dochody − wydatki; ujemne saldo to deficyt, dodatnie to nadwyżka. Nie jest to bilans księgowy ani stan zadłużenia. Źródło: BDL GUS, wybrany rok; mln zł.', card=True)
+            fig=go.Figure(go.Bar(x=['Dochody','Wydatki','Saldo'],y=[r.Dochody/1e6,r.Wydatki/1e6,r.Saldo/1e6],marker_color=['#0d9488','#2563eb',P['pos'] if r.Saldo>=0 else P['neg']],text=[pl(v/1e6,2) for v in [r.Dochody,r.Wydatki,r.Saldo]],textposition='auto'));fig.update_yaxes(title='mln zł');show_fig(style_fig(fig,h=340), 'Dochody obejmują m.in. podatki, dotacje i subwencje; wydatki — bieżące i majątkowe. Saldo = dochody − wydatki, nie zadłużenie ani bilans księgowy. BDL GUS, mln zł.', card=True)
             pob_metric_with_note(st, 'Saldo budżetu gminy ÷ wykonane dochody × 100%. Znak ujemny oznacza deficyt, nie poziom długu.', 'Saldo / dochody',pl(100*r.Saldo/r.Dochody,2)+'%' if r.Dochody else '—')
         else: st.info('Brak pełnych danych potrzebnych do obliczenia salda.')
     table=scope[['TERC','Gmina','Dochody','Wydatki','Saldo']].sort_values(metric,ascending=False)
     with st.expander('Dane jednostek (zł)',expanded=len(path)==3):
         with pob_visual_panel():
             st.dataframe(table,hide_index=True,use_container_width=True)
-            pob_visual_note('TERC to identyfikator jednostki w rejestrze TERYT. Dochody i wydatki w zł według BDL GUS; saldo = dochody − wydatki. Puste pole oznacza brak danych, nie zero. Wiersze dotyczą gmin i miast na prawach powiatu.')
+            pob_visual_note('TERC = kod jednostki w rejestrze TERYT. Dane gmin i miast na prawach powiatu w zł; saldo = dochody − wydatki. Brak danych nie oznacza zera. BDL GUS.')
     st.download_button('Pobierz dane wybranego obszaru (CSV)',table.assign(Rok=year).to_csv(index=False,sep=';',decimal=',').encode('utf-8-sig'),file_name=f'gminy_{year}_{path[-1] if path else "PL"}.csv',mime='text/csv',key='mun_export')
     st.markdown('[GUS BDL: dochody](https://bdl.stat.gov.pl/bdl/metadane/metryka/2621) · [GUS BDL: wydatki](https://bdl.stat.gov.pl/bdl/metadane/metryka/2633) · [Granice: GUS TERYT, punkty adresowe PRG (GUGiK), kody pocztowe GeoNames — przez teryt24.pl](https://teryt24.pl/docs/boundaries)')
 
@@ -2371,7 +2391,7 @@ section[data-testid="stSidebar"] > div::before {
 .stApp .dash-title { font-size: clamp(2.0rem, 3vw, 3.2rem); letter-spacing:-.055em; }
 .stApp .kpi-card { min-height:280px !important; border-radius:22px !important; padding:20px 21px !important; }
 .stApp .kpi-value { font-size: clamp(1.24rem, 1.7vw, 1.8rem) !important; }
-.stApp .kpi-desc { min-height:0; margin-top:14px !important; }
+.stApp .kpi-desc { min-height:0!important; margin-top:10px !important; font-size:.84rem!important; }
 .stApp .financial-balance { border-radius:23px; padding:22px 26px; }
 .stApp .st-key-panel_income, .stApp .st-key-panel_spending,
 .stApp .st-key-panel_trend_budget, .stApp .st-key-panel_trend_result,
@@ -2560,7 +2580,7 @@ def modern_lines(fig):
 
 
 def pob_visual_note(explanation):
-    st.markdown('<div class="pob-visual-note"><strong>Jak czytać tę wizualizację?</strong><div>'+escape(str(explanation))+'</div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="pob-visual-note">'+escape(str(explanation))+'</div>', unsafe_allow_html=True)
 
 
 _pob_visual_seq = 0
@@ -3327,15 +3347,14 @@ def pob_reading_guide(tab):
 
 if st.session_state.current_tab not in POB_READING:
     st.session_state.current_tab=TAB_1
-pob_reading_guide(st.session_state.current_tab)
 st.markdown(f"""<style>
-.stApp [class*='st-key-pob_visual_'] {{background:{P['card']}!important;border-radius:20px!important;padding:12px 15px!important;}}
+.stApp [class*='st-key-pob_visual_'] {{background:{'#FFFFFF' if P['scheme']=='light' else P['card']}!important;border-radius:16px!important;padding:12px 16px!important;}}
 .stApp [class*='st-key-pob_visual_'] [data-testid='stMetric'] {{background:transparent!important;border:0!important;min-height:0!important;padding:3px 4px!important;}}
 .stApp [class*='st-key-pob_visual_'] .pob-visual-note strong {{color:{P['text']}!important;}}
-.stApp .pob-visual-note {{color:{P['text']}!important;}}
+.stApp .pob-visual-note {{color:{P['muted']}!important;}}
 .stApp [class*='st-key-pob_visual_'] [data-testid='stPlotlyChart'] {{background:transparent!important;}}
 </style>""",unsafe_allow_html=True)
-st.markdown('\n<style>\n.stApp .pob-visual-note {background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:7px 4px 12px!important;margin:0!important;color:inherit;font-size:.92rem;line-height:1.55;overflow-wrap:anywhere;}\n.stApp .pob-visual-note strong {display:block;margin-bottom:5px;font-weight:700;font-size:.88rem;}\n.stApp .pob-visual-note div {opacity:.94;}\n</style>\n', unsafe_allow_html=True)
+st.markdown('\n<style>\n.stApp .pob-visual-note {background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:3px 2px 6px!important;margin:0!important;color:inherit;font-size:.84rem;line-height:1.5;overflow-wrap:anywhere;}\n.stApp .pob-visual-note strong {font-weight:650;font-size:inherit;}\n.stApp .pob-visual-note div {opacity:1;}\n</style>\n', unsafe_allow_html=True)
 
 if st.session_state.current_tab in (TAB_1, TAB_2):
     with st.container(key="top_filters"):
@@ -3494,20 +3513,20 @@ if st.session_state.current_tab == TAB_1:
         )
     with c4:
         st.markdown(kpi_card("Realizacja planu", f"{pl(avg_exec)}%", dt4, P["text"], citizen_desc("wykonanie", avg_exec, avg_exec, extra=avg_exec), "↗", "#7C3AED", spark_exec, kind="execution"), unsafe_allow_html=True)
-    st.markdown(f'<div class="pob-visual-note"><strong>Podsumowanie wskaźników</strong><div>{escape(summary_message(d_wyk, w_wyk, wynik_wyk, pct_d, pct_w))}</div></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="pob-visual-note"><div>{escape(summary_message(d_wyk, w_wyk, wynik_wyk, pct_d, pct_w))}</div></div>', unsafe_allow_html=True)
     p1, p2 = st.columns(2, gap="medium")
     with p1:
         with st.container(key="panel_income"):
             st.markdown('<div class="card-title">🟢 Struktura dochodów budżetu</div>', unsafe_allow_html=True)
             fig = donut_chart(df_lata, "Dochody", "Wykonanie_mld_PLN", f"{pl(d_wyk)}\nmld zł")
             if fig is not None:
-                show_fig(fig, 'Pierścień dzieli wykonane dochody budżetu państwa na źródła, m.in. VAT (podatek od towarów i usług), PIT (podatek dochodowy osób fizycznych), CIT (podatek dochodowy osób prawnych), akcyzę oraz pozostałe wpływy. Udział = kwota kategorii ÷ dochody ogółem × 100%; środek to suma wybranych lat. Od 2025 r. zmiana udziałów JST w PIT wpływa na porównywalność. Źródło: MF i zestawienia danych MF.', card=False)
+                show_fig(fig, 'Źródła dochodów budżetu państwa: VAT (towary i usługi), PIT (osoby fizyczne), CIT (osoby prawne), akcyza i inne. Udział = kategoria ÷ dochody ogółem. Zmiana udziałów JST w PIT od 2025 wpływa na porównania. MF.', card=False)
     with p2:
         with st.container(key="panel_spending"):
             st.markdown('<div class="card-title">🔵 Wydatki według części budżetowych</div>', unsafe_allow_html=True)
             fig = donut_chart(df_lata, "Wydatki", "Wykonanie_mld_PLN", f"{pl(w_wyk)}\nmld zł")
             if fig is not None:
-                show_fig(fig, 'Pierścień pokazuje wykonane wydatki według części budżetowych, np. ZUS, obrona narodowa i obsługa długu Skarbu Państwa. Udział = kwota części ÷ wydatki ogółem × 100%; środek to suma wybranych lat. Część budżetowa wskazuje dysponenta lub zakres administracyjny, nie funkcję COFOG; transfery nie są pełnym kosztem usług publicznych. Źródło: MF.', card=False)
+                show_fig(fig, 'Wydatki według części budżetowych, nie funkcji COFOG. Udział = część ÷ wydatki ogółem; środek = suma wybranych lat. Transfery nie są pełnym kosztem usług. MF.', card=False)
     if 2025 in wybrane_lata:
         st.caption(
             "Uwaga dotycząca porównywania PIT: od 2025 r. zmieniły się zasady udziału "
@@ -3519,11 +3538,11 @@ if st.session_state.current_tab == TAB_1:
     with t1:
         with st.container(key="panel_trend_budget"):
             st.markdown('<div class="card-title">📈 Trend dochodów i wydatków</div>', unsafe_allow_html=True)
-            show_fig(trend_chart(trend_history, "Wykonanie", result_mode=False), 'Każdy punkt oznacza roczne wykonanie dochodów lub wydatków budżetu państwa w mld zł, od 2016 r. do ostatniego wybranego roku. Odstęp między liniami to deficyt lub nadwyżka. Kwoty nominalne nie są skorygowane o inflację. Źródło: sprawozdania MF i zestawienia danych MF.', card=False)
+            show_fig(trend_chart(trend_history, "Wykonanie", result_mode=False), 'Roczne dochody i wydatki budżetu państwa od 2016 r., w nominalnych mld zł. Różnica to deficyt lub nadwyżka; kwoty bez korekty o inflację. MF.', card=False)
     with t2:
         with st.container(key="panel_trend_result"):
             st.markdown('<div class="card-title">🧮 Trend wyniku budżetowego</div>', unsafe_allow_html=True)
-            show_fig(trend_chart(trend_history, "Wykonanie", result_mode=True), 'Wynik budżetu = wykonane dochody − wykonane wydatki w danym roku. Wartość poniżej zera oznacza deficyt, powyżej zera nadwyżkę. Historia od 2016 r. do ostatniego wybranego roku; nie jest to dług ani wynik całego sektora S.13. Źródło: MF.', card=False)
+            show_fig(trend_chart(trend_history, "Wykonanie", result_mode=True), 'Saldo = dochody − wydatki budżetu państwa. Ujemne to deficyt, dodatnie nadwyżka; nie jest to stan długu ani saldo sektora S.13. MF.', card=False)
     df_sum = df_lata.groupby(["Rok", "Typ_Pozycji"])[["Plan_mld_PLN", "Wykonanie_mld_PLN", "Odchylenie_mld_PLN"]].sum().reset_index()
     df_sum["% Wykonania"] = df_sum["Wykonanie_mld_PLN"] / df_sum["Plan_mld_PLN"].replace(0, float("nan")) * 100
     # Dodatkowe dane i analiza: dynamika rok do roku oraz koszt obsługi długu.
@@ -3543,7 +3562,7 @@ if st.session_state.current_tab == TAB_1:
                                  barmode="group",color_discrete_map=color_map_typ,
                                  labels={"Zmiana_rdr":"Zmiana r/r (%)","Rok":""})
                 wyk_yoy.update_xaxes(type="category")
-                show_fig(style_fig(wyk_yoy,legend_top=True,h=420), 'Dynamika r/r = (wykonanie w roku t ÷ wykonanie w roku t−1 − 1) × 100%. Dodatnie wartości oznaczają wzrost nominalny, ujemne spadek. Porównanie uwzględnia poprzedni dostępny rok także spoza filtra; nie koryguje inflacji ani zmian przepisów. Źródło: MF.', card=False)
+                show_fig(style_fig(wyk_yoy,legend_top=True,h=420), 'Zmiana r/r = (wykonanie ÷ wykonanie poprzedniego roku − 1) × 100%. Wzrost lub spadek nominalny, bez korekty inflacji i zmian przepisów. MF.', card=False)
             else: st.info("Brak wcześniejszego roku do obliczenia dynamiki.")
     with a_debt:
         with st.container(key="panel_debt"):
@@ -3554,7 +3573,7 @@ if st.session_state.current_tab == TAB_1:
                               labels={"Koszt_mld":"Wykonanie (mld zł)","Rok":""})
             wyk_debt.update_traces(marker_color=P["accent"],texttemplate="%{y:.1f}",textposition="outside")
             wyk_debt.update_xaxes(type="category")
-            show_fig(style_fig(wyk_debt,h=310), 'Słupki pokazują wykonanie części 79 budżetu państwa: obsługę długu Skarbu Państwa, m.in. odsetki, dyskonto i koszty związane z finansowaniem. To roczny wydatek, nie wykup kapitału ani stan długu. Nie jest to to samo co skonsolidowane odsetki D.41 całego sektora S.13. Źródło: MF.', card=False)
+            show_fig(style_fig(wyk_debt,h=310), 'Część 79 budżetu państwa: odsetki, dyskonto i inne koszty obsługi długu Skarbu Państwa. Wydatek roczny, nie spłata kapitału ani odsetki całego S.13. MF.', card=False)
     st.caption('Pełny szereg budżetowy pozostaje dostępny w eksporcie danych. '
                'Końcową tabelę zastąpiły wykresy i podsumowania na tej stronie.')
 elif st.session_state.current_tab == TAB_3:
@@ -3603,7 +3622,7 @@ elif st.session_state.current_tab == TAB_3:
     with map_col:
         with st.container(key="panel_jst_map"):
             st.markdown('<div class="card-title">🗺️ Finanse JST na mapie Polski</div>',unsafe_allow_html=True)
-            show_fig(jst_map(jst,wybrana_miara), 'Punkty oznaczają orientacyjne położenie województw, nie ich granice. Wielkość punktu odpowiada skali wybranej miary; kolor oznacza znak wyniku budżetowego (zielony: nadwyżka, czerwony: deficyt). Dane za 2025 r. obejmują wszystkie typy JST z obszaru, bez konsolidacji transferów. Źródło: MF, Rb-27S i Rb-28S, zestawienie budzetpanstwa.pl.', card=False)
+            show_fig(jst_map(jst,wybrana_miara), 'Punkty lokalizują województwa; wielkość = wybrana miara, kolor = znak salda (zielony: nadwyżka, czerwony: deficyt). Wszystkie JST z obszaru, bez konsolidacji. MF, 2025.', card=False)
     with rank_col:
         with st.container(key="panel_jst_ranking"):
             st.markdown('<div class="card-title">🏅 Ranking regionów</div>',unsafe_allow_html=True)
@@ -3616,7 +3635,7 @@ elif st.session_state.current_tab == TAB_3:
                 labels={kolumna:f"{wybrana_miara} (mld zł)"})
             fig_ranking.update_layout(showlegend=False,coloraxis_showscale=False)
             if wybrana_miara != "Wynik": fig_ranking.update_traces(marker_color="#0d9488" if wybrana_miara=="Dochody" else "#2563eb")
-            show_fig(style_fig(fig_ranking,h=560), 'Ranking porównuje województwa według wybranej miary w mld zł. Dochody i wydatki są sumami wszystkich JST z obszaru; wynik to dochody minus wydatki. Wielkość województwa i liczba mieszkańców wpływają na wartości, dlatego ranking nie mierzy efektywności na mieszkańca. Źródło: MF, wykonanie 2025.', card=False)
+            show_fig(style_fig(fig_ranking,h=560), 'Ranking sum wszystkich JST w województwie (mld zł). Saldo = dochody − wydatki. Wielkość regionu wpływa na wynik; nie jest to ranking efektywności. MF, 2025.', card=False)
     st.download_button("Pobierz dane JST (CSV)",
         data=jst.to_csv(index=False).encode("utf-8-sig"),
         file_name="samorzady_wojewodztwa_2025.csv", mime="text/csv")
@@ -3738,7 +3757,7 @@ else:
                 fig.update_traces(texttemplate='%{x:,.1f}',textposition='outside',cliponaxis=False)
                 fig.update_layout(margin=dict(l=8,r=55,t=10,b=24))
                 pob_chart_with_note(pob_chart_hover(style_fig(fig,legend_top=True,h=490)),
-                                use_container_width=True,theme=None,config={'displayModeBar':False,'responsive':True}, explanation='Szare słupki pokazują plan, niebieskie wykonanie, dla maksymalnie dziesięciu największych pozycji według wykonania. Różnica = wykonanie − plan, a stopień realizacji = wykonanie ÷ plan × 100%, jeśli plan jest dodatni. Kwoty sumowane dla wybranego zakresu, nominalne mld zł. Odchylenie nie dowodzi samo w sobie niegospodarności; wpływ mają m.in. nowelizacje i zmiany wpływów. Źródło: MF i zestawienia danych MF.', card=False)
+                                use_container_width=True,theme=None,config={'displayModeBar':False,'responsive':True}, explanation='Szary = plan, niebieski = wykonanie (maks. 10 pozycji, mld zł). Realizacja = wykonanie ÷ plan × 100%. Odchylenie może wynikać z nowelizacji lub zmian wpływów, nie tylko gospodarności. MF.', card=False)
         export_buffer=io.BytesIO()
         with pd.ExcelWriter(export_buffer,engine='openpyxl') as writer:
             df_filtered.to_excel(writer,index=False,sheet_name='Dochody_i_wydatki')
@@ -3810,9 +3829,10 @@ POB_SOURCE_FOOTERS = {
  TAB_7: ('Rachunek statystyczny: GUS i Eurostat', 'Wydatki sektora / ludność na koniec roku × liczba osób; miesiąc lub dzień według wybranego okresu. COFOG z Eurostatu; awaryjny podział 2024 wyraźnie oznaczony jako przybliżony. Inspiracja FOR, własna metodologia POB.', [('GUS · finanse sektora',POB_GUS_FISCAL_URL),('GUS · ludność',POB_GUS_POP_URL),('Eurostat · COFOG',cofog_BROWSER_URL),('FOR · inspiracja',POB_FOR_URL)]),
 }
 _source_title,_source_note,_source_links=POB_SOURCE_FOOTERS[st.session_state.current_tab]
-st.markdown(f'<div class="pob-source-head"><div class="pob-source-kicker">DANE · METODYKA · WERYFIKACJA</div>{escape(_source_title)}</div>',unsafe_allow_html=True)
-st.caption(_source_note)
-st.markdown(' · '.join(f'[{name}]({url})' for name,url in _source_links))
+if st.session_state.current_tab != TAB_8:
+  with st.expander("Źródła i metodyka", expanded=False):
+    st.caption(_source_title+". "+_source_note)
+    st.markdown(' · '.join(f'[{name}]({url})' for name,url in _source_links))
 
 # Znacznik gotowości raportu: film może zacząć wcześniej, lecz raport odsłania się dopiero po zakończeniu filmu i gotowości strony.
 if _pob_intro_emitted:
