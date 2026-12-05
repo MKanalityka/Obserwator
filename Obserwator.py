@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-# Polski Obserwator Budżetowy — V17 — jednolity układ ośmiu stron; kompletna aplikacja w jednym pliku Python.
-# Uruchom: streamlit run Obserwator_V17.py
+# Polski Obserwator Budżetowy — V18 — jednolity układ ośmiu stron; kompletna aplikacja w jednym pliku Python.
+# Uruchom: streamlit run Obserwator_V18.py
 # Biblioteki (instalacja jednorazowa):
 # pip install "streamlit>=1.49,<2" "pandas>=2.2,<3" "numpy>=1.26,<3" "plotly>=5.23,<7" "requests>=2.31,<3" "openpyxl>=3.1,<4"
 # Nie potrzeba dodatkowych plików .py, .mp4, .csv ani .json.
@@ -2734,9 +2734,11 @@ def budget_flow_render(df, typ):
     if part.empty or float(part.sum()) <= 0 or (part < 0).any():
         st.info("Brak danych odpowiednich do przedstawienia przepływu.")
         return
-    total=float(part.sum())
+    total = float(part.sum())
     income = typ == "Dochody"
-    accent = '#0d9488' if income else '#be2344'
+    accent = '#14b8a6' if income else '#e11d48'
+    accent_soft = 'rgba(20,184,166,0.18)' if income else 'rgba(225,29,72,0.18)'
+    direction_label = 'Wpływy zasilające budżet państwa' if income else 'Wydatki wypływające z budżetu państwa'
     definitions = {
         'VAT': 'Podatek od towarów i usług, pobierany przy sprzedaży opodatkowanych towarów i usług.',
         'akcyz': 'Podatek pośredni od wybranych produktów, np. paliw, alkoholu i wyrobów tytoniowych.',
@@ -2753,36 +2755,104 @@ def budget_flow_render(df, typ):
     def description(name):
         if name.lower().startswith('pozosta'):
             return 'Różnica między sumą oficjalną a wyszczególnionymi pozycjami; obejmuje także różnice zaokrągleń. Nie jest to jedna odrębna kategoria funkcjonalna.'
-        return next((v for k,v in definitions.items() if k.casefold() in name.casefold()), 'Pozycja klasyfikacji budżetowej w wybranym okresie.')
-    data = [{'name':str(k), 'value':float(v), 'amount':pl(v,2)+' mld zł',
-             'share':pl(100*v/total,1)+'%', 'pct':100*v/total, 'description':description(str(k))} for k,v in part.items()]
-    payload = json.dumps(data,ensure_ascii=False).replace('<','\\u003c')
-    palette = {'text':P['text'],'muted':P['muted'],'border':P['border'],
-               'surface':'#ffffff' if P['scheme']=='light' else '#16263d',
-               'accent':accent,'total':pl(total,2)+' mld zł',
-               'caption':'DOCHODY OGÓŁEM' if income else 'WYDATKI OGÓŁEM',
-               'income':income}
-    theme = json.dumps(palette,ensure_ascii=False)
-    html = r"""<!doctype html><html lang="pl"><meta charset="utf-8"><style>
-    *{box-sizing:border-box}body{margin:0;font:14px Inter,system-ui,sans-serif;background:transparent} .layout{display:grid;grid-template-columns: minmax(200px,25%) minmax(150px,1fr) minmax(350px,48%);min-width:720px;align-items:stretch;gap:0;position:relative;padding:4px 0;} .layout.reverse{grid-template-columns:minmax(350px,48%) minmax(150px,1fr) minmax(200px,25%)} .total{grid-column:1;align-self:center;z-index:1;height:75%;min-height:0;border:1px solid var(--border);border-top:3px solid var(--accent);border-radius:16px;padding:20px;display:flex;flex-direction:column;justify-content:center;background:var(--surface)} .reverse .total{grid-column:3;grid-row:1} .total small{color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.08em} .total b{font-size:clamp(20px,2.4vw,36px);color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:-.04em;margin-top:8px} .ribbons{grid-column:2;grid-row:1;width:100%;height:100%;overflow:visible;pointer-events:none} .categories{grid-column:3;grid-row:1;display:grid;grid-auto-rows:minmax(48px,1fr);gap:6px;z-index:2} .reverse .categories{grid-column:1} button{min-height:48px;width:100%;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;text-align:left;padding:8px 11px;cursor:pointer;position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;overflow:hidden} button:hover,button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--surface))} button:focus-visible{outline:2px solid var(--accent);outline-offset:1px} button .name{font-size:12px;line-height:1.28;font-weight:620} button .amount{font-size:12px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} button .bar{position:absolute;height:3px;bottom:0;left:11px;background:var(--accent);border-radius:8px;opacity:.7} .detail{font-size:13px;line-height:1.5;color:var(--muted);min-height:42px;padding:10px 0 0;} .detail b{color:var(--text)} .scroll{overflow-x:auto;} path{fill:var(--accent);opacity:.19;transition:opacity .2s} path.active{opacity:.68} @media(max-width:720px){.layout{min-width:0;display:block}.total{height:auto;min-height:0;margin-bottom:10px;padding:12px 15px}.ribbons{display:none}.categories{gap:5px}button{min-height:46px}.total b{font-size:25px}.detail{min-height:54px}}
-    </style><div class="scroll"><div class="layout" id="layout"><div class="total"><small id="caption"></small><b id="total"></b></div><svg class="ribbons" id="ribbons" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg><div class="categories" id="categories"></div></div></div><div class="detail" id="detail" aria-live="polite"></div><script>
+        return next((v for k, v in definitions.items() if k.casefold() in name.casefold()), 'Pozycja klasyfikacji budżetowej w wybranym okresie.')
+    data = [
+        {
+            'name': str(k),
+            'value': float(v),
+            'amount': pl(v, 2) + ' mld zł',
+            'share': pl(100*v/total, 1) + '%',
+            'pct': 100*v/total,
+            'description': description(str(k)),
+        }
+        for k, v in part.items()
+    ]
+    payload = json.dumps(data, ensure_ascii=False).replace('<', '\u003c')
+    theme = json.dumps({
+        'text': P['text'],
+        'muted': P['muted'],
+        'border': P['border'],
+        'surface': '#ffffff' if P['scheme'] == 'light' else '#132238',
+        'surfaceSoft': '#f8fafc' if P['scheme'] == 'light' else '#182b44',
+        'accent': accent,
+        'total': pl(total, 2) + ' mld zł',
+        'caption': 'DOCHODY OGÓŁEM' if income else 'WYDATKI OGÓŁEM',
+        'direction': direction_label,
+        'income': income,
+    }, ensure_ascii=False)
+    html = r'''<!doctype html><html lang="pl"><meta charset="utf-8"><style>
+    *{box-sizing:border-box}body{margin:0;font:14px Inter,system-ui,sans-serif;background:transparent;color:var(--text)}
+    .wrap{overflow-x:auto;padding:2px 0 0}.board{min-width:840px;background:linear-gradient(180deg,var(--surfaceSoft),transparent 72%);border-radius:24px;padding:12px 0 0}
+    .legend{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 8px 12px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+    .legend .dir{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border)}
+    .legend .dot{width:10px;height:10px;border-radius:999px;background:var(--accent);box-shadow:0 0 0 8px rgba(20,184,166,.12)}
+    .layout{display:grid;grid-template-columns:minmax(215px,24%) minmax(160px,1fr) minmax(365px,47%);align-items:stretch;gap:0;position:relative}
+    .layout.reverse{grid-template-columns:minmax(365px,47%) minmax(160px,1fr) minmax(215px,24%)}
+    .total{grid-column:1;align-self:center;z-index:1;height:79%;border:1px solid var(--border);border-top:4px solid var(--accent);border-radius:24px;padding:24px 22px;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(180deg,var(--surface),rgba(255,255,255,.96));box-shadow:0 18px 44px rgba(15,23,42,.08)}
+    .reverse .total{grid-column:3;grid-row:1}
+    .total small{color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.12em}
+    .total b{font-size:clamp(20px,2.35vw,36px);color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:-.05em;line-height:1.02;margin-top:8px}
+    .total .hint{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.45}
+    .ribbons{grid-column:2;grid-row:1;width:100%;height:100%;overflow:visible;pointer-events:none}
+    .categories{grid-column:3;grid-row:1;display:grid;grid-auto-rows:minmax(52px,1fr);gap:8px;z-index:2}
+    .reverse .categories{grid-column:1}
+    button.cat{min-height:52px;width:100%;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);font:inherit;text-align:left;padding:10px 14px;cursor:pointer;position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;overflow:hidden;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease;box-shadow:0 10px 20px rgba(15,23,42,.04)}
+    button.cat:hover,button.cat[aria-pressed=true]{border-color:var(--accent);background:rgba(255,255,255,.98);transform:translateY(-1px);box-shadow:0 14px 24px rgba(15,23,42,.08)}
+    button.cat:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+    button.cat .name{font-size:12px;line-height:1.3;font-weight:700}
+    button.cat .amount{font-size:12px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    button.cat .bar{position:absolute;height:3px;bottom:0;left:14px;background:linear-gradient(90deg,var(--accent),rgba(255,255,255,.65));border-radius:8px;opacity:.92}
+    button.cat .arrow{position:absolute;right:12px;top:9px;font-size:10px;color:var(--accent);opacity:.75}
+    .detail{font-size:13px;line-height:1.62;color:var(--muted);min-height:54px;padding:12px 2px 0;display:flex;align-items:flex-start}
+    .detail b{color:var(--text)}
+    .ribbon{fill:var(--accent);opacity:.16;transition:opacity .2s ease, filter .2s ease}
+    .ribbon.active{opacity:.42;filter:drop-shadow(0 0 10px rgba(15,23,42,.12))}
+    .stream{fill:none;stroke:var(--accent);stroke-width:3.6;stroke-linecap:round;stroke-dasharray:5 12;opacity:.7;filter:drop-shadow(0 0 8px rgba(15,23,42,.10));animation:dash 1.2s linear infinite}
+    .reverse .stream{animation-name:dash-reverse}
+    .stream.active{opacity:1;stroke-width:4.2}
+    .arrow-end{fill:var(--accent);opacity:.72}
+    @keyframes dash {from {stroke-dashoffset: 0} to {stroke-dashoffset: -34}}
+    @keyframes dash-reverse {from {stroke-dashoffset: 0} to {stroke-dashoffset: 34}}
+    @media(max-width:900px){.board{min-width:0;padding-top:4px}.layout{min-width:0;display:block}.total{height:auto;min-height:0;margin-bottom:12px;padding:16px 18px}.ribbons{display:none}.categories{gap:6px}button.cat{min-height:50px}.total b{font-size:28px}.detail{min-height:64px}.legend{display:block;padding:0 0 12px}.legend .dir{display:inline-flex;margin-top:8px}}
+    </style><div class="wrap"><div class="board"><div class="legend"><div>Interaktywny przepływ środków</div><div class="dir"><span class="dot"></span><span id="dir"></span></div></div><div class="layout" id="layout"><div class="total"><small id="caption"></small><b id="total"></b><div class="hint">Animowane linie pokazują kierunek przepływu. Kliknij kategorię, aby wyróżnić konkretny strumień i zobaczyć jego objaśnienie.</div></div><svg class="ribbons" id="ribbons" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg><div class="categories" id="categories"></div></div></div></div><div class="detail" id="detail" aria-live="polite"></div><script>
     const rows=__DATA__, t=__THEME__;
-    for(const k of ['text','muted','border','surface','accent'])document.documentElement.style.setProperty('--'+k,t[k]);
-    document.getElementById('caption').textContent=t.caption;document.getElementById('total').textContent=t.total;
-    const layout=document.getElementById('layout'),list=document.getElementById('categories'),svg=document.getElementById('ribbons'),detail=document.getElementById('detail');if(t.income)layout.classList.add('reverse');
-    let selected=-1, cursor=125; const height=750, compression=Math.min(1, (840/rows.length)/(height*Math.max(...rows.map(r=>r.pct))/100));
-    function select(i){selected=i;[...list.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));[...svg.children].forEach((p,j)=>p.classList.toggle('active',j===i));detail.replaceChildren();if(i<0){detail.textContent='Wybierz kategorię, aby zobaczyć jej udział w sumie.';return;}const r=rows[i],bold=document.createElement('b');bold.textContent=r.name+': ';detail.append(bold,document.createTextNode(r.amount+' · '+r.share+' '+(t.income?'dochodów':'wydatków')+' ogółem. '+r.description));}
-    rows.forEach((r,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed','false');const n=document.createElement('span');n.className='name';n.textContent=r.name;const v=document.createElement('span');v.className='amount';v.textContent=r.amount+' · '+r.share;const bar=document.createElement('span');bar.className='bar';bar.style.width='calc((100% - 22px) * '+r.pct/100+')';b.append(n,v,bar);b.addEventListener('click',()=>select(selected===i?-1:i));list.append(b);
-    const w=height*r.pct/100, y=(i+.5)*1000/rows.length, endw=w*compression, sy=cursor+w/2;cursor+=w;const x1=t.income?1000:0,x2=t.income?0:1000,mid=500;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',`M${x1} ${sy-w/2} C${mid} ${sy-w/2} ${mid} ${y-endw/2} ${x2} ${y-endw/2} L${x2} ${y+endw/2} C${mid} ${y+endw/2} ${mid} ${sy+w/2} ${x1} ${sy+w/2} Z`);svg.append(p);}); select(-1);
-    </script></html>""".replace('__DATA__',payload).replace('__THEME__',theme)
-    components.html(html,height=max(330, len(data)*57+150), scrolling=True)
+    for(const [k,v] of Object.entries(t)){if(typeof v==='string')document.documentElement.style.setProperty('--'+k,v)}
+    document.getElementById('caption').textContent=t.caption;document.getElementById('total').textContent=t.total;document.getElementById('dir').textContent=t.direction;
+    const layout=document.getElementById('layout'), list=document.getElementById('categories'), svg=document.getElementById('ribbons'), detail=document.getElementById('detail');
+    if(t.income)layout.classList.add('reverse');
+    let selected=-1, cursor=125; const height=760, compression=Math.min(1,(900/Math.max(rows.length,1))/(height*Math.max(...rows.map(r=>r.pct))/100));
+    function select(i){selected=i;[...list.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));svg.querySelectorAll('.ribbon').forEach((p,j)=>p.classList.toggle('active',j===i));svg.querySelectorAll('.stream').forEach((p,j)=>p.classList.toggle('active',j===i));detail.replaceChildren();if(i<0){detail.textContent='Kliknij kategorię, aby zobaczyć udział w sumie i krótkie objaśnienie merytoryczne.';return;}const r=rows[i],bold=document.createElement('b');bold.textContent=r.name+': ';detail.append(bold,document.createTextNode(r.amount+' · '+r.share+' '+(t.income?'dochodów':'wydatków')+' ogółem. '+r.description));}
+    rows.forEach((r,i)=>{
+      const b=document.createElement('button');b.type='button';b.className='cat';b.setAttribute('aria-pressed','false');
+      const n=document.createElement('span');n.className='name';n.textContent=r.name;
+      const v=document.createElement('span');v.className='amount';v.textContent=r.amount+' · '+r.share;
+      const bar=document.createElement('span');bar.className='bar';bar.style.width='calc((100% - 28px) * '+r.pct/100+')';
+      const a=document.createElement('span');a.className='arrow';a.textContent=t.income?'←':'→';
+      b.append(n,v,bar,a);b.addEventListener('click',()=>select(selected===i?-1:i));list.append(b);
+      const w=height*r.pct/100, y=(i+.5)*1000/rows.length, endw=Math.max(w*compression,16), sy=cursor+w/2;cursor+=w;
+      const x1=t.income?1000:0,x2=t.income?0:1000,mid1=t.income?670:330,mid2=t.income?330:670;
+      const ribbon=document.createElementNS('http://www.w3.org/2000/svg','path');
+      ribbon.setAttribute('class','ribbon');
+      ribbon.setAttribute('d',`M${x1} ${sy-w/2} C${mid1} ${sy-w/2} ${mid2} ${y-endw/2} ${x2} ${y-endw/2} L${x2} ${y+endw/2} C${mid2} ${y+endw/2} ${mid1} ${sy+w/2} ${x1} ${sy+w/2} Z`);
+      svg.append(ribbon);
+      const flow=document.createElementNS('http://www.w3.org/2000/svg','path');
+      flow.setAttribute('class','stream');
+      flow.setAttribute('d',`M${x1} ${sy} C${mid1} ${sy} ${mid2} ${y} ${x2} ${y}`);
+      svg.append(flow);
+      const arrow=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+      arrow.setAttribute('class','arrow-end');
+      if(t.income){arrow.setAttribute('points', `${x2+18},${y} ${x2+36},${y-8} ${x2+36},${y+8}`)} else {arrow.setAttribute('points', `${x2-18},${y} ${x2-36},${y-8} ${x2-36},${y+8}`)}
+      svg.append(arrow);
+    });
+    select(-1);
+    </script></html>'''.replace('__DATA__', payload).replace('__THEME__', theme)
+    components.html(html, height=max(410, len(data)*60 + 210), scrolling=False)
 
 
-def pob_page_shell(title, lead, kicker=""):
+def pob_page_shell(title, lead, kicker="OBSZAR ANALITYCZNY"):
+    kicker = kicker or "OBSZAR ANALITYCZNY"
     st.markdown(
-        f"<section class='pob-page-shell'>"
-        f"<div class='pob-page-title'>{escape(title)}</div>"
-        f"<div class='pob-page-desc'>{escape(lead)}</div></section>",
+        f"<section class='pob-page-shell'><div class='pob-page-line'></div><div class='pob-page-kicker'>{escape(kicker)}</div><div class='pob-page-title'>{escape(title)}</div><div class='pob-page-desc'>{escape(lead)}</div></section>",
         unsafe_allow_html=True,
     )
 
@@ -3437,47 +3507,54 @@ st.markdown(f"""<style>
 .stApp .pob-visual-note {{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:5px 2px 6px!important;margin:0!important;color:inherit;font-size:.88rem;line-height:1.62;overflow-wrap:anywhere;}}
 </style>""",unsafe_allow_html=True)
 
-# Wspólny motyw V17: jeden kolor baneru i przestrzeni przewijanej, bez znaków wodnych.
-_canvas = '#F1F5F9' if P['scheme']=='light' else '#0F172A'
-_surface = '#FFFFFF' if P['scheme']=='light' else '#18263B'
-st.markdown(f"""<style>
-.stApp, .stApp [data-testid='stMain'], .stApp [data-testid='stAppViewContainer'] {{background:{_canvas}!important;background-image:none!important;}}
-.stApp .st-key-site_nav {{background:{_canvas}!important;box-shadow:none!important;border-bottom:1px solid {P['border']}!important;color:{P['text']}!important;backdrop-filter:none!important;}}
-.stApp .st-key-site_nav::before {{display:none!important;}}
-.stApp .nav-brand-name {{color:{P['text']}!important;text-shadow:none!important;}}
-.stApp .nav-brand-tagline {{color:{P['muted']}!important;}}
-.stApp .nav-brand-icon {{background:#102A50!important;border-radius:12px!important;display:flex;align-items:center;justify-content:center;}}
-.stApp .nav-brand-icon img {{max-width:38px!important;max-height:38px!important;}}
-.stApp .nav-separator {{background:{P['border']}!important;}}
-.stApp .st-key-site_nav .st-key-nav_tabs button {{background:transparent!important;color:{P['muted']}!important;border:0!important;box-shadow:none!important;border-radius:9px 9px 0 0!important;}}
-.stApp .st-key-site_nav .st-key-nav_tabs button p {{color:inherit!important;}}
-.stApp .st-key-site_nav .st-key-nav_tabs button:hover {{background:{_surface}!important;color:{P['text']}!important;}}
-.stApp .st-key-site_nav .st-key-nav_tabs .st-key-{active_key} button {{background:{_surface}!important;color:{P['accent']}!important;}}
-.stApp .st-key-site_nav .st-key-nav_tabs button::after {{background:{P['accent']}!important;height:2px!important;box-shadow:none!important;}}
-.stApp .st-key-site_nav .st-key-nav_theme button {{background:{_surface}!important;border:1px solid {P['border']}!important;box-shadow:none!important;color:{P['text']}!important;border-radius:12px!important;}}
-.stApp .st-key-site_nav .st-key-nav_theme button p {{color:{P['text']}!important;}}
-.stApp .pob-page-shell {{background:transparent!important;border:0!important;box-shadow:none!important;padding:8px 0 4px!important;border-radius:0!important;margin:0 0 10px!important;}}
-.stApp .pob-page-title {{font-size:clamp(1.9rem,3vw,2.85rem)!important;font-weight:800;letter-spacing:-.045em;line-height:1.1;margin-bottom:10px;}}
-.stApp .pob-page-desc {{max-width:950px;line-height:1.65;font-size:.98rem;}}
-.stApp [class*='st-key-top_filters'] {{background:{_surface}!important;border:1px solid {P['border']}!important;border-radius:18px!important;box-shadow:none!important;padding:16px 20px 14px!important;margin-bottom:12px!important;}}
-.stApp .filter-topline {{margin-bottom:10px;}} .stApp .filter-eyebrow {{text-transform:none!important;letter-spacing:0!important;font-size:1.02rem!important;font-weight:750!important;color:{P['text']}!important;}}
-.stApp .filter-subtitle {{font-size:.84rem!important;line-height:1.5;}} .stApp .filter-mini-label {{letter-spacing:0!important;text-transform:none!important;font-size:.81rem!important;}}
-.stApp [data-testid='stWidgetLabel'] p {{font-size:.83rem!important;font-weight:650!important;}}
-.stApp [class*='st-key-top_filters'] [data-baseweb='select'] > div, .stApp [class*='st-key-top_filters'] [data-baseweb='input'] {{border-radius:11px!important;background:{_canvas}!important;border:1px solid {P['border']}!important;min-height:43px!important;}}
-.stApp [class*='st-key-top_filters'] [data-testid='stSegmentedControl'] button {{border-radius:10px!important;min-height:42px!important;}}
-.stApp [class*='st-key-top_filters'] [data-testid='stSegmentedControl'] button[aria-checked='true'], .stApp [class*='st-key-top_filters'] [data-testid='stSegmentedControl'] button[aria-pressed='true'] {{background:{P['accent']}!important;border-color:{P['accent']}!important;color:{P['on_accent']}!important;}}
-.stApp [class*='st-key-top_filters'] [data-testid='stSegmentedControl'] button[aria-checked='true'] p, .stApp [class*='st-key-top_filters'] [data-testid='stSegmentedControl'] button[aria-pressed='true'] p {{color:{P['on_accent']}!important;}}
-.stApp .filter-selected-pill {{background:{_canvas}!important;border-radius:12px!important;min-height:62px!important;}}
-.stApp .visuals-separator {{display:none!important;}}
-.stApp [class*='st-key-pob_visual_'], .stApp [class*='st-key-panel_'], .stApp [class*='st-key-cofog_panel_'], .stApp .st-key-game5_panel, .stApp .financial-balance, .stApp .kpi-card, .stApp .category-card, .stApp .card-box {{background:{_surface}!important;border:1px solid {P['border']}!important;border-radius:18px!important;box-shadow:none!important;backdrop-filter:none!important;}}
-.stApp [class*='st-key-pob_visual_'],.stApp [class*='st-key-panel_'],.stApp [class*='st-key-cofog_panel_'] {{padding:14px 18px!important;}}
-.stApp .pob-visual-note {{font-size:.84rem!important;line-height:1.65!important;color:{P['muted']}!important;background:transparent!important;border:0!important;padding:8px 0 3px!important;}}
-.stApp .kpi-card {{min-height:0!important;padding:16px 18px!important;}} .stApp .kpi-desc {{font-size:.82rem!important;line-height:1.55!important;}}
-.stApp .card-title {{font-size:1.06rem!important;font-weight:730!important;letter-spacing:-.015em!important;}}
-.stApp .financial-balance {{border-left:1px solid {P['border']}!important;}}
-.stApp .game5-stage {{box-shadow:none!important;}}
-@media(max-width:760px) {{.stApp [class*='st-key-top_filters'],.stApp [class*='st-key-pob_visual_'],.stApp [class*='st-key-panel_'],.stApp [class*='st-key-cofog_panel_'] {{padding:12px!important;}}.stApp .pob-page-shell {{padding-top:4px!important;}}}}
-</style>""",unsafe_allow_html=True)
+# Wspólny motyw V18: granatowa strefa treści pod nawigacją, nowoczesne filtry i karty.
+st.markdown("""<style>
+.stApp, .stApp [data-testid='stMain'], .stApp [data-testid='stAppViewContainer'] {background:#EFF4FB !important; background-image:none !important;}
+.stApp .st-key-site_nav {background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.78)) !important; box-shadow:none !important; border-bottom:1px solid #D9E2EC !important; backdrop-filter:saturate(180%) blur(18px) !important; position:sticky; top:0; z-index:40;}
+.stApp .nav-brand-name {color:#0F172A !important; text-shadow:none !important;}
+.stApp .nav-brand-tagline {color:#5B6472 !important;}
+.stApp .nav-brand-icon {background:#102A50 !important; border-radius:14px !important; box-shadow:0 10px 28px rgba(15,23,42,.15) !important;}
+.stApp .nav-brand-icon img {max-width:38px !important; max-height:38px !important;}
+.stApp .nav-separator {background:#D9E2EC !important; opacity:.9 !important;}
+.stApp .pob-page-shell {background:linear-gradient(135deg,#0F2C5C 0%,#153C79 55%,#1E56A5 100%) !important; border:1px solid rgba(255,255,255,.10) !important; box-shadow:0 24px 56px rgba(15,23,42,.18) !important; padding:28px 28px 24px !important; border-radius:30px !important; margin:10px 0 18px !important; position:relative; overflow:hidden;}
+.stApp .pob-page-shell::before {content:''; position:absolute; inset:0; background:radial-gradient(circle at 88% 18%, rgba(255,255,255,.16), transparent 24%), radial-gradient(circle at 12% 82%, rgba(255,255,255,.10), transparent 18%); pointer-events:none;}
+.stApp .pob-page-line {position:relative; height:2px; background:linear-gradient(90deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.38) 36%,transparent 72%); border-radius:999px; margin-bottom:18px;}
+.stApp .pob-page-kicker, .stApp .portal-kicker {position:relative; font-size:.74rem; letter-spacing:.22em; text-transform:uppercase; font-weight:820; color:rgba(255,255,255,.78) !important; margin-bottom:10px;}
+.stApp .pob-page-title, .stApp .portal-title {position:relative; font-size:clamp(2rem,3vw,3.15rem) !important; font-weight:860; letter-spacing:-.055em; line-height:1.06; margin-bottom:12px; color:#F8FBFF !important;}
+.stApp .pob-page-desc, .stApp .portal-lead {position:relative; max-width:1040px; line-height:1.72; font-size:1rem; color:rgba(241,245,249,.92) !important;}
+.stApp [class*='st-key-top_filters'] {background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.99)) !important; border:1px solid rgba(255,255,255,.62) !important; border-radius:24px !important; box-shadow:0 18px 48px rgba(15,23,42,.08) !important; padding:18px 20px 14px !important; margin-bottom:16px !important; position:relative; overflow:hidden;}
+.stApp [class*='st-key-top_filters']::before {content:''; position:absolute; inset:0 0 auto 0; height:3px; background:linear-gradient(90deg,#2563EB 0%, rgba(255,255,255,0) 55%); pointer-events:none;}
+.stApp .filter-topline {display:flex; justify-content:space-between; align-items:flex-end; gap:18px; margin-bottom:14px; flex-wrap:wrap; position:relative;}
+.stApp .filter-eyebrow {letter-spacing:.02em !important; text-transform:none !important; font-size:1.08rem !important; font-weight:800 !important; color:#0F172A !important;}
+.stApp .filter-subtitle {font-size:.88rem !important; line-height:1.56; color:#5B6472 !important; max-width:820px;}
+.stApp .filter-mini-label {letter-spacing:.12em !important; text-transform:uppercase !important; font-size:.68rem !important; font-weight:780 !important; color:#5B6472 !important; margin-bottom:7px;}
+.stApp [data-testid='stWidgetLabel'] p {font-size:.80rem !important; font-weight:760 !important; letter-spacing:.02em !important;}
+.stApp [class*='st-key-top_filters'] [data-baseweb='select'] > div,
+.stApp [class*='st-key-top_filters'] [data-baseweb='base-input'],
+.stApp [class*='st-key-top_filters'] [data-baseweb='input'] {border-radius:16px !important; background:#F7FAFF !important; border:1px solid #D9E2EC !important; min-height:48px !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.55) !important;}
+.stApp [class*='st-key-top_filters'] [data-baseweb='select'] *,
+.stApp [class*='st-key-top_filters'] [data-baseweb='base-input'] *,
+.stApp [class*='st-key-top_filters'] [data-baseweb='input'] * {color:#0F172A !important;}
+.stApp [class*='st-key-top_filters'] [data-testid='stSegmentedControl'] {padding:4px !important; border-radius:18px !important; background:#F7FAFF !important; border:1px solid #D9E2EC !important;}
+.stApp [class*='st-key-top_filters'] [data-testid='stSegmentedControl'] button {border-radius:13px !important; min-height:44px !important; border:0 !important; box-shadow:none !important; transition:all .18s ease !important;}
+.stApp [class*='st-key-top_filters'] [data-testid='stSegmentedControl'] button:hover {background:rgba(37,99,235,.08) !important;}
+.stApp [class*='st-key-top_filters'] [data-testid='stSegmentedControl'] button[aria-checked='true'], .stApp [class*='st-key-top_filters'] [data-testid='stSegmentedControl'] button[aria-pressed='true'] {background:linear-gradient(135deg,#2563EB 0%, #7FB0FF 100%) !important; color:#FFFFFF !important; box-shadow:0 12px 24px rgba(37,99,235,.22) !important;}
+.stApp [class*='st-key-top_filters'] [data-testid='stSegmentedControl'] button[aria-checked='true'] p, .stApp [class*='st-key-top_filters'] [data-testid='stSegmentedControl'] button[aria-pressed='true'] p {color:#FFFFFF !important;}
+.stApp .filter-selected-pill {background:linear-gradient(135deg, rgba(37,99,235,.10), rgba(255,255,255,.92)) !important; border:1px solid rgba(37,99,235,.18) !important; border-radius:18px !important; min-height:84px !important; display:flex !important; justify-content:center; box-shadow:0 10px 24px rgba(15,23,42,.05) !important;}
+.stApp .filter-selected-pill b {display:block; font-size:1.18rem !important; font-weight:900 !important; color:#0F172A !important;}
+.stApp .filter-selected-pill small {display:block; font-size:.70rem !important; letter-spacing:.14em !important; text-transform:uppercase !important; color:#5B6472 !important; font-weight:760 !important;}
+.stApp .visuals-separator {display:flex !important; align-items:center; gap:16px; margin:10px 0 14px; font-size:.72rem; font-weight:850; letter-spacing:.18em; text-transform:uppercase; color:#5B6472;}
+.stApp .visuals-separator::before, .stApp .visuals-separator::after {content:''; height:1px; flex:1; background:linear-gradient(90deg, transparent, #D9E2EC);}
+.stApp .visuals-separator::after {transform:rotate(180deg);}
+.stApp [class*='st-key-pob_visual_'], .stApp [class*='st-key-panel_'], .stApp [class*='st-key-cofog_panel_'], .stApp .st-key-game5_panel, .stApp .financial-balance, .stApp .kpi-card, .stApp .category-card, .stApp .card-box {background:#FFFFFF !important; border:1px solid #D9E2EC !important; border-radius:22px !important; box-shadow:0 14px 34px rgba(15,23,42,.06) !important;}
+.stApp [class*='st-key-pob_visual_'], .stApp [class*='st-key-panel_'], .stApp [class*='st-key-cofog_panel_'] {padding:15px 18px !important;}
+.stApp .pob-visual-note {font-size:.86rem !important; line-height:1.68 !important; color:#5B6472 !important; background:transparent !important; border:0 !important; padding:8px 0 4px !important;}
+.stApp .card-title {font-size:1.06rem !important; font-weight:800 !important; letter-spacing:-.018em !important;}
+.stApp .kpi-card {min-height:0 !important; padding:16px 18px !important;}
+.stApp .kpi-desc {font-size:.83rem !important; line-height:1.58 !important;}
+.stApp .financial-balance {border-left:1px solid #D9E2EC !important;}
+@media(max-width:760px) {.stApp .pob-page-shell {padding:22px 18px 18px !important; border-radius:24px !important;} .stApp [class*='st-key-top_filters'], .stApp [class*='st-key-pob_visual_'], .stApp [class*='st-key-panel_'], .stApp [class*='st-key-cofog_panel_'] {padding:13px !important;}}
+</style>""", unsafe_allow_html=True)
 
 PAGE_INTROS = {
     TAB_1: ('Stan Budżetu', 'Syntetyczny obraz wykonania budżetu państwa: łączne dochody, wydatki, wynik budżetowy oraz przepływ środków między budżetem a głównymi kategoriami wpływów i wydatków.'),
