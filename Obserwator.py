@@ -3596,28 +3596,34 @@ _pob_theme_css = r"""<style>
 }
 /* V39: overview layout aligned to the right, more compact and closer to the approved concept. */
 .stApp .st-key-pob_banner .st-key-pob_header .st-key-pob_overview_hero{width:100%!important;min-width:0!important;}
-.stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock']:has(> [data-testid='stColumn'] .st-key-pob_overview_copy):has(> [data-testid='stColumn'] .st-key-top_filters_overview){display:grid!important;grid-template-columns:minmax(0,1.34fr) minmax(360px,.82fr)!important;gap:clamp(26px,4vw,72px)!important;align-items:start!important;}
+.stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock']:has(> [data-testid='stColumn'] .st-key-pob_overview_copy):has(> [data-testid='stColumn'] .st-key-top_filters_overview){display:grid!important;grid-template-columns:minmax(0,1.42fr) minmax(380px,.76fr)!important;gap:clamp(30px,4vw,76px)!important;align-items:start!important;}
 .stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:has(.st-key-top_filters_overview){display:flex!important;justify-content:flex-end!important;}
 .stApp .st-key-pob_banner .st-key-pob_overview_copy .pob-page-desc{max-width:760px!important;line-height:1.85!important;font-size:clamp(14px,1vw,17px)!important;}
-.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{box-sizing:border-box!important;width:100%!important;max-width:500px!important;align-self:flex-start!important;padding:14px 16px!important;gap:10px!important;border-radius:18px!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{box-sizing:border-box!important;width:100%!important;max-width:520px!important;align-self:flex-start!important;padding:16px 18px!important;gap:12px!important;border-radius:20px!important;}
 .stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stVerticalBlock']{gap:9px!important;min-height:0!important;}
 .stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stElementContainer']{margin:0!important;min-height:0!important;}
 .stApp .st-key-pob_banner .st-key-top_filters_overview .filter-topline{margin:0!important;gap:3px!important;}
 .stApp .st-key-pob_banner .st-key-top_filters_overview .filter-eyebrow{font-size:15px!important;line-height:1.3!important;font-weight:780!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-subtitle{font-size:11.5px!important;line-height:1.4!important;max-width:34ch!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-subtitle{font-size:11.5px!important;line-height:1.45!important;max-width:36ch!important;color:var(--banner-muted)!important;}
 .stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-steps{display:flex;flex-wrap:wrap;align-items:center;gap:7px 14px;font-size:11px;font-weight:700;color:var(--banner-ink);}
 .stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-steps span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;opacity:.95;}
 .stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-steps i{display:inline-grid;place-items:center;width:20px;height:20px;font-style:normal;border-radius:50%;background:var(--banner-glass);color:var(--banner-ink);border:1px solid var(--banner-line);font-size:11px;}
 .stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-steps span:first-child i{background:var(--banner-selected);color:var(--banner-active);border-color:transparent;}
 .stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:100%;margin:0;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stat{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;text-align:center;padding:8px 10px;min-height:56px;box-sizing:border-box;border-radius:12px;background:var(--banner-glass);border:1px solid var(--banner-line);}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stat{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;text-align:center;padding:10px 10px;min-height:64px;box-sizing:border-box;border-radius:14px;background:var(--banner-glass);border:1px solid var(--banner-line);}
 .stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stat small{display:block;color:var(--banner-muted);font-size:11px;font-weight:650;line-height:1.25;margin:0;padding:0;}
 .stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stat strong{display:block;color:var(--banner-ink);font-size:18px;font-weight:760;line-height:1.15;font-variant-numeric:tabular-nums;margin:0;padding:0;overflow-wrap:anywhere;}
 .stApp .st-key-pob_banner .st-key-top_filters_overview .pob-range-hint{font-size:11px;line-height:1.35;color:var(--banner-muted);margin:0;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stephead{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;margin:2px 0 4px!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stephead i{display:grid;place-items:center;width:24px;height:24px;border-radius:999px;background:var(--banner-selected);color:var(--banner-active);font-style:normal;font-size:12px;font-weight:800;box-shadow:0 2px 8px #00000010;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stephead b{display:block;font-size:12.5px;line-height:1.25;color:var(--banner-ink);font-weight:760;letter-spacing:.01em;margin:0 0 2px;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stephead span{display:block;font-size:11px;line-height:1.45;color:var(--banner-muted);}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-note{margin:-2px 0 0 34px!important;font-size:11px;line-height:1.45;color:var(--banner-muted);}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-summary{margin-top:2px;}
 .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview :is([data-testid='stSegmentedControl'],[data-testid='stButtonGroup']){min-height:0!important;margin:0!important;}
-.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset :is([role='group'],[data-baseweb='button-group']){display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:center!important;background:transparent!important;border:0!important;padding:0!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset :is([role='group'],[data-baseweb='button-group']){display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:center!important;background:transparent!important;border:0!important;padding:0!important;justify-content:flex-start!important;}
 .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button{
- min-height:31px!important;height:auto!important;padding:5px 11px!important;margin:0!important;border-radius:999px!important;
+ min-height:34px!important;height:auto!important;padding:6px 12px!important;margin:0!important;border-radius:999px!important;
  background:var(--banner-field)!important;border:1px solid var(--banner-field-edge)!important;color:var(--banner-ink)!important;
  box-shadow:0 1px 2px #0000000a!important;transform:none!important;flex:0 0 auto!important;white-space:nowrap!important;
 }
@@ -3720,7 +3726,7 @@ if P['scheme'] == 'light':
 .stApp .st-key-pob_banner .st-key-nav_tabs [data-testid='stHorizontalBlock']{border-bottom:1px solid #d9dde6!important;}
 .stApp .st-key-pob_banner .st-key-nav_tabs button{border-bottom-color:transparent!important;}
 .stApp .st-key-pob_banner .st-key-pob_header [class*='st-key-top_filters']{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.34)!important;box-shadow:none!important;backdrop-filter:blur(10px)!important;}
-.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.24)!important;backdrop-filter:blur(10px)!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.28)!important;backdrop-filter:blur(12px)!important;}
 .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .pob-filter-stat{background:rgba(255,255,255,.22)!important;border:1px solid rgba(255,255,255,.42)!important;}
 </style>""")
 
@@ -3754,16 +3760,17 @@ with pob_header:
 if st.session_state.current_tab == TAB_1:
     wybrany_typ = "Wszystkie"
     with _overview_filter_col.container(key="top_filters_overview"):
-        pob_filter_header("Wybierz interesujący Cię okres analizy.", label="Strefa filtrowania")
-        st.markdown('<div class="pob-filter-steps"><span><i>1</i> Okres</span><span><i>2</i> Zakres</span><span><i>3</i> Podsumowanie</span></div>', unsafe_allow_html=True)
+        pob_filter_header("Ustal interesujący Cię okres i przejdź od wyboru zakresu do krótkiego podsumowania.", label="Strefa filtrowania")
+        st.markdown('<div class="pob-filter-stephead"><i>1</i><div><b>Wybierz okres analizy</b><span>Skorzystaj z szybkiego wyboru albo przejdź do własnego zakresu.</span></div></div>', unsafe_allow_html=True)
         preset = st.segmented_control(
             "Szybki wybór okresu", ["Cały okres", "Ostatnie 5 lat", "Ostatni rok", "Własny zakres"],
-            key="filter_year_preset", default="Ostatni rok",
+            key="filter_year_preset", default="Ostatni rok", label_visibility="collapsed"
         ) or "Cały okres"
         if preset == "Własny zakres":
+            st.markdown('<div class="pob-filter-stephead"><i>2</i><div><b>Zawęź lata</b><span>Przesuń suwaki, aby wskazać początek i koniec analizowanego przedziału.</span></div></div>', unsafe_allow_html=True)
             dolny, gorny = st.select_slider(
                 "Lata od–do", options=lata_dostepne,
-                value=(lata_dostepne[0], lata_dostepne[-1]), key="filter_year_range",
+                value=(lata_dostepne[0], lata_dostepne[-1]), key="filter_year_range", label_visibility="collapsed"
             )
             wybrane_lata = list(range(int(dolny), int(gorny) + 1))
         else:
@@ -3771,9 +3778,10 @@ if st.session_state.current_tab == TAB_1:
             wybrane_lata = (lata_dostepne if preset == "Cały okres"
                            else list(range(max(lata_dostepne[0], ostatni-4), ostatni+1))
                            if preset == "Ostatnie 5 lat" else [ostatni])
-            st.markdown('<div class="pob-range-hint">Własny zakres umożliwia dokładny wybór lat suwakiem.</div>', unsafe_allow_html=True)
+            st.markdown('<div class="pob-filter-note">Dla niestandardowego przedziału wybierz opcję <b>Własny zakres</b> i ustaw lata suwakiem.</div>', unsafe_allow_html=True)
         _year_count = len(wybrane_lata)
         _year_suffix = "rok" if _year_count == 1 else ("lata" if _year_count % 10 in (2, 3, 4) and _year_count % 100 not in (12, 13, 14) else "lat")
+        st.markdown('<div class="pob-filter-stephead"><i>3</i><div><b>Podsumowanie wyboru</b><span>Sprawdź, jaki zakres lat będzie użyty do wszystkich wizualizacji na tej zakładce.</span></div></div>', unsafe_allow_html=True)
         st.markdown(
             f'<div class="pob-filter-summary"><div class="pob-filter-stat"><small>Wybrane lata</small><strong>{escape(opis_zakresu_lat(wybrane_lata))}</strong></div>'
             f'<div class="pob-filter-stat"><small>Aktywne lata</small><strong>{_year_count} {_year_suffix}</strong></div></div>', unsafe_allow_html=True,
