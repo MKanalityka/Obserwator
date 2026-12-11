@@ -2631,7 +2631,10 @@ _pob_visual_seq = 0
 def pob_visual_panel():
     global _pob_visual_seq
     _pob_visual_seq += 1
-    return st.container(key=f'pob_visual_{_pob_visual_seq}', border=True)
+    _panel = st.container(key=f'pob_visual_{_pob_visual_seq}', border=True)
+    with _panel:
+        components.html(POB_PANEL_FULLSCREEN_HTML, height=30, scrolling=False)
+    return _panel
 
 
 def pob_metric_with_note(parent, explanation, *args, **kwargs):
@@ -3348,23 +3351,44 @@ st.html(f"""<style>
 # Przycisk działa po stronie przeglądarki, bez rerunu i utraty stanu widżetów.
 # Fullscreen API wymaga bezpośredniego gestu użytkownika; Esc przywraca zwykły widok.
 POB_FULLSCREEN_HTML = r'''<!doctype html><html lang="pl"><meta charset="utf-8"><style>
-*{box-sizing:border-box}html,body{margin:0;background:transparent;font:13px system-ui,-apple-system,'Segoe UI',sans-serif}
-button{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:42px;padding:5px 10px;color:#edf4ff;background:#ffffff10;border:1px solid #a5b9e047;border-radius:999px;font:650 13px system-ui,-apple-system,'Segoe UI',sans-serif;cursor:pointer;white-space:normal;line-height:1.1}
-button:hover{background:#ffffff20}button:focus-visible{outline:2px solid #95d0ff;outline-offset:-3px}svg{width:15px;height:15px;flex-shrink:0}
+*{box-sizing:border-box}html,body{margin:0;background:transparent;font:13px system-ui,-apple-system,"Segoe UI",sans-serif}
+button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:42px;padding:5px 12px;color:#1f2530;background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(244,246,249,.96));border:1px solid rgba(146,153,167,.42);border-radius:999px;font:700 13px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;white-space:nowrap;line-height:1.1;box-shadow:0 6px 18px rgba(21,25,33,.08), inset 0 1px 0 rgba(255,255,255,.85)}
+button:hover{background:linear-gradient(180deg,#ffffff,#f6f8fb);border-color:rgba(162,61,82,.42);box-shadow:0 8px 20px rgba(21,25,33,.11), inset 0 1px 0 rgba(255,255,255,.92)}button:focus-visible{outline:2px solid #b31631;outline-offset:2px}svg{width:15px;height:15px;flex-shrink:0}
+button[aria-pressed="true"]{background:linear-gradient(180deg,#fff8fa,#fdecef);border-color:rgba(179,22,49,.34)}
 </style><button id="pob-fullscreen" type="button" title="Włącz pełny ekran (Esc — wyjście)" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="fs-icon" d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg><span id="fs-text">Pełny ekran</span></button><script>
 (()=>{
- const button=document.getElementById('pob-fullscreen'),label=document.getElementById('fs-text'),icon=document.getElementById('fs-icon');
+ const button=document.getElementById("pob-fullscreen"),label=document.getElementById("fs-text"),icon=document.getElementById("fs-icon");
  let d;try{d=window.parent.document;void d.documentElement;}catch(e){d=null;}
- const fallback=()=>{button.title='Przeglądarka blokuje pełny ekran aplikacji. Użyj F11 (Windows/Linux) lub zielonego przycisku okna (macOS).';button.setAttribute('aria-label',button.title);label.textContent='Pełny ekran · F11';};
- if(!d){button.addEventListener('click',fallback);return;}
+ const fallback=()=>{button.title="Przeglądarka blokuje pełny ekran aplikacji. Użyj F11 (Windows/Linux) lub zielonego przycisku okna (macOS).";button.setAttribute("aria-label",button.title);label.textContent="Pełny ekran · F11";};
+ if(!d){button.addEventListener("click",fallback);return;}
  const root=d.documentElement;
  const active=()=>Boolean(d.fullscreenElement||d.webkitFullscreenElement);
- function sync(){const on=active();button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',on?'Wyjdź z pełnego ekranu':'Włącz pełny ekran');button.title=on?'Wyjdź z pełnego ekranu (Esc)':'Włącz pełny ekran';label.textContent=on?'Zakończ':'Pełny ekran';icon.setAttribute('d',on?'M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5':'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5');}
- button.addEventListener('click',async()=>{try{if(active()){const exit=d.exitFullscreen||d.webkitExitFullscreen;if(!exit){fallback();return;}await exit.call(d);}else{const enter=root.requestFullscreen||root.webkitRequestFullscreen;if(!enter){fallback();return;}await enter.call(root);}sync();}catch(e){fallback();}});
- d.addEventListener('fullscreenchange',sync);d.addEventListener('webkitfullscreenchange',sync);sync();
- window.addEventListener('pagehide',()=>{d.removeEventListener('fullscreenchange',sync);d.removeEventListener('webkitfullscreenchange',sync);});
+ function sync(){const on=active();button.setAttribute("aria-pressed",String(on));button.setAttribute("aria-label",on?"Wyjdź z pełnego ekranu":"Włącz pełny ekran");button.title=on?"Wyjdź z pełnego ekranu (Esc)":"Włącz pełny ekran";label.textContent=on?"Zamknij":"Pełny ekran";icon.setAttribute("d",on?"M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5":"M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5");}
+ button.addEventListener("click",async()=>{try{if(active()){const exit=d.exitFullscreen||d.webkitExitFullscreen;if(!exit){fallback();return;}await exit.call(d);}else{const enter=root.requestFullscreen||root.webkitRequestFullscreen;if(!enter){fallback();return;}await enter.call(root);}sync();}catch(e){fallback();}});
+ d.addEventListener("fullscreenchange",sync);d.addEventListener("webkitfullscreenchange",sync);sync();
+ window.addEventListener("pagehide",()=>{d.removeEventListener("fullscreenchange",sync);d.removeEventListener("webkitfullscreenchange",sync);});
 })();
-</script></html>'''
+</script></html>''' 
+
+POB_PANEL_FULLSCREEN_HTML = r'''<!doctype html><html lang="pl"><meta charset="utf-8"><style>
+*{box-sizing:border-box}html,body{margin:0;background:transparent;font:12px system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{display:flex;justify-content:flex-end;padding:0 0 2px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;border:1px solid rgba(148,154,167,.34);background:rgba(255,255,255,.78);color:#2f3642;font:650 11.5px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(21,25,33,.06)}
+button:hover{background:#fff;border-color:rgba(179,22,49,.28)}button:focus-visible{outline:2px solid #b31631;outline-offset:2px}svg{width:13px;height:13px}
+button[aria-pressed="true"]{background:#fff6f8;border-color:rgba(179,22,49,.34)}
+</style><div class="wrap"><button id="pvfs" type="button" aria-pressed="false" title="Powiększ tę wizualizację"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="pvfs-icon" d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg><span id="pvfs-text">Powiększ</span></button></div><script>
+(()=>{
+ const btn=document.getElementById("pvfs"),label=document.getElementById("pvfs-text"),icon=document.getElementById("pvfs-icon");
+ let d,frame,target;try{d=window.parent.document;frame=window.frameElement;target=frame&&frame.closest('[class*="st-key-pob_visual_"],[class*="st-key-panel_"],[class*="st-key-cofog_panel_"],.financial-balance,.kpi-card,.category-card,.card-box,.pob-content-note,.st-key-pob_text_card,[data-testid="stExpander"]');}catch(e){d=null;target=null;}
+ const fallback=()=>{btn.title="Użyj przycisku pełnego ekranu aplikacji, jeśli przeglądarka blokuje powiększenie tej wizualizacji.";label.textContent="Pełny ekran";};
+ if(!d||!target){btn.addEventListener("click",fallback);return;}
+ const active=()=>((d.fullscreenElement||d.webkitFullscreenElement)===target);
+ function sync(){const on=active();btn.setAttribute("aria-pressed",String(on));btn.title=on?"Zamknij pełny ekran wizualizacji":"Powiększ tę wizualizację";label.textContent=on?"Zamknij":"Powiększ";icon.setAttribute("d",on?"M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5":"M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5");}
+ btn.addEventListener("click",async()=>{try{if(active()){const exit=d.exitFullscreen||d.webkitExitFullscreen;if(!exit){fallback();return;}await exit.call(d);}else{const enter=target.requestFullscreen||target.webkitRequestFullscreen;if(!enter){fallback();return;}await enter.call(target);}sync();}catch(e){fallback();}});
+ d.addEventListener("fullscreenchange",sync);d.addEventListener("webkitfullscreenchange",sync);sync();
+ window.addEventListener("pagehide",()=>{d.removeEventListener("fullscreenchange",sync);d.removeEventListener("webkitfullscreenchange",sync);});
+})();
+</script></html>''' 
 
 pob_banner = st.container(key="pob_banner")
 with pob_banner.container(key="site_nav"):
@@ -3379,17 +3403,13 @@ with pob_banner.container(key="site_nav"):
                 '</div></div>', unsafe_allow_html=True
             )
         with c_theme:
-            st.button("☾  Ciemny" if st.session_state.theme == "light" else "☀  Jasny",
+            st.button("Tryb ciemny" if st.session_state.theme == "light" else "Tryb jasny",
                       key="nav_theme", use_container_width=True,
                       help="Przełącz wygląd jasny / ciemny", on_click=set_theme,
                       args=("dark" if st.session_state.theme == "light" else "light",))
         with c_fullscreen:
             with st.container(key="pob_fullscreen_control"):
-                components.html(
-                    POB_FULLSCREEN_HTML.replace('#a5b9e047', '#8a909b66').replace('#95d0ff', '#a10f20').replace('#edf4ff', '#292e38').replace('#ffffff10', '#ffffffb8').replace('#ffffff20', '#ffffffed')
-                    if P['scheme'] == 'light' else POB_FULLSCREEN_HTML,
-                    height=42, scrolling=False,
-                )
+                components.html(POB_FULLSCREEN_HTML, height=42, scrolling=False)
     with st.container(key="nav_tabs"):
         tabs = st.columns(8, gap="small", vertical_alignment="center")
         for slot, label, key, page in zip(
@@ -3455,7 +3475,7 @@ st.html(f"""<style>
 # V22 — pojedynczy panel w naturalnym przepływie strony. Bez stałej wysokości i ujemnych marginesów.
 _pob_theme_css = r"""<style>
 .stApp {
- --pob-gap:16px; --pob-pad:clamp(16px,2.1vw,36px);
+ --pob-gap:18px; --pob-pad:clamp(16px,2.1vw,36px);
  --pob-surface:__SURFACE__;--pob-text:__TEXT__;--pob-muted:__MUTED__;--pob-border:__BORDER__;
  --banner-ink:__BANNER_INK__;--banner-muted:__BANNER_MUTED__;--banner-line:__BANNER_LINE__;
  --banner-glass:__BANNER_GLASS__;--banner-control:__BANNER_CONTROL__;--banner-hover:__BANNER_HOVER__;--banner-tab-hover:__BANNER_TAB_HOVER__;--banner-tab-active:__BANNER_TAB_ACTIVE__;--banner-logo:__BANNER_LOGO__;--banner-step:__BANNER_STEP__;--banner-widget:__BANNER_WIDGET__;--banner-accent:__BANNER_ACCENT__;--banner-active:__BANNER_ACTIVE__;
@@ -3475,7 +3495,7 @@ _pob_theme_css = r"""<style>
 .stApp [data-testid='stVerticalBlock'],.stApp [data-testid='stHorizontalBlock']{gap:var(--pob-gap)!important;}
 /* Cards are the only surfaces that carry content below the header. */
 .stApp [class*='st-key-pob_visual_'],.stApp [class*='st-key-panel_'],.stApp [class*='st-key-cofog_panel_'],.stApp .st-key-game5_panel,.stApp .financial-balance,.stApp .kpi-card,.stApp .category-card,.stApp .card-box,.stApp .pob-content-note,.stApp .st-key-pob_text_card{background:var(--pob-surface)!important;border:1px solid var(--pob-border)!important;border-radius:16px!important;box-shadow:none!important;backdrop-filter:none!important;}
-.stApp [class*='st-key-pob_visual_'],.stApp [class*='st-key-panel_'],.stApp [class*='st-key-cofog_panel_']{padding:16px 20px!important;}.stApp .pob-visual-note{font-size:.86rem!important;line-height:1.6!important;color:var(--pob-muted)!important;background:transparent!important;border:0!important;padding:7px 0 2px!important;}.stApp .card-title,.stApp [class*='st-key-pob_visual_'] h3{font-size:1.15rem!important;font-weight:730!important;color:var(--pob-text)!important;}
+.stApp [class*='st-key-pob_visual_'],.stApp [class*='st-key-panel_'],.stApp [class*='st-key-cofog_panel_']{padding:16px 20px!important;margin:0 0 14px!important;}.stApp .pob-visual-note{font-size:.86rem!important;line-height:1.6!important;color:var(--pob-muted)!important;background:transparent!important;border:0!important;padding:7px 0 2px!important;}.stApp .card-title,.stApp [class*='st-key-pob_visual_'] h3{font-size:1.15rem!important;font-weight:730!important;color:var(--pob-text)!important;}
 .stApp .portal-title{color:var(--pob-text)!important;}.stApp .portal-kicker,.stApp .portal-lead{color:var(--pob-muted)!important;}.stApp .pob-content-note{padding:12px 16px!important;color:var(--pob-muted)!important;line-height:1.6;font-size:.85rem;}.stApp .category-legend,.stApp .insight-strip{background:var(--pob-surface)!important;border:1px solid var(--pob-border)!important;border-radius:12px!important;padding:10px 14px!important;}
 .stApp .kpi-card{min-height:0!important;}.stApp .kpi-desc{font-size:.83rem!important;line-height:1.55!important;}.stApp .financial-balance{border-left:1px solid var(--pob-border)!important;}
 .stApp [data-testid='stExpander']{background:var(--pob-surface)!important;border-radius:12px!important;}
@@ -3503,10 +3523,13 @@ _pob_theme_css = r"""<style>
 .stApp .st-key-pob_banner .nav-brand-copy{display:grid;gap:4px;min-width:0;}
 .stApp .st-key-pob_banner .nav-brand-name{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:clamp(17px,1.4vw,22px)!important;line-height:1.15!important;font-weight:760!important;letter-spacing:-.55px!important;color:var(--banner-ink)!important;text-shadow:none!important;}
 .stApp .st-key-pob_banner .nav-brand-tagline{font-size:10px!important;line-height:1.35!important;font-weight:650!important;letter-spacing:1.25px!important;text-transform:uppercase;color:var(--banner-muted)!important;}
-.stApp .st-key-pob_banner .st-key-nav_theme button{width:100%!important;height:42px!important;min-height:42px!important;margin:0!important;max-width:none!important;padding:6px 12px!important;background:var(--banner-control)!important;border:1px solid var(--banner-line)!important;border-radius:999px!important;color:var(--banner-ink)!important;box-shadow:none!important;transform:none!important;}
-.stApp .st-key-pob_banner .st-key-nav_theme button p{color:inherit!important;font-size:13px!important;font-weight:650!important;margin:0!important;}
-.stApp .st-key-pob_banner .st-key-nav_theme button:hover{background:var(--banner-hover)!important;}
+.stApp .st-key-pob_banner .st-key-nav_theme button{width:100%!important;height:42px!important;min-height:42px!important;margin:0!important;max-width:none!important;padding:6px 14px!important;background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(244,246,249,.96))!important;border:1px solid rgba(150,155,168,.42)!important;border-radius:999px!important;color:#262c36!important;box-shadow:0 8px 18px rgba(18,23,32,.08), inset 0 1px 0 rgba(255,255,255,.84)!important;transform:none!important;}
+.stApp .st-key-pob_banner .st-key-nav_theme button p{color:inherit!important;font-size:12.8px!important;font-weight:720!important;margin:0!important;}
+.stApp .st-key-pob_banner .st-key-nav_theme button:hover{background:linear-gradient(180deg,#ffffff,#f7f8fb)!important;border-color:rgba(179,22,49,.34)!important;}
 .stApp .st-key-pob_banner .st-key-pob_fullscreen_control iframe{display:block;width:100%!important;height:42px!important;min-height:42px!important;background:transparent!important;border:0!important;}
+.stApp [class*='st-key-pob_visual_'] iframe{background:transparent!important;border:0!important;}
+.stApp [class*='st-key-pob_visual_'] [data-testid='stElementContainer']:has(iframe){margin:0!important;padding:0!important;}
+.stApp [class*='st-key-pob_visual_'] > [data-testid='stVerticalBlock']{gap:10px!important;}
 /* Each equal-width tab owns its baseline; no second separator or vertical shift. */
 .stApp .st-key-pob_banner .st-key-nav_tabs{width:100%!important;padding:0!important;margin:0!important;}
 .stApp .st-key-pob_banner .st-key-nav_tabs [data-testid='stHorizontalBlock']{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr));align-items:stretch!important;gap:0!important;overflow:visible!important;padding:0!important;border:0!important;}
