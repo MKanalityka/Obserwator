@@ -3460,6 +3460,7 @@ _pob_theme_css = r"""<style>
 /* V32: bez pustego pasa nad banerem; intro zachowuje własną warstwę fixed. */
 .stApp [data-testid='stMain']{padding-top:0!important;margin-top:0!important;}
 .stApp [data-testid='stMainBlockContainer']{padding-top:0!important;margin-top:0!important;}
+.stApp [data-testid='stAppViewBlockContainer'],.stApp .main .block-container,.stApp .block-container > div:first-child,.stApp [data-testid='stMainBlockContainer'] > div:first-child,.stApp [data-testid='stMainBlockContainer'] > [data-testid='stVerticalBlock']{padding-top:0!important;margin-top:0!important;}
 .stApp [data-testid='stElementContainer']:has(#pob-boot-lock){display:none!important;}
 .stApp [data-testid='stElementContainer']:has(#pob-start-guard){position:absolute!important;width:0!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;pointer-events:none!important;}
 .stApp [data-testid='stElementContainer']:has(#pob-start-guard[data-released]){display:none!important;}
@@ -3480,13 +3481,13 @@ _pob_theme_css = r"""<style>
 /* V27 — Fintech, based on the selected concept 01. */
 .stApp .st-key-pob_banner{
  box-sizing:border-box!important;width:calc(100% + 2 * var(--pob-pad))!important;max-width:calc(100% + 2 * var(--pob-pad))!important;min-width:0!important;
- margin:0 calc(-1 * var(--pob-pad))!important;padding:clamp(16px,1.8vw,28px)!important;gap:32px!important;
+ margin:0 calc(-1 * var(--pob-pad))!important;padding:clamp(18px,2vw,32px)!important;gap:38px!important;
  background:var(--banner-gradient)!important;border:1px solid var(--banner-edge)!important;border-inline:0!important;border-top:0!important;border-radius:0!important;
  color:var(--banner-ink)!important;box-shadow:0 12px 30px #17151e12,inset 0 1px 0 #ffffff28!important;overflow:visible!important;
 }
 .stApp .st-key-pob_banner [data-testid='stVerticalBlock']{min-width:0!important;gap:10px!important;}
 .stApp .st-key-pob_banner [data-testid='stElementContainer']{min-width:0!important;margin:0!important;}
-.stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header){position:static!important;inset:auto!important;z-index:auto!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;gap:32px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;overflow:visible!important;}
+.stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header){position:static!important;inset:auto!important;z-index:auto!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;gap:38px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;overflow:visible!important;}
 .stApp .st-key-pob_banner .st-key-site_nav::before{display:none!important;}
 .stApp .st-key-pob_banner .st-key-pob_brandbar [data-testid='stHorizontalBlock']{display:grid!important;grid-template-columns:minmax(0,1fr) 126px 158px;gap:12px!important;align-items:center!important;}
 .stApp .st-key-pob_banner [data-testid='stHorizontalBlock'] > [data-testid='stColumn']{width:auto!important;max-width:none!important;min-width:0!important;flex:initial!important;box-sizing:border-box!important;margin:0!important;}
@@ -3513,16 +3514,16 @@ _pob_theme_css = r"""<style>
 .stApp .st-key-pob_banner .st-key-nav_tabs .st-key-__ACTIVE__ button::after{opacity:1!important;transform:scaleX(1)!important;}
 .stApp .st-key-pob_banner .st-key-nav_tabs .st-key-__ACTIVE__ button p{font-weight:800!important;color:inherit!important;}
 @media(prefers-reduced-motion:reduce){.stApp .st-key-pob_banner .st-key-nav_tabs button,.stApp .st-key-pob_banner .st-key-nav_tabs button::after{transition:none!important;}}
-.stApp .st-key-pob_banner .st-key-pob_header{border:0!important;padding-top:0!important;gap:32px!important;}
+.stApp .st-key-pob_banner .st-key-pob_header{border:0!important;padding-top:0!important;gap:38px!important;}
 /* V33: odstępy sekcji również w wersjach Streamlit z dodatkowym blokiem wewnętrznym. */
-.stApp .st-key-pob_banner > [data-testid="stVerticalBlock"],.stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header) > [data-testid="stVerticalBlock"]{gap:32px!important;}
+.stApp .st-key-pob_banner > [data-testid="stVerticalBlock"],.stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header) > [data-testid="stVerticalBlock"]{gap:38px!important;}
 .stApp .st-key-pob_banner .pob-page-shell{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;overflow:visible!important;}
 .stApp .st-key-pob_banner .pob-page-shell::before,.stApp .st-key-pob_banner .pob-page-line{display:none!important;}
-.stApp .st-key-pob_banner .pob-page-kicker{display:block!important;font-size:11px!important;line-height:1.3!important;font-weight:750!important;letter-spacing:1.4px!important;color:var(--banner-accent)!important;margin:0 0 9px!important;}
-.stApp .st-key-pob_banner .pob-page-title{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:clamp(28px,2.55vw,37px)!important;line-height:1.08!important;font-weight:780!important;letter-spacing:-1.4px!important;color:var(--banner-ink)!important;margin:0 0 15px!important;}
+.stApp .st-key-pob_banner .pob-page-kicker{display:block!important;font-size:11px!important;line-height:1.3!important;font-weight:750!important;letter-spacing:1.4px!important;color:var(--banner-accent)!important;margin:0 0 12px!important;}
+.stApp .st-key-pob_banner .pob-page-title{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:clamp(28px,2.55vw,37px)!important;line-height:1.08!important;font-weight:780!important;letter-spacing:-1.4px!important;color:var(--banner-ink)!important;margin:0 0 20px!important;}
 .stApp .st-key-pob_banner .pob-page-desc{font-size:14px!important;line-height:1.55!important;color:var(--banner-muted)!important;max-width:1120px!important;margin:0!important;}
 /* Each filter section is a card; use consistent 12px grid gutters and top-aligned labels. */
-.stApp .st-key-pob_banner .st-key-pob_header [class*='st-key-top_filters']{box-sizing:border-box!important;width:100%!important;min-width:0!important;background:var(--banner-filter)!important;border:1px solid var(--banner-line)!important;border-radius:18px!important;padding:14px!important;margin:0!important;gap:12px!important;box-shadow:0 4px 16px #17151e08!important;backdrop-filter:none!important;overflow:visible!important;}
+.stApp .st-key-pob_banner .st-key-pob_header [class*='st-key-top_filters']{box-sizing:border-box!important;width:100%!important;min-width:0!important;background:var(--banner-filter)!important;border:1px solid var(--banner-line)!important;border-radius:18px!important;padding:16px!important;margin:0!important;gap:14px!important;box-shadow:0 4px 16px #17151e08!important;backdrop-filter:none!important;overflow:visible!important;}
 .stApp .st-key-pob_banner [class*='st-key-top_filters']::before{display:none!important;}
 .stApp .st-key-pob_banner .filter-topline,.stApp .st-key-pob_banner .filter-topline>div:has(> .filter-eyebrow + .filter-subtitle){display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:3px!important;padding:0!important;margin:0!important;border:0!important;width:100%!important;}
 .stApp .st-key-pob_banner .filter-eyebrow{font-size:14px!important;font-weight:750!important;line-height:1.3!important;letter-spacing:0!important;text-transform:none!important;color:var(--banner-ink)!important;margin:0!important;}
@@ -3554,8 +3555,8 @@ _pob_theme_css = r"""<style>
 .stApp .st-key-pob_banner .st-key-pob_header :is([data-testid='stSegmentedControl'],[data-testid='stButtonGroup']) [role='group']{display:flex!important;flex-wrap:wrap!important;gap:5px!important;}
 .stApp .st-key-pob_banner .st-key-pob_header :is([data-testid='stSegmentedControl'],[data-testid='stButtonGroup']) button,.stApp .st-key-pob_banner .st-key-pob_header [data-testid='stButton'] button{min-height:38px!important;background:var(--banner-widget)!important;color:var(--banner-ink)!important;border:1px solid var(--banner-line)!important;border-radius:7px!important;box-shadow:none!important;margin:0!important;padding:6px 9px!important;white-space:normal!important;}
 .stApp .st-key-pob_banner .st-key-pob_header :is([data-testid='stSegmentedControl'],[data-testid='stButtonGroup']) button p{font-size:12px!important;font-weight:650!important;line-height:1.25!important;color:inherit!important;white-space:normal!important;}
-.stApp .st-key-pob_banner .st-key-pob_header :is([data-testid='stSegmentedControl'],[data-testid='stButtonGroup']) button:is([aria-pressed='true'],[aria-checked='true'],[data-testid*='Active']){background:var(--banner-selected)!important;color:var(--banner-active)!important;border-color:var(--banner-selected)!important;}
-.stApp .st-key-pob_banner .st-key-pob_header :is([data-testid='stSegmentedControl'],[data-testid='stButtonGroup']) button:is([aria-pressed='true'],[aria-checked='true'],[data-testid*='Active']) p{color:var(--banner-active)!important;}
+.stApp .st-key-pob_banner .st-key-pob_header :is([data-testid='stSegmentedControl'],[data-testid='stButtonGroup']) button:is([aria-pressed='true'],[aria-checked='true'],[data-testid*='Active']){background-image:var(--banner-underline)!important;background-color:transparent!important;color:#ffffff!important;border-color:transparent!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)!important;}
+.stApp .st-key-pob_banner .st-key-pob_header :is([data-testid='stSegmentedControl'],[data-testid='stButtonGroup']) button:is([aria-pressed='true'],[aria-checked='true'],[data-testid*='Active']) p{color:#ffffff!important;}
 .stApp .st-key-pob_banner .st-key-pob_header button:disabled{opacity:.5!important;}
 .stApp .st-key-pob_banner .st-key-pob_header [data-testid='stNumberInput'] button{background:var(--banner-step)!important;color:var(--banner-ink)!important;border-color:var(--banner-line)!important;}
 .stApp .st-key-pob_banner .st-key-pob_header :is([data-testid='stSlider'],[data-testid='stSelectSlider']){padding:0!important;}
@@ -3568,8 +3569,8 @@ _pob_theme_css = r"""<style>
 }
 @media(max-width:780px){
  .stApp{--pob-pad:12px;}
- .stApp .st-key-pob_banner{padding:16px!important;border-radius:0!important;gap:27px!important;}
- .stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header),.stApp .st-key-pob_banner > [data-testid="stVerticalBlock"],.stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header) > [data-testid="stVerticalBlock"]{gap:27px!important;}
+ .stApp .st-key-pob_banner{padding:18px!important;border-radius:0!important;gap:30px!important;}
+ .stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header),.stApp .st-key-pob_banner > [data-testid="stVerticalBlock"],.stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header) > [data-testid="stVerticalBlock"]{gap:30px!important;}
  .stApp .st-key-pob_banner .st-key-pob_brandbar [data-testid='stHorizontalBlock']{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
  .stApp .st-key-pob_banner .st-key-pob_brandbar [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:first-child{grid-column:1/-1;}
  .stApp .st-key-pob_banner [class*='st-key-top_filters'] [data-testid='stHorizontalBlock']:has(> [data-testid='stColumn']:nth-child(3)):not(:has(> [data-testid='stColumn']:nth-child(4))){grid-template-columns:minmax(0,1fr);}
@@ -3593,28 +3594,28 @@ for _key,_val in {'__SURFACE__': '#FFFFFF' if P['scheme']=='light' else P['card'
     _pob_theme_css = _pob_theme_css.replace(_key, _val)
 # V34: Silver Glow — wariant 02 z galerii; wyłącznie gradienty CSS.
 _banner_palette = {'light': {
-    '__BANNER_GRADIENT__': 'radial-gradient(ellipse at 100% 0%,#b516301b 0%,transparent 40%),linear-gradient(120deg,#e9ebee 0%,#dce0e5 60%,#cbd0d7 100%)',
+    '__BANNER_GRADIENT__': 'radial-gradient(ellipse at 48% 108%,rgba(200,21,45,.26) 0%,rgba(200,21,45,.16) 18%,rgba(217,72,89,.10) 30%,transparent 54%),linear-gradient(180deg,#dde1e6 0%,#d3d8df 58%,#c8ced6 100%)',
     '__BANNER_INK__': '#252a33',
     '__BANNER_MUTED__': '#3e444f',
     '__BANNER_LINE__': '#71778450',
     '__BANNER_ACCENT__': '#a10f20',
     '__BANNER_ACTIVE__': '#ffffff',
     '__BANNER_ACTIVE_INK__': '#9f1025',
-    '__BANNER_EDGE__': '#b8bdc7',
+    '__BANNER_EDGE__': '#aeb5c0',
     '__BANNER_FIELD__': '#fffffff2',
     '__BANNER_FIELD_EDGE__': '#969ca8',
-    '__BANNER_SELECTED__': '#a10f20',
-    '__BANNER_UNDERLINE__': 'linear-gradient(90deg,#971022 0%,#c8152d 68%,#d94859 100%)',
+    '__BANNER_SELECTED__': '#b4172d',
+    '__BANNER_UNDERLINE__': 'linear-gradient(90deg,#b4172d 0%,#d94f5a 56%,#eba55d 100%)',
     '__BANNER_FILTER__': '#ffffffad',
     '__BANNER_GLASS__': '#ffffffbd',
     '__BANNER_CONTROL__': '#ffffffb8',
     '__BANNER_HOVER__': '#ffffffed',
-    '__BANNER_TAB_HOVER__': 'linear-gradient(0deg,#a10f200d,transparent 85%)',
-    '__BANNER_TAB_ACTIVE__': 'linear-gradient(0deg,#a10f201a,transparent 82%)',
+    '__BANNER_TAB_HOVER__': 'linear-gradient(0deg,rgba(212,79,90,.14),transparent 88%)',
+    '__BANNER_TAB_ACTIVE__': 'linear-gradient(0deg,rgba(212,79,90,.24),transparent 84%)',
     '__BANNER_LOGO__': 'transparent',
     '__BANNER_STEP__': '#ffffffd9',
     '__BANNER_WIDGET__': '#ffffffe3',
-    '__BANNER_RANGE__': 'linear-gradient(135deg,#ffffffe8,#f0f1f4df)'},
+    '__BANNER_RANGE__': 'linear-gradient(135deg,#fffffff2,#edf0f4 64%,#f7e7e8 100%)'},
  'dark': {'__BANNER_GRADIENT__': 'radial-gradient(ellipse at 95% 0%,#54407f62 0%,transparent 48%),radial-gradient(ellipse at 0% '
                                  '100%,#18776d55 0%,transparent 50%),linear-gradient(130deg,#101827,#172d4c 65%,#21325b)',
           '__BANNER_INK__': '#f2f7ff',
@@ -3638,28 +3639,16 @@ _banner_palette = {'light': {
           '__BANNER_STEP__': '#ffffff14',
           '__BANNER_WIDGET__': '#ffffff0c',
           '__BANNER_RANGE__': 'linear-gradient(135deg,#ffffff10,#56bfbf15)'}}[P['scheme']]
-# V35: spójne akcenty modułów w jasnym motywie (bez niebieskiego).
-# Każda zakładka ma dokładnie ten sam mechanizm i geometrię zaznaczenia.
+# V36: jednakowe, kolorowe podświetlenia dla wszystkich zakładek i filtrów w jasnym motywie.
 if P['scheme'] == 'light':
-    _module_accents = {
-        'nav_overview': ('#a41430', '#d7374f', '#e87969'),
-        'nav_public': ('#087468', '#109c87', '#69b8a4'),
-        'nav_cofog': ('#67419d', '#9460ce', '#bc91d8'),
-        'nav_categories': ('#0b706d', '#16a39a', '#77b9a2'),
-        'nav_regions': ('#326b43', '#5a9a54', '#96b971'),
-        'nav_bill': ('#865211', '#be8025', '#d9af66'),
-        'nav_debt': ('#a41430', '#d7374f', '#e87969'),
-        'nav_game': ('#9a491d', '#d17b36', '#e5ad70'),
-    }
-    _ink, _mid, _end = _module_accents[active_key]
     _banner_palette.update({
-        '__BANNER_ACCENT__': _ink,
-        '__BANNER_ACTIVE_INK__': _ink,
-        '__BANNER_SELECTED__': _ink,
-        '__BANNER_UNDERLINE__': f'linear-gradient(90deg,{_ink},{_mid} 60%,{_end})',
-        '__BANNER_TAB_HOVER__': f'linear-gradient(0deg,{_mid}14,transparent 90%)',
-        '__BANNER_TAB_ACTIVE__': f'linear-gradient(0deg,{_mid}28,transparent 90%)',
-        '__BANNER_RANGE__': f'linear-gradient(135deg,#fffffff0,{_mid}19)',
+        '__BANNER_ACCENT__': '#b4172d',
+        '__BANNER_ACTIVE_INK__': '#b4172d',
+        '__BANNER_SELECTED__': '#b4172d',
+        '__BANNER_UNDERLINE__': 'linear-gradient(90deg,#b4172d 0%,#d94f5a 56%,#eba55d 100%)',
+        '__BANNER_TAB_HOVER__': 'linear-gradient(0deg,rgba(212,79,90,.14),transparent 88%)',
+        '__BANNER_TAB_ACTIVE__': 'linear-gradient(0deg,rgba(212,79,90,.24),transparent 84%)',
+        '__BANNER_RANGE__': 'linear-gradient(135deg,#fffffff2,#edf0f4 62%,#f7e7e8 100%)',
     })
 for _key, _val in _banner_palette.items():
     _pob_theme_css = _pob_theme_css.replace(_key, _val)
@@ -3690,19 +3679,19 @@ with pob_header:
 if st.session_state.current_tab in (TAB_1, TAB_2):
     with pob_header.container(key="top_filters"):
         st.markdown(
-            '<div class="filter-topline"><div><div class="filter-eyebrow">Okres i zakres danych</div><div class="filter-subtitle">Wybierz lata. Kwoty z kilku lat są sumowane; historia może obejmować pełny szereg.</div></div></div>',
+            '<div class="filter-topline"><div><div class="filter-eyebrow">Strefa filtrowania</div><div class="filter-subtitle">Wybierz lata. Kwoty z kilku lat są sumowane; historia może obejmować pełny szereg.</div></div></div>',
             unsafe_allow_html=True,
         )
-        c_typ, c_preset, c_range, c_summary = st.columns([1.3, 2.6, 1.5, 1.1], gap="medium", vertical_alignment="top")
-        with c_typ:
-            if st.session_state.current_tab == TAB_2:
+        if st.session_state.current_tab == TAB_2:
+            c_typ, c_preset, c_range, c_summary = st.columns([1.3, 2.6, 1.5, 1.1], gap="medium", vertical_alignment="top")
+            with c_typ:
                 wybrany_typ = st.selectbox(
                     "Rodzaj pozycji", ["Wszystkie", "Dochody", "Wydatki"],
                     key="filter_type_modern",
                 )
-            else:
-                wybrany_typ = "Wszystkie"
-                st.markdown('<div class="pob-scope"><div class="filter-mini-label">Zakres danych</div><strong>Dochody i wydatki budżetu państwa</strong><small>Dane nominalne · wykonanie roczne</small></div>', unsafe_allow_html=True)
+        else:
+            wybrany_typ = "Wszystkie"
+            c_preset, c_range, c_summary = st.columns([2.7, 1.55, 1.05], gap="medium", vertical_alignment="top")
         with c_preset:
             preset = st.segmented_control(
                 "Szybki wybór okresu",
@@ -3722,11 +3711,11 @@ if st.session_state.current_tab in (TAB_1, TAB_2):
                 wybrane_lata = (lata_dostepne if preset == "Cały okres"
                                else list(range(max(lata_dostepne[0], ostatni-4), ostatni+1))
                                if preset == "Ostatnie 5 lat" else [ostatni])
-                st.markdown('<div class="filter-mini-label">Wybrany zakres</div>', unsafe_allow_html=True)
+                st.markdown('<div class="filter-mini-label">Wybrane lata</div>', unsafe_allow_html=True)
                 st.markdown(f'<div class="pob-range-value">{escape(opis_zakresu_lat(wybrane_lata))}</div>', unsafe_allow_html=True)
         with c_summary:
             st.markdown(
-                f'<div class="filter-selected-pill"><small>Aktywny zakres</small><b>{len(wybrane_lata)} {"rok" if len(wybrane_lata) == 1 else "lat"}</b></div>',
+                f'<div class="filter-selected-pill"><small>Aktywne lata</small><b>{len(wybrane_lata)} {"rok" if len(wybrane_lata) == 1 else "lat"}</b></div>',
                 unsafe_allow_html=True,
             )
         if st.session_state.current_tab == TAB_2:
