@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-# Polski Obserwator Budżetowy — V24 — jasny srebrzysto-czerwony baner i dotychczasowy motyw ciemny; kompletna aplikacja w jednym pliku Python.
-# Uruchom: streamlit run Obserwator_V24.py
+# Polski Obserwator Budżetowy — V37 — jasny Silver Glow, kompaktowe filtry i krótsze intro; kompletna aplikacja w jednym pliku Python.
+# Uruchom: streamlit run Obserwator_V37.py
 # Biblioteki (instalacja jednorazowa):
 # pip install "streamlit>=1.49,<2" "pandas>=2.2,<3" "numpy>=1.26,<3" "plotly>=5.23,<7" "requests>=2.31,<3" "openpyxl>=3.1,<4"
 # Nie potrzeba dodatkowych plików .py, .mp4, .csv ani .json.
@@ -79,7 +79,7 @@ BRAND_SVG = '''<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" 
 </svg>'''
 
 # Czołówka: pojedynczy iframe, jeden zegar (czas odtwarzanego filmu).
-POB_INTRO_ID = 'logo26_premium_cloud_v12_three_scenes'
+POB_INTRO_ID = 'logo26_premium_cloud_v13_compact_three_scenes'
 if st.session_state.get('_intro_version_seen') != POB_INTRO_ID:
     st.session_state['_intro_version_seen'] = POB_INTRO_ID
     st.session_state['splash_shown'] = False
@@ -128,10 +128,14 @@ body:has(#pob-boot-lock):not(:has(#pob-start-guard))::after{content:"";position:
 #copy h1{font-family:inherit;font-size:clamp(29px,3.85vw,65px);line-height:1.035;font-weight:850;letter-spacing:-.045em;margin:0;padding:0;color:white!important;text-shadow:0 2px 6px #000b,0 4px 20px #0009}
 #motto{margin:17px 0 0;padding:0;font-size:clamp(13px,1.12vw,17px);font-weight:720;text-shadow:0 2px 12px #000b;text-align:left}
 #desc{font-size:clamp(.72rem,.97vw,.86rem);font-weight:570;margin-top:9px;color:#e6effa;text-shadow:0 1px 9px #0009}#desc:empty{display:none!important}
-#loading{margin:clamp(26px,4vh,38px) 0 0;padding:0;width:min(320px,100%);text-align:left}
-#loadlabel{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:650;font-size:10.72px;letter-spacing:.11em;margin-bottom:10px;font-variant-numeric:tabular-nums;color:#fff}
-#track{height:4px;background:#ffffff42;border-radius:999px;overflow:hidden}
-#fill{height:100%;width:100%;transform:scaleX(0);transform-origin:left center;border-radius:999px;background:linear-gradient(90deg,#fff,#fff 65%,#e7344a);will-change:transform}
+#loading{margin:clamp(26px,4vh,38px) 0 0;padding:0;width:min(340px,100%);text-align:left}
+#loadlabel{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:650;font-size:10.72px;letter-spacing:.11em;margin-bottom:8px;font-variant-numeric:tabular-nums;color:#fff}
+#percent{font-size:12px;font-weight:750;letter-spacing:0;padding:3px 8px;border:1px solid #ffffff36;border-radius:6px;background:#ffffff12;}
+#track{height:12px;padding:2px;background:#ffffff14;border:1px solid #ffffff40;border-radius:999px;overflow:hidden;box-shadow:inset 0 1px 4px #0004;}
+#fill{height:100%;width:100%;transform:scaleX(0);transform-origin:left center;border-radius:999px;background:linear-gradient(90deg,#fffcfa 0%,#f5c5ce 40%,#ec5267 75%,#c8152d 100%);box-shadow:0 0 8px #f86a7780;will-change:transform;position:relative;overflow:hidden;}
+#fill::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff66 50%,transparent 70%);transform:translateX(-100%);animation:pobLoaderShine 1.9s linear infinite;}
+@keyframes pobLoaderShine{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){#fill::after{animation:none;display:none}}
 #scene-caption{position:absolute;z-index:4;right:max(20px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));max-width:85vw;text-align:right;color:#fff;font-size:clamp(10px,.72vw,11.52px);font-weight:400;letter-spacing:.005em;text-shadow:0 1px 4px #000,0 2px 12px #000;line-height:1.4}
 @media(max-aspect-ratio:4/5){#still,#video{object-position:__MOBILE_POS__}#shade{background:linear-gradient(90deg,rgba(2,8,19,.82) 0%,rgba(2,10,23,.65) 20%,rgba(3,15,32,.31) 37%,transparent 50%,transparent 100%)}#copy{top:12vh;left:20px;right:20px;width:calc(100vw - 40px);transform:none}#brand{margin-bottom:17px;gap:10px;align-items:flex-start}#brand img{width:48px;height:48px}#brandlabel{max-width:100%}#copy h1{font-size:clamp(26px,7.3vw,44px)}#motto{font-size:13px;margin-top:13px}#desc{font-size:.71rem}#loading{margin-top:22px;width:min(235px,70vw)}#scene-caption{right:14px;bottom:15px}}
 </style></head><body>
@@ -172,7 +176,9 @@ function progress(p){p=Math.max(0,Math.min(1,p));fill.style.transform=`scaleX(${
    if(wrapper)wrapper.classList.add('pob-sync-fading');else stage.classList.add('fading');
    setTimeout(cleanup,1000);
  }
-function tick(){if(done||!started)return;if(v.ended){finish('ended');return;}const t=v.currentTime;if(t>lastTime+.001){lastTime=t;lastAdvance=performance.now();}if(Number.isFinite(v.duration)&&v.duration>0)progress(Math.min(.999999,t/v.duration));raf=requestAnimationFrame(tick);}
+// Stop two seconds earlier in wall-clock playback time, without changing speed.
+function introEndTime(){return Number.isFinite(v.duration)&&v.duration>0?Math.max(.25,v.duration-2*v.playbackRate):Infinity;}
+function tick(){if(done||!started)return;const t=v.currentTime,limit=introEndTime();if(v.ended||t>=limit){v.pause();finish('ended');return;}if(t>lastTime+.001){lastTime=t;lastAdvance=performance.now();}if(Number.isFinite(limit))progress(Math.min(.999999,t/limit));raf=requestAnimationFrame(tick);}
 function firstFrame(){if(done||started||v.paused||v.readyState<2)return;started=true;clearTimeout(firstFrameTimer);stage.classList.add('playing');status.textContent='OTWIERANIE OBSERWATORA';lastTime=v.currentTime;lastAdvance=performance.now();tick();}
 function onPlaying(){if(done||started||framePending)return;framePending=true;if(typeof v.requestVideoFrameCallback==='function'){frameRequest=v.requestVideoFrameCallback(()=>{framePending=false;firstFrame();});}else{firstFrameTimer=setTimeout(()=>{framePending=false;firstFrame();},0);}}
 function startIfReady(){if(done||starting||!ready)return;starting=true;v.muted=true;v.defaultMuted=true;v.playsInline=true;v.playbackRate=__SPEED__;v.play().catch(()=>finish('autoplay-blocked'));}
@@ -3588,13 +3594,60 @@ _pob_theme_css = r"""<style>
  .stApp .st-key-pob_banner .nav-brand-tagline{font-size:9px!important;letter-spacing:.6px!important;}
  .stApp .st-key-pob_banner .st-key-pob_header [class*='st-key-top_filters']{padding:10px!important;}
 }
+/* V37: compact overview filter console; no changes to other pages. */
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{
+ width:100%!important;max-width:1120px!important;align-self:flex-start!important;
+ padding:9px 12px!important;gap:7px!important;border-radius:14px!important;
+}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview > [data-testid='stVerticalBlock']{gap:7px!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-topline > div:has(> .filter-eyebrow + .filter-subtitle){flex-direction:row!important;align-items:baseline!important;flex-wrap:wrap!important;gap:5px 12px!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-eyebrow{font-size:13px!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-subtitle{font-size:11px!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stHorizontalBlock']:has(> [data-testid='stColumn']:nth-child(3)){
+ grid-template-columns:minmax(0,1fr) minmax(142px,190px) minmax(106px,134px)!important;gap:8px!important;align-items:stretch!important;
+}
+.stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stHorizontalBlock'] > [data-testid='stColumn']{
+ min-height:0!important;padding:7px 9px!important;border-radius:10px!important;justify-content:center!important;gap:3px!important;
+}
+.stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stColumn'] [data-testid='stVerticalBlock']{gap:3px!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:not(:first-child){text-align:center!important;align-items:stretch!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-selected-pill{align-items:center!important;justify-content:center!important;text-align:center!important;gap:3px!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-mini-label,.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-range-value{text-align:center!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-selected-pill b,.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-range-value{font-size:19px!important;line-height:1.15!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview :is([data-testid='stSegmentedControl'],[data-testid='stButtonGroup']){min-height:0!important;margin:0!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset :is([role='group'],[data-baseweb='button-group']){display:flex!important;flex-wrap:wrap!important;gap:7px!important;align-items:center!important;background:transparent!important;border:0!important;padding:0!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button{
+ min-height:31px!important;height:auto!important;padding:5px 11px!important;margin:0!important;border-radius:999px!important;
+ background:var(--banner-field)!important;border:1px solid var(--banner-field-edge)!important;color:var(--banner-ink)!important;
+ box-shadow:0 1px 2px #0000000a!important;transform:none!important;flex:0 0 auto!important;white-space:nowrap!important;
+}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button p{font-size:11.5px!important;white-space:nowrap!important;font-weight:650!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button:hover{border-color:var(--banner-accent)!important;background:var(--banner-tab-hover)!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button:is([aria-pressed='true'],[aria-checked='true'],[data-testid*='Active']){
+ background:__OVERVIEW_PILL_FILL__!important;color:__OVERVIEW_PILL_INK__!important;border-color:transparent!important;box-shadow:0 2px 6px #00000017!important;
+}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button:is([aria-pressed='true'],[aria-checked='true'],[data-testid*='Active']) p{color:inherit!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stWidgetLabel']{min-height:0!important;margin:0!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range [data-testid='stWidgetLabel']{justify-content:center!important;text-align:center!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range :is([data-testid='stSlider'],[data-testid='stSelectSlider']){padding:0!important;margin:0!important;min-height:0!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range [data-baseweb='slider']{margin:0 4px!important;padding:0!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range [role='slider']{width:12px!important;height:12px!important;}
+/* Keep the custom range usable while remaining compact. */
+@media(min-width:781px){
+ .stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stHorizontalBlock']:has(.st-key-filter_year_range){grid-template-columns:minmax(0,1fr) minmax(180px,235px) minmax(106px,134px)!important;}
+}
+@media(max-width:780px){
+ .stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stHorizontalBlock']:has(> [data-testid='stColumn']:nth-child(3)){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)!important;}
+ .stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:first-child{grid-column:1/-1!important;}
+ .stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:nth-child(n+2){grid-column:auto!important;}
+}
 </style>
 """
 for _key,_val in {'__SURFACE__': '#FFFFFF' if P['scheme']=='light' else P['card'], '__CANVAS__':'#F5F5F6' if P['scheme']=='light' else '#0B1220', '__TEXT__':P['text'], '__MUTED__':P['muted'], '__BORDER__':P['border'], '__ACTIVE__':active_key}.items():
     _pob_theme_css = _pob_theme_css.replace(_key, _val)
 # V34: Silver Glow — wariant 02 z galerii; wyłącznie gradienty CSS.
 _banner_palette = {'light': {
-    '__BANNER_GRADIENT__': 'radial-gradient(ellipse at 48% 108%,rgba(200,21,45,.26) 0%,rgba(200,21,45,.16) 18%,rgba(217,72,89,.10) 30%,transparent 54%),linear-gradient(180deg,#dde1e6 0%,#d3d8df 58%,#c8ced6 100%)',
+    '__BANNER_GRADIENT__': 'radial-gradient(ellipse at 48% 108%,rgba(200,21,45,.26) 0%,rgba(200,21,45,.16) 18%,rgba(217,72,89,.10) 30%,transparent 54%),linear-gradient(180deg,#f3f4f6 0%,#e9ebef 58%,#dce0e5 100%)',
     '__BANNER_INK__': '#252a33',
     '__BANNER_MUTED__': '#3e444f',
     '__BANNER_LINE__': '#71778450',
@@ -3652,6 +3705,7 @@ if P['scheme'] == 'light':
     })
 for _key, _val in _banner_palette.items():
     _pob_theme_css = _pob_theme_css.replace(_key, _val)
+_pob_theme_css = _pob_theme_css.replace('__OVERVIEW_PILL_FILL__', 'linear-gradient(115deg,#a41430,#aa493a)' if P['scheme']=='light' else 'linear-gradient(100deg,#67d6c3,#8bc5ff 55%,#c8a9ff)').replace('__OVERVIEW_PILL_INK__', '#ffffff' if P['scheme']=='light' else '#14243b')
 st.html(_pob_theme_css)
 st.html(_POB_START_LAYOUT)
 
@@ -3677,7 +3731,7 @@ with pob_header:
     pob_page_shell(*PAGE_INTROS[st.session_state.current_tab], kicker=_page_kickers[st.session_state.current_tab])
 
 if st.session_state.current_tab in (TAB_1, TAB_2):
-    with pob_header.container(key="top_filters"):
+    with pob_header.container(key="top_filters_overview" if st.session_state.current_tab == TAB_1 else "top_filters"):
         st.markdown(
             '<div class="filter-topline"><div><div class="filter-eyebrow">Strefa filtrowania</div><div class="filter-subtitle">Wybierz lata. Kwoty z kilku lat są sumowane; historia może obejmować pełny szereg.</div></div></div>',
             unsafe_allow_html=True,
@@ -3691,7 +3745,7 @@ if st.session_state.current_tab in (TAB_1, TAB_2):
                 )
         else:
             wybrany_typ = "Wszystkie"
-            c_preset, c_range, c_summary = st.columns([2.7, 1.55, 1.05], gap="medium", vertical_alignment="top")
+            c_preset, c_range, c_summary = st.columns([3.8, 1.4, 1.0], gap="small", vertical_alignment="center")
         with c_preset:
             preset = st.segmented_control(
                 "Szybki wybór okresu",
