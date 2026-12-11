@@ -3436,7 +3436,7 @@ _pob_theme_css = r"""<style>
  --pob-surface:__SURFACE__;--pob-text:__TEXT__;--pob-muted:__MUTED__;--pob-border:__BORDER__;
  --banner-ink:__BANNER_INK__;--banner-muted:__BANNER_MUTED__;--banner-line:__BANNER_LINE__;
  --banner-glass:__BANNER_GLASS__;--banner-control:__BANNER_CONTROL__;--banner-hover:__BANNER_HOVER__;--banner-tab-hover:__BANNER_TAB_HOVER__;--banner-tab-active:__BANNER_TAB_ACTIVE__;--banner-logo:__BANNER_LOGO__;--banner-step:__BANNER_STEP__;--banner-widget:__BANNER_WIDGET__;--banner-accent:__BANNER_ACCENT__;--banner-active:__BANNER_ACTIVE__;
- --banner-gradient:__BANNER_GRADIENT__;--banner-edge:__BANNER_EDGE__;--banner-field:__BANNER_FIELD__;--banner-field-edge:__BANNER_FIELD_EDGE__;--banner-selected:__BANNER_SELECTED__;--banner-underline:__BANNER_UNDERLINE__;--banner-filter:__BANNER_FILTER__;--banner-active-ink:__BANNER_ACTIVE_INK__;--banner-range:__BANNER_RANGE__;
+ --banner-gradient:__BANNER_GRADIENT__;--banner-edge:__BANNER_EDGE__;--banner-field:__BANNER_FIELD__;--banner-field-edge:__BANNER_FIELD_EDGE__;--banner-selected:__BANNER_SELECTED__;--banner-underline:__BANNER_UNDERLINE__;--banner-filter:__BANNER_FILTER__;--banner-active-ink:__BANNER_ACTIVE_INK__;--banner-range:__BANNER_RANGE__;--banner-kicker-bg:__BANNER_KICKER_BG__;--banner-kicker-line:__BANNER_KICKER_LINE__;--banner-kicker-ink:__BANNER_KICKER_INK__;--banner-title-glow:__BANNER_TITLE_GLOW__;--banner-desc-ink:__BANNER_DESC_INK__;
 }
 .stApp,.stApp [data-testid='stMain'],.stApp [data-testid='stAppViewContainer']{background:__CANVAS__!important;background-image:none!important;}
 .stApp .block-container{max-width:none!important;width:100%!important;padding:16px var(--pob-pad) 48px!important;}
@@ -3455,16 +3455,16 @@ _pob_theme_css = r"""<style>
 
 /* V27 — Fintech, based on the selected concept 01. */
 .stApp .st-key-pob_banner{
- box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;
- margin:0!important;padding:clamp(16px,1.8vw,28px)!important;gap:17px!important;
- background:var(--banner-gradient)!important;border:1px solid var(--banner-edge)!important;border-radius:24px!important;
- color:var(--banner-ink)!important;box-shadow:0 12px 30px #17151e12,inset 0 1px 0 #ffffff28!important;overflow:visible!important;
+ box-sizing:border-box!important;width:calc(100% + (2 * var(--pob-pad)))!important;max-width:calc(100% + (2 * var(--pob-pad)))!important;min-width:0!important;
+ margin:0 calc(-1 * var(--pob-pad)) 0!important;padding:clamp(22px,2.2vw,34px) var(--pob-pad)!important;gap:20px!important;
+ background:var(--banner-gradient)!important;border-top:0!important;border-left:0!important;border-right:0!important;border-bottom:1px solid var(--banner-edge)!important;border-radius:0 0 30px 30px!important;
+ color:var(--banner-ink)!important;box-shadow:0 16px 38px rgba(18,24,39,.10),inset 0 1px 0 #ffffff24!important;overflow:visible!important;
 }
 .stApp .st-key-pob_banner [data-testid='stVerticalBlock']{min-width:0!important;gap:10px!important;}
 .stApp .st-key-pob_banner [data-testid='stElementContainer']{min-width:0!important;margin:0!important;}
 .stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header){position:static!important;inset:auto!important;z-index:auto!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;gap:17px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;overflow:visible!important;}
 .stApp .st-key-pob_banner .st-key-site_nav::before{display:none!important;}
-.stApp .st-key-pob_banner .st-key-pob_brandbar [data-testid='stHorizontalBlock']{display:grid!important;grid-template-columns:minmax(0,1fr) 126px 158px;gap:12px!important;align-items:center!important;}
+.stApp .st-key-pob_banner .st-key-pob_brandbar [data-testid='stHorizontalBlock']{display:grid!important;grid-template-columns:minmax(0,1fr) 132px 164px;gap:12px!important;align-items:center!important;}
 .stApp .st-key-pob_banner [data-testid='stHorizontalBlock'] > [data-testid='stColumn']{width:auto!important;max-width:none!important;min-width:0!important;flex:initial!important;box-sizing:border-box!important;margin:0!important;}
 .stApp .st-key-pob_banner .nav-brand{display:flex;align-items:center;gap:12px!important;min-height:44px!important;margin:0!important;padding:0!important;}
 .stApp .st-key-pob_banner .nav-brand-icon{box-sizing:border-box;width:44px!important;height:44px!important;flex:0 0 44px!important;display:grid;place-items:center;padding:5px!important;background:var(--banner-logo)!important;border:1px solid var(--banner-line)!important;border-radius:12px!important;box-shadow:inset 0 1px 0 #ffffff20!important;}
@@ -3472,10 +3472,10 @@ _pob_theme_css = r"""<style>
 .stApp .st-key-pob_banner .nav-brand-copy{display:grid;gap:4px;min-width:0;}
 .stApp .st-key-pob_banner .nav-brand-name{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:clamp(17px,1.4vw,22px)!important;line-height:1.15!important;font-weight:760!important;letter-spacing:-.55px!important;color:var(--banner-ink)!important;text-shadow:none!important;}
 .stApp .st-key-pob_banner .nav-brand-tagline{font-size:10px!important;line-height:1.35!important;font-weight:650!important;letter-spacing:1.25px!important;text-transform:uppercase;color:var(--banner-muted)!important;}
-.stApp .st-key-pob_banner .st-key-nav_theme button{width:100%!important;height:42px!important;min-height:42px!important;margin:0!important;max-width:none!important;padding:6px 12px!important;background:var(--banner-control)!important;border:1px solid var(--banner-line)!important;border-radius:999px!important;color:var(--banner-ink)!important;box-shadow:none!important;transform:none!important;}
+.stApp .st-key-pob_banner .st-key-nav_theme button{width:100%!important;height:44px!important;min-height:44px!important;margin:0!important;max-width:none!important;padding:6px 14px!important;background:var(--banner-control)!important;border:1px solid var(--banner-line)!important;border-radius:999px!important;color:var(--banner-ink)!important;box-shadow:0 8px 18px rgba(18,24,39,.08)!important;transform:none!important;}
 .stApp .st-key-pob_banner .st-key-nav_theme button p{color:inherit!important;font-size:13px!important;font-weight:650!important;margin:0!important;}
 .stApp .st-key-pob_banner .st-key-nav_theme button:hover{background:var(--banner-hover)!important;}
-.stApp .st-key-pob_banner .st-key-pob_fullscreen_control iframe{display:block;width:100%!important;height:42px!important;min-height:42px!important;background:transparent!important;border:0!important;}
+.stApp .st-key-pob_banner .st-key-pob_fullscreen_control iframe{display:block;width:100%!important;height:44px!important;min-height:44px!important;background:transparent!important;border:0!important;}
 /* Each equal-width tab owns its baseline; no second separator or vertical shift. */
 .stApp .st-key-pob_banner .st-key-nav_tabs{width:100%!important;padding:0!important;margin:0!important;}
 .stApp .st-key-pob_banner .st-key-nav_tabs [data-testid='stHorizontalBlock']{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr));align-items:stretch!important;gap:0!important;overflow:visible!important;padding:0!important;border:0!important;}
@@ -3492,11 +3492,12 @@ _pob_theme_css = r"""<style>
 .stApp .st-key-pob_banner .st-key-pob_header{border:0!important;padding-top:0!important;gap:17px!important;}
 .stApp .st-key-pob_banner .pob-page-shell{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;overflow:visible!important;}
 .stApp .st-key-pob_banner .pob-page-shell::before,.stApp .st-key-pob_banner .pob-page-line{display:none!important;}
-.stApp .st-key-pob_banner .pob-page-kicker{display:block!important;font-size:11px!important;line-height:1.3!important;font-weight:750!important;letter-spacing:1.4px!important;color:var(--banner-accent)!important;margin:0 0 6px!important;}
-.stApp .st-key-pob_banner .pob-page-title{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:clamp(28px,2.55vw,37px)!important;line-height:1.08!important;font-weight:780!important;letter-spacing:-1.4px!important;color:var(--banner-ink)!important;margin:0 0 7px!important;}
-.stApp .st-key-pob_banner .pob-page-desc{font-size:14px!important;line-height:1.55!important;color:var(--banner-muted)!important;max-width:1120px!important;margin:0!important;}
+.stApp .st-key-pob_banner .pob-page-kicker{display:inline-flex!important;align-items:center!important;gap:10px!important;font-size:11px!important;line-height:1.3!important;font-weight:760!important;letter-spacing:1.5px!important;color:var(--banner-kicker-ink,var(--banner-accent))!important;background:var(--banner-kicker-bg,rgba(255,255,255,.14))!important;border:1px solid var(--banner-kicker-line,rgba(255,255,255,.22))!important;border-radius:999px!important;padding:8px 14px!important;margin:0 0 10px!important;backdrop-filter:blur(8px)!important;}
+.stApp .st-key-pob_banner .pob-page-title{display:inline-block!important;font-family:Georgia,'Iowan Old Style','Times New Roman',serif;font-size:clamp(34px,3.3vw,58px)!important;line-height:0.98!important;font-weight:700!important;letter-spacing:-1.6px!important;color:var(--banner-ink)!important;margin:0 0 14px!important;padding:8px 18px 12px 0!important;position:relative!important;text-wrap:balance!important;text-shadow:0 2px 14px rgba(80,0,12,.10)!important;}
+.stApp .st-key-pob_banner .pob-page-title::after{content:''!important;position:absolute!important;left:-14px!important;right:6px!important;bottom:4px!important;height:22px!important;border-radius:14px!important;background:var(--banner-title-glow,linear-gradient(90deg,rgba(255,255,255,.18),rgba(255,255,255,0)))!important;z-index:-1!important;filter:blur(.2px)!important;}
+.stApp .st-key-pob_banner .pob-page-desc{font-size:15px!important;line-height:1.7!important;color:var(--banner-desc-ink,var(--banner-muted))!important;max-width:980px!important;margin:0!important;}
 /* Each filter section is a card; use consistent 12px grid gutters and top-aligned labels. */
-.stApp .st-key-pob_banner .st-key-pob_header [class*='st-key-top_filters']{box-sizing:border-box!important;width:100%!important;min-width:0!important;background:var(--banner-filter)!important;border:1px solid var(--banner-line)!important;border-radius:18px!important;padding:14px!important;margin:0!important;gap:12px!important;box-shadow:0 4px 16px #17151e08!important;backdrop-filter:none!important;overflow:visible!important;}
+.stApp .st-key-pob_banner .st-key-pob_header [class*='st-key-top_filters']{box-sizing:border-box!important;width:100%!important;min-width:0!important;background:var(--banner-filter)!important;border:1px solid var(--banner-line)!important;border-radius:20px!important;padding:16px!important;margin:0!important;gap:12px!important;box-shadow:0 8px 24px rgba(18,24,39,.09)!important;backdrop-filter:blur(10px)!important;overflow:visible!important;}
 .stApp .st-key-pob_banner [class*='st-key-top_filters']::before{display:none!important;}
 .stApp .st-key-pob_banner .filter-topline,.stApp .st-key-pob_banner .filter-topline>div:has(> .filter-eyebrow + .filter-subtitle){display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:3px!important;padding:0!important;margin:0!important;border:0!important;width:100%!important;}
 .stApp .st-key-pob_banner .filter-eyebrow{font-size:14px!important;font-weight:750!important;line-height:1.3!important;letter-spacing:0!important;text-transform:none!important;color:var(--banner-ink)!important;margin:0!important;}
@@ -3562,30 +3563,35 @@ _pob_theme_css = r"""<style>
 }
 </style>
 """
-for _key,_val in {'__SURFACE__': '#FFFFFF' if P['scheme']=='light' else P['card'], '__CANVAS__':'#FCF4F3' if P['scheme']=='light' else '#0B1220', '__TEXT__':P['text'], '__MUTED__':P['muted'], '__BORDER__':P['border'], '__ACTIVE__':active_key}.items():
+for _key,_val in {'__SURFACE__': '#FFFFFF' if P['scheme']=='light' else P['card'], '__CANVAS__':'#F5F1F0' if P['scheme']=='light' else '#0B1220', '__TEXT__':P['text'], '__MUTED__':P['muted'], '__BORDER__':P['border'], '__ACTIVE__':active_key}.items():
     _pob_theme_css = _pob_theme_css.replace(_key, _val)
-_banner_palette = {'light': {'__BANNER_GRADIENT__': 'radial-gradient(ellipse at 0% 100%,#b71f3b30 0%,transparent 42%),radial-gradient(ellipse at 100% 0%,#ff8e7f42 0%,transparent 40%),radial-gradient(ellipse at 82% 18%,#f4c7743a 0%,transparent 32%),linear-gradient(130deg,#fff9f8 0%,#fff2f1 46%,#fde7e4 100%)',
-           '__BANNER_INK__': '#2b2023',
-           '__BANNER_MUTED__': '#6f5a60',
-           '__BANNER_LINE__': '#e3c9cd',
-           '__BANNER_ACCENT__': '#b71f3b',
+_banner_palette = {'light': {'__BANNER_GRADIENT__': 'radial-gradient(circle at 100% 0%,rgba(255,255,255,.10) 0%,transparent 22%),radial-gradient(circle at 92% 14%,rgba(255,255,255,.07) 0%,transparent 15%),radial-gradient(circle at 82% 100%,rgba(118,5,28,.16) 0%,transparent 28%),linear-gradient(180deg,#d7132f 0%,#cc0d2a 38%,#c10928 72%,#bd0d2b 100%)',
+           '__BANNER_INK__': '#fff8f6',
+           '__BANNER_MUTED__': '#ffe3e2',
+           '__BANNER_LINE__': '#ffd7db52',
+           '__BANNER_ACCENT__': '#fff4ee',
            '__BANNER_ACTIVE__': '#ffffff',
-           '__BANNER_ACTIVE_INK__': '#b71f3b',
-           '__BANNER_EDGE__': '#ecd6da',
-           '__BANNER_FIELD__': '#fffffff0',
-           '__BANNER_FIELD_EDGE__': '#dcc0c5',
-           '__BANNER_SELECTED__': '#b71f3b',
-           '__BANNER_UNDERLINE__': 'linear-gradient(90deg,#b71f3b 0%,#e45454 58%,#f0b35f 100%)',
-           '__BANNER_FILTER__': '#ffffffb8',
-           '__BANNER_GLASS__': '#ffffffdc',
-           '__BANNER_CONTROL__': '#ffffffe3',
+           '__BANNER_ACTIVE_INK__': '#b10d2a',
+           '__BANNER_EDGE__': '#d51a34',
+           '__BANNER_FIELD__': '#fffffff2',
+           '__BANNER_FIELD_EDGE__': '#f2cfd5',
+           '__BANNER_SELECTED__': '#ffffff',
+           '__BANNER_UNDERLINE__': 'linear-gradient(90deg,#ffffff 0%,#ffd7d2 55%,#ffc38a 100%)',
+           '__BANNER_FILTER__': '#ffffff12',
+           '__BANNER_GLASS__': '#ffffff14',
+           '__BANNER_CONTROL__': '#fffffff0',
            '__BANNER_HOVER__': '#ffffff',
-           '__BANNER_TAB_HOVER__': 'linear-gradient(0deg,#b71f3b0c,transparent 85%)',
-           '__BANNER_TAB_ACTIVE__': 'linear-gradient(0deg,#b71f3b18,transparent 82%)',
-           '__BANNER_LOGO__': 'linear-gradient(145deg,#c22c49,#87182e)',
-           '__BANNER_STEP__': '#fff5f2',
+           '__BANNER_TAB_HOVER__': 'linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02))',
+           '__BANNER_TAB_ACTIVE__': 'linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,245,242,.98))',
+           '__BANNER_LOGO__': 'linear-gradient(145deg,#fff4f1,#ffe5e0)',
+           '__BANNER_STEP__': '#fff6f4',
            '__BANNER_WIDGET__': '#ffffffea',
-           '__BANNER_RANGE__': 'linear-gradient(135deg,#fff8f7,#ffe6df)'},
+           '__BANNER_RANGE__': 'linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.08))',
+           '__BANNER_KICKER_BG__': 'rgba(255,255,255,.12)',
+           '__BANNER_KICKER_LINE__': 'rgba(255,255,255,.20)',
+           '__BANNER_KICKER_INK__': '#fff9f6',
+           '__BANNER_TITLE_GLOW__': 'linear-gradient(90deg,rgba(255,255,255,.22),rgba(255,255,255,0))',
+           '__BANNER_DESC_INK__': '#ffefed'},
  'dark': {'__BANNER_GRADIENT__': 'radial-gradient(ellipse at 95% 0%,#54407f62 0%,transparent 48%),radial-gradient(ellipse at 0% '
                                  '100%,#18776d55 0%,transparent 50%),linear-gradient(130deg,#101827,#172d4c 65%,#21325b)',
           '__BANNER_INK__': '#f2f7ff',
@@ -3608,7 +3614,12 @@ _banner_palette = {'light': {'__BANNER_GRADIENT__': 'radial-gradient(ellipse at 
           '__BANNER_LOGO__': 'linear-gradient(145deg,#354d71,#1b2b44)',
           '__BANNER_STEP__': '#ffffff14',
           '__BANNER_WIDGET__': '#ffffff0c',
-          '__BANNER_RANGE__': 'linear-gradient(135deg,#ffffff10,#56bfbf15)'}}[P['scheme']]
+          '__BANNER_RANGE__': 'linear-gradient(135deg,#ffffff10,#56bfbf15)',
+          '__BANNER_KICKER_BG__': 'rgba(255,255,255,.08)',
+          '__BANNER_KICKER_LINE__': 'rgba(255,255,255,.16)',
+          '__BANNER_KICKER_INK__': '#f5fbff',
+          '__BANNER_TITLE_GLOW__': 'linear-gradient(90deg,rgba(155,215,255,.16),rgba(255,255,255,0))',
+          '__BANNER_DESC_INK__': '#d8e3f3'}}[P['scheme']]
 for _key, _val in _banner_palette.items():
     _pob_theme_css = _pob_theme_css.replace(_key, _val)
 st.markdown(_pob_theme_css, unsafe_allow_html=True)
