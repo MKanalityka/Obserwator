@@ -3509,8 +3509,8 @@ _pob_theme_css = r"""<style>
 .stApp .st-key-pob_banner .st-key-pob_fullscreen_control iframe{display:block;width:100%!important;height:42px!important;min-height:42px!important;background:transparent!important;border:0!important;}
 /* Each equal-width tab owns its baseline; no second separator or vertical shift. */
 .stApp .st-key-pob_banner .st-key-nav_tabs{width:100%!important;padding:0!important;margin:0!important;}
-.stApp .st-key-pob_banner .st-key-nav_tabs [data-testid='stHorizontalBlock']{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr));align-items:stretch!important;gap:0!important;overflow:visible!important;padding:0 0 14px!important;border-bottom:1px solid var(--banner-line)!important;}
-.stApp .st-key-pob_banner .st-key-nav_tabs button{display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:100%!important;height:56px!important;min-height:56px!important;max-height:56px!important;padding:8px 7px 12px!important;margin:0!important;white-space:normal!important;text-align:center!important;background:transparent!important;color:var(--banner-muted)!important;border:0!important;border-bottom:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;position:relative!important;overflow:visible!important;transition:background .18s ease,color .18s ease!important;}
+.stApp .st-key-pob_banner .st-key-nav_tabs [data-testid='stHorizontalBlock']{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr));align-items:stretch!important;gap:0!important;overflow:visible!important;padding:0!important;border:0!important;}
+.stApp .st-key-pob_banner .st-key-nav_tabs button{display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:100%!important;height:56px!important;min-height:56px!important;max-height:56px!important;padding:8px 7px 12px!important;margin:0!important;white-space:normal!important;text-align:center!important;background:transparent!important;color:var(--banner-muted)!important;border:0!important;border-bottom:1px solid var(--banner-line)!important;border-radius:0!important;box-shadow:none!important;transform:none!important;position:relative!important;overflow:visible!important;transition:background .18s ease,color .18s ease!important;}
 .stApp .st-key-pob_banner .st-key-nav_tabs button p{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:13px!important;font-weight:650!important;line-height:1.22!important;white-space:normal!important;overflow-wrap:normal!important;letter-spacing:0!important;margin:0!important;color:inherit!important;}
 .stApp .st-key-pob_banner .st-key-nav_tabs button::before{content:none!important;display:none!important;}
 .stApp .st-key-pob_banner .st-key-nav_tabs button::after{content:''!important;display:block!important;position:absolute!important;left:0!important;right:0!important;bottom:-1px!important;height:4px!important;border-radius:3px 3px 0 0!important;background:var(--banner-underline)!important;opacity:0;transform:scaleX(.85);transition:opacity .15s ease,transform .15s ease!important;pointer-events:none;box-shadow:none!important;}
@@ -3594,64 +3594,49 @@ _pob_theme_css = r"""<style>
  .stApp .st-key-pob_banner .nav-brand-tagline{font-size:9px!important;letter-spacing:.6px!important;}
  .stApp .st-key-pob_banner .st-key-pob_header [class*='st-key-top_filters']{padding:10px!important;}
 }
-/* V39: overview layout aligned to the right, more compact and closer to the approved concept. */
+/* V41: open filter area, common hero surface, one quiet vertical divider. */
 .stApp .st-key-pob_banner .st-key-pob_header .st-key-pob_overview_hero{width:100%!important;min-width:0!important;}
-.stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock']:has(> [data-testid='stColumn'] .st-key-pob_overview_copy):has(> [data-testid='stColumn'] .st-key-top_filters_overview){display:grid!important;grid-template-columns:minmax(0,1.42fr) minmax(380px,.76fr)!important;gap:clamp(30px,4vw,76px)!important;align-items:start!important;}
-.stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:has(.st-key-top_filters_overview){display:flex!important;justify-content:flex-end!important;}
-.stApp .st-key-pob_banner .st-key-pob_overview_copy .pob-page-desc{max-width:760px!important;line-height:1.85!important;font-size:clamp(14px,1vw,17px)!important;}
-.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{box-sizing:border-box!important;width:100%!important;max-width:520px!important;align-self:flex-start!important;padding:16px 18px!important;gap:12px!important;border-radius:20px!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stVerticalBlock']{gap:9px!important;min-height:0!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stElementContainer']{margin:0!important;min-height:0!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-topline{margin:0!important;gap:3px!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-eyebrow{font-size:15px!important;line-height:1.3!important;font-weight:780!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-subtitle{font-size:11.5px!important;line-height:1.45!important;max-width:36ch!important;color:var(--banner-muted)!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-steps{display:flex;flex-wrap:wrap;align-items:center;gap:7px 14px;font-size:11px;font-weight:700;color:var(--banner-ink);}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-steps span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;opacity:.95;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-steps i{display:inline-grid;place-items:center;width:20px;height:20px;font-style:normal;border-radius:50%;background:var(--banner-glass);color:var(--banner-ink);border:1px solid var(--banner-line);font-size:11px;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-steps span:first-child i{background:var(--banner-selected);color:var(--banner-active);border-color:transparent;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:100%;margin:0;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stat{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;text-align:center;padding:10px 10px;min-height:64px;box-sizing:border-box;border-radius:14px;background:var(--banner-glass);border:1px solid var(--banner-line);}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stat small{display:block;color:var(--banner-muted);font-size:11px;font-weight:650;line-height:1.25;margin:0;padding:0;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stat strong{display:block;color:var(--banner-ink);font-size:18px;font-weight:760;line-height:1.15;font-variant-numeric:tabular-nums;margin:0;padding:0;overflow-wrap:anywhere;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-range-hint{font-size:11px;line-height:1.35;color:var(--banner-muted);margin:0;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stephead{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;margin:2px 0 4px!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stephead i{display:grid;place-items:center;width:24px;height:24px;border-radius:999px;background:var(--banner-selected);color:var(--banner-active);font-style:normal;font-size:12px;font-weight:800;box-shadow:0 2px 8px #00000010;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stephead b{display:block;font-size:12.5px;line-height:1.25;color:var(--banner-ink);font-weight:760;letter-spacing:.01em;margin:0 0 2px;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stephead span{display:block;font-size:11px;line-height:1.45;color:var(--banner-muted);}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-note{margin:-2px 0 0 34px!important;font-size:11px;line-height:1.45;color:var(--banner-muted);}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-summary{margin-top:2px;}
-.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview :is([data-testid='stSegmentedControl'],[data-testid='stButtonGroup']){min-height:0!important;margin:0!important;}
-.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset :is([role='group'],[data-baseweb='button-group']){display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:center!important;background:transparent!important;border:0!important;padding:0!important;justify-content:flex-start!important;}
-.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button{
- min-height:34px!important;height:auto!important;padding:6px 12px!important;margin:0!important;border-radius:999px!important;
- background:var(--banner-field)!important;border:1px solid var(--banner-field-edge)!important;color:var(--banner-ink)!important;
- box-shadow:0 1px 2px #0000000a!important;transform:none!important;flex:0 0 auto!important;white-space:nowrap!important;
-}
-.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button p{font-size:11.5px!important;white-space:nowrap!important;font-weight:650!important;}
+.stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock']:has(> [data-testid='stColumn'] .st-key-pob_overview_copy):has(> [data-testid='stColumn'] .st-key-top_filters_overview){display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)!important;gap:0!important;align-items:stretch!important;}
+.stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:has(.st-key-pob_overview_copy){min-width:0!important;padding:0 clamp(24px,3vw,60px) 0 0!important;align-self:start!important;}
+.stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:has(.st-key-top_filters_overview){min-width:0!important;width:100%!important;align-self:stretch!important;box-sizing:border-box!important;border-left:1px solid var(--banner-line)!important;padding:0 0 0 clamp(24px,3vw,60px)!important;}
+.stApp .st-key-pob_banner .st-key-pob_overview_copy .pob-page-desc{max-width:760px!important;line-height:1.75!important;font-size:clamp(14px,1vw,17px)!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;align-self:stretch!important;padding:0!important;margin:0!important;gap:15px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;overflow:visible!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview [data-testid='stVerticalBlock']{gap:15px!important;min-height:0!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview :is(.st-key-pob_filter_period,.st-key-pob_filter_range,.st-key-pob_filter_result){display:flex!important;flex-direction:column!important;gap:9px!important;min-width:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview :is(.st-key-pob_filter_period,.st-key-pob_filter_range,.st-key-pob_filter_result) [data-testid='stVerticalBlock']{gap:9px!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview :is([data-testid='stElementContainer'],[data-testid='stMarkdown'],[data-testid='stMarkdownContainer']){min-width:0!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-title{display:block;font-size:clamp(17px,1.15vw,22px);font-weight:780;line-height:1.25;color:var(--banner-ink);margin:0 0 5px;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-lead{display:block;font-size:13px;line-height:1.5;color:var(--banner-muted);margin:0;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stephead{display:flex;flex-wrap:wrap;align-items:center;gap:9px;min-height:24px;margin:0!important;padding:0!important;line-height:1.35;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stephead i{display:grid;place-items:center;width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:var(--banner-selected);color:var(--banner-active);font-style:normal;font-size:12px;font-weight:800;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stephead b{display:block;font-size:13px;line-height:1.4;color:var(--banner-ink);font-weight:750;margin:0;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stephead span{font-size:12px;line-height:1.4;color:var(--banner-muted);}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:100%;margin:0!important;padding:0!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stat{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;text-align:center;padding:7px 4px;min-height:56px;box-sizing:border-box;background:transparent!important;border:0!important;border-radius:0!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stat small{display:block;color:var(--banner-muted);font-size:12px;font-weight:650;line-height:1.35;margin:0;padding:0;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stat strong{display:block;color:var(--banner-ink);font-size:21px;font-weight:760;line-height:1.2;font-variant-numeric:tabular-nums;margin:0;padding:0;overflow-wrap:anywhere;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview :is([data-testid='stSegmentedControl'],[data-testid='stButtonGroup']){min-height:0!important;margin:0!important;width:100%!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset :is([role='group'],[data-baseweb='button-group'],[data-testid='stButtonGroup'] > div:has(>button),div:has(>button:nth-of-type(4))){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;align-items:stretch!important;background:transparent!important;border:0!important;padding:0!important;width:100%!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button{min-height:36px!important;height:auto!important;width:100%!important;min-width:0!important;padding:7px 8px!important;margin:0!important;border-radius:999px!important;background:var(--banner-field)!important;border:1px solid var(--banner-field-edge)!important;color:var(--banner-ink)!important;box-shadow:0 1px 2px #0000000a!important;transform:none!important;white-space:normal!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button p{font-size:12px!important;line-height:1.25!important;white-space:normal!important;font-weight:650!important;margin:0!important;}
 .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button:hover{border-color:var(--banner-accent)!important;background:var(--banner-tab-hover)!important;}
 .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button:is([aria-pressed='true'],[aria-checked='true'],[data-testid*='Active']){
  background:__OVERVIEW_PILL_FILL__!important;color:__OVERVIEW_PILL_INK__!important;border-color:transparent!important;box-shadow:0 2px 6px #00000017!important;
 }
 .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button:is([aria-pressed='true'],[aria-checked='true'],[data-testid*='Active']) p{color:inherit!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stWidgetLabel']{min-height:0!important;margin:0!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range [data-testid='stWidgetLabel']{justify-content:flex-start!important;text-align:left!important;}
+ .stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stWidgetLabel']{min-height:0!important;margin:0!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range{width:100%!important;max-width:100%!important;min-width:0!important;padding:0 8px!important;}
 .stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range :is([data-testid='stSlider'],[data-testid='stSelectSlider']){padding:0!important;margin:0!important;min-height:0!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range [data-baseweb='slider']{margin:2px 6px 0!important;padding:0!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range [role='slider']{width:12px!important;height:12px!important;}
-
-.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset [data-testid='stButtonGroup'] > div{gap:8px!important;flex-wrap:wrap!important;}
-.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button{margin:0 2px 2px 0!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range{width:100%!important;max-width:100%!important;min-width:0!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range [data-baseweb='slider']{margin:0 8px!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range [data-baseweb='slider']{margin:4px 8px 0!important;padding:0!important;}
 @media(max-width:980px){
- .stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock']:has(> [data-testid='stColumn'] .st-key-pob_overview_copy):has(> [data-testid='stColumn'] .st-key-top_filters_overview){grid-template-columns:minmax(0,1fr)!important;gap:20px!important;}
- .stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:has(.st-key-top_filters_overview){justify-content:stretch!important;}
- .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{max-width:none!important;align-self:stretch!important;}
+ .stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock']:has(> [data-testid='stColumn'] .st-key-pob_overview_copy):has(> [data-testid='stColumn'] .st-key-top_filters_overview){grid-template-columns:minmax(0,1fr)!important;gap:22px!important;}
+ .stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:has(.st-key-pob_overview_copy){padding:0!important;}
+ .stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:has(.st-key-top_filters_overview){border-left:0!important;border-top:1px solid var(--banner-line)!important;padding:22px 0 0!important;}
 }
 @media(max-width:580px){
- .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{padding:10px!important;}
- .stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-steps{gap:6px 12px;}
+ .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset :is([role='group'],[data-baseweb='button-group'],[data-testid='stButtonGroup'] > div:has(>button),div:has(>button:nth-of-type(4))){grid-template-columns:repeat(2,minmax(0,1fr))!important;}
 }
+
 </style>
 """
 for _key,_val in {'__SURFACE__': '#FFFFFF' if P['scheme']=='light' else P['card'], '__CANVAS__':'#F8F8FA' if P['scheme']=='light' else '#0B1220', '__TEXT__':P['text'], '__MUTED__':P['muted'], '__BORDER__':P['border'], '__ACTIVE__':active_key}.items():
@@ -3723,11 +3708,10 @@ if P['scheme'] == 'light':
     st.html("""<style>
 /* V39 light: cleaner frost background, restored nav separator and compact glass filters. */
 .stApp .st-key-pob_banner{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201600%20260%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23bfc2d9%22%20stop-opacity%3D%22.18%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffffff%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%22.42%22%3E%3Cstop%20stop-color%3D%22%23d3d6e7%22%20stop-opacity%3D%22.14%22%2F%3E%3Cstop%20offset%3D%22.7%22%20stop-color%3D%22%23edeef6%22%20stop-opacity%3D%22.08%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23f4f5fb%22%20stop-opacity%3D%22.06%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%221%22%20x2%3D%221%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%23ca1643%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.38%22%20stop-color%3D%22%23d9234e%22%20stop-opacity%3D%22.08%22%2F%3E%3Cstop%20offset%3D%22.66%22%20stop-color%3D%22%23cf1943%22%20stop-opacity%3D%22.26%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23f2cdd8%22%20stop-opacity%3D%22.05%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22f%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.26%22%20stop-color%3D%22white%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22white%22%2F%3E%3C%2FlinearGradient%3E%3Cmask%20id%3D%22m%22%3E%3Crect%20width%3D%221600%22%20height%3D%22260%22%20fill%3D%22url%28%23f%29%22%2F%3E%3C%2Fmask%3E%3C%2Fdefs%3E%3Cg%20mask%3D%22url%28%23m%29%22%3E%3Cpath%20d%3D%22M0%2090%20C250%2015%20400%2078%20610%20145%20S1030%20220%201600%2097%20L1600%20260%20H0Z%22%20fill%3D%22url%28%23a%29%22%2F%3E%3Cpath%20d%3D%22M0%20172%20C280%2074%20480%2096%20730%20182%20S1180%20130%201600%2062%20V260%20H0Z%22%20fill%3D%22url%28%23b%29%22%2F%3E%3Cpath%20d%3D%22M0%20230%20C460%20205%20640%20252%20970%20172%20S1360%20220%201600%20142%20V260%20H0Z%22%20fill%3D%22url%28%23r%29%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),radial-gradient(ellipse at 82% 12%,#ececf640,transparent 56%),linear-gradient(135deg,#fdfdff 0%,#f7f8fb 54%,#f2f4f8 100%)!important;background-size:100% clamp(84px,28%,155px),100% 100%,100% 100%!important;background-position:center bottom,center,center!important;background-repeat:no-repeat!important;border-bottom:0!important;box-shadow:none!important;}
-.stApp .st-key-pob_banner .st-key-nav_tabs [data-testid='stHorizontalBlock']{border-bottom:1px solid #d9dde6!important;}
-.stApp .st-key-pob_banner .st-key-nav_tabs button{border-bottom-color:transparent!important;}
+.stApp .st-key-pob_banner .st-key-nav_tabs button{border-bottom-color:#b9bec9!important;}
 .stApp .st-key-pob_banner .st-key-pob_header [class*='st-key-top_filters']{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.34)!important;box-shadow:none!important;backdrop-filter:blur(10px)!important;}
-.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.28)!important;backdrop-filter:blur(12px)!important;}
-.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .pob-filter-stat{background:rgba(255,255,255,.22)!important;border:1px solid rgba(255,255,255,.42)!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{background:transparent!important;border:0!important;backdrop-filter:none!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .pob-filter-stat{background:transparent!important;border:0!important;}
 </style>""")
 
 PAGE_INTROS = {
@@ -3751,7 +3735,7 @@ with pob_header:
     }
     if st.session_state.current_tab == TAB_1:
         with st.container(key="pob_overview_hero"):
-            _intro_col, _overview_filter_col = st.columns([1.15, 1], gap="large", vertical_alignment="center")
+            _intro_col, _overview_filter_col = st.columns([1.08, 1], gap="small", vertical_alignment="top")
             with _intro_col.container(key="pob_overview_copy"):
                 pob_page_shell(*PAGE_INTROS[TAB_1], kicker=_page_kickers[TAB_1])
     else:
@@ -3760,32 +3744,35 @@ with pob_header:
 if st.session_state.current_tab == TAB_1:
     wybrany_typ = "Wszystkie"
     with _overview_filter_col.container(key="top_filters_overview"):
-        pob_filter_header("Ustal interesujący Cię okres i przejdź od wyboru zakresu do krótkiego podsumowania.", label="Strefa filtrowania")
-        st.markdown('<div class="pob-filter-stephead"><i>1</i><div><b>Wybierz okres analizy</b><span>Skorzystaj z szybkiego wyboru albo przejdź do własnego zakresu.</span></div></div>', unsafe_allow_html=True)
-        preset = st.segmented_control(
-            "Szybki wybór okresu", ["Cały okres", "Ostatnie 5 lat", "Ostatni rok", "Własny zakres"],
-            key="filter_year_preset", default="Ostatni rok", label_visibility="collapsed"
-        ) or "Cały okres"
-        if preset == "Własny zakres":
-            st.markdown('<div class="pob-filter-stephead"><i>2</i><div><b>Zawęź lata</b><span>Przesuń suwaki, aby wskazać początek i koniec analizowanego przedziału.</span></div></div>', unsafe_allow_html=True)
-            dolny, gorny = st.select_slider(
-                "Lata od–do", options=lata_dostepne,
-                value=(lata_dostepne[0], lata_dostepne[-1]), key="filter_year_range", label_visibility="collapsed"
-            )
-            wybrane_lata = list(range(int(dolny), int(gorny) + 1))
-        else:
-            ostatni = lata_dostepne[-1]
-            wybrane_lata = (lata_dostepne if preset == "Cały okres"
-                           else list(range(max(lata_dostepne[0], ostatni-4), ostatni+1))
-                           if preset == "Ostatnie 5 lat" else [ostatni])
-            st.markdown('<div class="pob-filter-note">Dla niestandardowego przedziału wybierz opcję <b>Własny zakres</b> i ustaw lata suwakiem.</div>', unsafe_allow_html=True)
+        st.html('<div class="pob-filter-title">Strefa filtrowania</div><div class="pob-filter-lead">Wybierz lata, dla których chcesz przeanalizować budżet.</div>')
+        with st.container(key="pob_filter_period"):
+            st.html('<div class="pob-filter-stephead"><i>1</i><b>Wybierz okres analizy</b></div>')
+            preset = st.segmented_control(
+                "Szybki wybór okresu", ["Cały okres", "Ostatnie 5 lat", "Ostatni rok", "Własny zakres"],
+                key="filter_year_preset", default="Ostatni rok", label_visibility="collapsed"
+            ) or "Cały okres"
+        with st.container(key="pob_filter_range"):
+            if preset == "Własny zakres":
+                st.html('<div class="pob-filter-stephead"><i>2</i><b>Dostosuj zakres</b><span>Ustaw początek i koniec przedziału.</span></div>')
+                dolny, gorny = st.select_slider(
+                    "Lata od–do", options=lata_dostepne,
+                    value=(lata_dostepne[0], lata_dostepne[-1]), key="filter_year_range", label_visibility="collapsed"
+                )
+                wybrane_lata = list(range(int(dolny), int(gorny) + 1))
+            else:
+                ostatni = lata_dostepne[-1]
+                wybrane_lata = (lata_dostepne if preset == "Cały okres"
+                               else list(range(max(lata_dostepne[0], ostatni-4), ostatni+1))
+                               if preset == "Ostatnie 5 lat" else [ostatni])
+                st.html('<div class="pob-filter-stephead"><i>2</i><b>Dostosuj zakres</b><span>Opcjonalnie — wybierz „Własny zakres”.</span></div>')
         _year_count = len(wybrane_lata)
         _year_suffix = "rok" if _year_count == 1 else ("lata" if _year_count % 10 in (2, 3, 4) and _year_count % 100 not in (12, 13, 14) else "lat")
-        st.markdown('<div class="pob-filter-stephead"><i>3</i><div><b>Podsumowanie wyboru</b><span>Sprawdź, jaki zakres lat będzie użyty do wszystkich wizualizacji na tej zakładce.</span></div></div>', unsafe_allow_html=True)
-        st.markdown(
-            f'<div class="pob-filter-summary"><div class="pob-filter-stat"><small>Wybrane lata</small><strong>{escape(opis_zakresu_lat(wybrane_lata))}</strong></div>'
-            f'<div class="pob-filter-stat"><small>Aktywne lata</small><strong>{_year_count} {_year_suffix}</strong></div></div>', unsafe_allow_html=True,
-        )
+        with st.container(key="pob_filter_result"):
+            st.html('<div class="pob-filter-stephead"><i>3</i><b>Podsumowanie wyboru</b></div>')
+            st.html(
+                f'<div class="pob-filter-summary"><div class="pob-filter-stat"><small>Wybrane lata</small><strong>{escape(opis_zakresu_lat(wybrane_lata))}</strong></div>'
+                f'<div class="pob-filter-stat"><small>Aktywne lata</small><strong>{_year_count} {_year_suffix}</strong></div></div>'
+            )
 elif st.session_state.current_tab == TAB_2:
     with pob_header.container(key="top_filters"):
         st.markdown(
