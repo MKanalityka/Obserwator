@@ -3740,8 +3740,22 @@ st.html(pob_tool_theme(_pob_theme_css))
 st.html(_POB_START_LAYOUT)
 if P['scheme'] == 'light':
     st.html("""<style>
-/* V44 Frost Ribbon Luxe: satynowe srebro, delikatne górne i dolne wstęgi, karmin od dołu. */
-.stApp .st-key-pob_banner{background:#f1f3f8 url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201800%20600%22%20preserveAspectRatio%3D%22none%22%3E%0A%3Cdefs%3E%0A%20%3ClinearGradient%20id%3D%22base%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%22.8%22%3E%3Cstop%20stop-color%3D%22%23fafbfc%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23f1f3f8%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e4e7ef%22%2F%3E%3C%2FlinearGradient%3E%0A%20%3ClinearGradient%20id%3D%22top%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%22.7%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23c6ccdd%22%20stop-opacity%3D%22.64%22%2F%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22%23e8eaf2%22%20stop-opacity%3D%22.24%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.04%22%2F%3E%3C%2FlinearGradient%3E%0A%20%3ClinearGradient%20id%3D%22silk%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%22.15%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.92%22%2F%3E%3Cstop%20offset%3D%22.25%22%20stop-color%3D%22%23e0e4ee%22%20stop-opacity%3D%22.5%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b5bfd2%22%20stop-opacity%3D%22.40%22%2F%3E%3C%2FlinearGradient%3E%0A%20%3ClinearGradient%20id%3D%22lower%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%22.4%22%3E%3Cstop%20stop-color%3D%22%23d6dbe8%22%20stop-opacity%3D%22.46%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23f9f8fc%22%20stop-opacity%3D%22.80%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23cbd1e1%22%20stop-opacity%3D%22.35%22%2F%3E%3C%2FlinearGradient%3E%0A%20%3ClinearGradient%20id%3D%22red%22%20x1%3D%220%22%20y1%3D%22.7%22%20x2%3D%221%22%20y2%3D%22.1%22%3E%3Cstop%20offset%3D%22.25%22%20stop-color%3D%22%23d33c53%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.60%22%20stop-color%3D%22%23e98291%22%20stop-opacity%3D%22.12%22%2F%3E%3Cstop%20offset%3D%22.82%22%20stop-color%3D%22%23d22b46%22%20stop-opacity%3D%22.56%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23bc1233%22%20stop-opacity%3D%22.8%22%2F%3E%3C%2FlinearGradient%3E%0A%20%3ClinearGradient%20id%3D%22redSoft%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23f7b8c2%22%20stop-opacity%3D%22.45%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%0A%20%3ClinearGradient%20id%3D%22edge%22%20x1%3D%220%22%20x2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.8%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.3%22%2F%3E%3C%2FlinearGradient%3E%0A%20%3CradialGradient%20id%3D%22glow%22%20cx%3D%22.88%22%20cy%3D%221%22%20r%3D%22.62%22%3E%3Cstop%20stop-color%3D%22%23eaa6b5%22%20stop-opacity%3D%22.27%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%0A%3C%2Fdefs%3E%0A%3Crect%20width%3D%221800%22%20height%3D%22600%22%20fill%3D%22url%28%23base%29%22%2F%3E%0A%3Cpath%20d%3D%22M500%20122%20C800%20-6%201010%2094%201240%200%20H1800%20V195%20C1510%2095%201320%2073%201110%20119%20S760%20188%20500%20122Z%22%20fill%3D%22url%28%23top%29%22%2F%3E%0A%3Cpath%20d%3D%22M805%20150%20C1080%20128%201180%2037%201350%200%20H1505%20C1270%2035%201220%20122%20805%20150Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.55%22%2F%3E%0A%3Cpath%20d%3D%22M805%20150%20C1080%20128%201180%2037%201350%200%22%20fill%3D%22none%22%20stroke%3D%22url%28%23edge%29%22%20stroke-width%3D%222%22%2F%3E%0A%3Crect%20width%3D%221800%22%20height%3D%22600%22%20fill%3D%22url%28%23glow%29%22%2F%3E%0A%3Cpath%20d%3D%22M0%20565%20C270%20413%20483%20507%20715%20563%20S1330%20534%201800%20295%20V600%20H0Z%22%20fill%3D%22url%28%23silk%29%22%2F%3E%0A%3Cpath%20d%3D%22M0%20565%20C270%20413%20483%20507%20715%20563%20S1330%20534%201800%20295%22%20fill%3D%22none%22%20stroke%3D%22url%28%23edge%29%22%20stroke-width%3D%223%22%2F%3E%0A%3Cpath%20d%3D%22M0%20600%20C310%20507%20558%20610%20855%20578%20S1465%20494%201800%20416%20V600Z%22%20fill%3D%22url%28%23lower%29%22%2F%3E%0A%3Cpath%20d%3D%22M650%20600%20C1070%20563%201340%20602%201800%20439%20L1800%20496%20C1460%20515%201320%20606%201010%20600Z%22%20fill%3D%22url%28%23redSoft%29%22%2F%3E%0A%3Cpath%20d%3D%22M650%20600%20C1070%20576%201370%20607%201800%20445%20L1800%20496%20C1510%20486%201390%20600%201110%20600Z%22%20fill%3D%22url%28%23red%29%22%2F%3E%0A%3Cpath%20d%3D%22M900%20599%20C1220%20578%201440%20562%201800%20445%22%20fill%3D%22none%22%20stroke%3D%22url%28%23edge%29%22%20stroke-width%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22M1120%20600%20C1390%20600%201510%20486%201800%20496%20V600Z%22%20fill%3D%22%23f2f3f8%22%20opacity%3D%22.66%22%2F%3E%0A%3C%2Fsvg%3E") center center / 100% 100% no-repeat!important;border-bottom:0!important;box-shadow:none!important;}
+/* V45: czystszy baner bez wzorów, z delikatnym oszronionym czerwonym rozświetleniem od dołu. */
+.stApp .st-key-pob_banner{
+background:
+radial-gradient(1200px 180px at 50% 102%, rgba(208,34,59,.18) 0%, rgba(224,92,112,.12) 18%, rgba(239,171,183,.08) 34%, rgba(255,255,255,0) 62%),
+radial-gradient(900px 120px at 50% 104%, rgba(255,255,255,.74) 0%, rgba(255,255,255,.20) 28%, rgba(255,255,255,0) 60%),
+linear-gradient(180deg,#f8f9fb 0%, #f3f5f8 58%, #eceff4 100%)!important;
+border-bottom:0!important;box-shadow:none!important;
+}
+.stApp .st-key-pob_banner::after{
+content:"";position:absolute;left:0;right:0;bottom:0;height:118px;pointer-events:none;
+background:
+linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.10) 42%, rgba(255,255,255,.55) 100%),
+radial-gradient(850px 82px at 50% 100%, rgba(255,255,255,.64) 0%, rgba(255,255,255,.16) 36%, rgba(255,255,255,0) 68%),
+radial-gradient(700px 88px at 50% 100%, rgba(196,25,52,.16) 0%, rgba(215,69,88,.08) 24%, rgba(255,255,255,0) 66%);
+filter: blur(2px);
+}
 .stApp .st-key-pob_banner .st-key-nav_tabs button{border-bottom-color:#b9bec9!important;}
 .stApp .st-key-pob_banner .st-key-pob_header [class*='st-key-top_filters']{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.34)!important;box-shadow:none!important;backdrop-filter:blur(10px)!important;}
 .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{background:transparent!important;border:0!important;backdrop-filter:none!important;}
@@ -3783,7 +3797,7 @@ if st.session_state.current_tab == TAB_1:
             st.html('<div class="pob-filter-stephead"><i>1</i><b>Wybierz okres analizy</b></div>')
             preset = st.segmented_control(
                 "Szybki wybór okresu", ["Cały okres", "Ostatnie 5 lat", "Ostatni rok", "Własny zakres"],
-                key="filter_year_preset", default="Ostatni rok", label_visibility="collapsed"
+                key="filter_year_preset", default="Ostatnie 5 lat", label_visibility="collapsed"
             ) or "Cały okres"
         with st.container(key="pob_filter_range"):
             if preset == "Własny zakres":
@@ -3823,7 +3837,7 @@ elif st.session_state.current_tab == TAB_2:
             preset = st.segmented_control(
                 "Szybki wybór okresu",
                 ["Cały okres", "Ostatnie 5 lat", "Ostatni rok", "Własny zakres"],
-                key="filter_year_preset", default="Ostatni rok",
+                key="filter_year_preset", default="Ostatnie 5 lat",
             ) or "Cały okres"
         with c_range:
             if preset == "Własny zakres":
