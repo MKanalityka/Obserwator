@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-# Polski Obserwator Budżetowy — V37 — jasny Silver Glow, kompaktowe filtry i krótsze intro; kompletna aplikacja w jednym pliku Python.
-# Uruchom: streamlit run Obserwator_V37.py
+# Polski Obserwator Budżetowy — V38 — jasny Frost Ribbon i kompaktowa strefa filtrowania; kompletna aplikacja w jednym pliku Python.
+# Uruchom: streamlit run Obserwator_V38_Frost_Ribbon.py
 # Biblioteki (instalacja jednorazowa):
 # pip install "streamlit>=1.49,<2" "pandas>=2.2,<3" "numpy>=1.26,<3" "plotly>=5.23,<7" "requests>=2.31,<3" "openpyxl>=3.1,<4"
 # Nie potrzeba dodatkowych plików .py, .mp4, .csv ani .json.
@@ -3594,26 +3594,25 @@ _pob_theme_css = r"""<style>
  .stApp .st-key-pob_banner .nav-brand-tagline{font-size:9px!important;letter-spacing:.6px!important;}
  .stApp .st-key-pob_banner .st-key-pob_header [class*='st-key-top_filters']{padding:10px!important;}
 }
-/* V37: compact overview filter console; no changes to other pages. */
-.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{
- width:100%!important;max-width:1120px!important;align-self:flex-start!important;
- padding:9px 12px!important;gap:7px!important;border-radius:14px!important;
-}
-.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview > [data-testid='stVerticalBlock']{gap:7px!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-topline > div:has(> .filter-eyebrow + .filter-subtitle){flex-direction:row!important;align-items:baseline!important;flex-wrap:wrap!important;gap:5px 12px!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-eyebrow{font-size:13px!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-subtitle{font-size:11px!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stHorizontalBlock']:has(> [data-testid='stColumn']:nth-child(3)){
- grid-template-columns:minmax(0,1fr) minmax(142px,190px) minmax(106px,134px)!important;gap:8px!important;align-items:stretch!important;
-}
-.stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stHorizontalBlock'] > [data-testid='stColumn']{
- min-height:0!important;padding:7px 9px!important;border-radius:10px!important;justify-content:center!important;gap:3px!important;
-}
-.stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stColumn'] [data-testid='stVerticalBlock']{gap:3px!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:not(:first-child){text-align:center!important;align-items:stretch!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-selected-pill{align-items:center!important;justify-content:center!important;text-align:center!important;gap:3px!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-mini-label,.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-range-value{text-align:center!important;}
-.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-selected-pill b,.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-range-value{font-size:19px!important;line-height:1.15!important;}
+/* V38: separate overview layout, no changes to native selection handlers. */
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-pob_overview_hero{width:100%!important;min-width:0!important;}
+.stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock']:has(> [data-testid='stColumn'] .st-key-pob_overview_copy):has(> [data-testid='stColumn'] .st-key-top_filters_overview){display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,80px)!important;align-items:center!important;}
+.stApp .st-key-pob_banner .st-key-pob_overview_copy .pob-page-desc{max-width:720px!important;line-height:1.75!important;font-size:clamp(14px,1vw,17px)!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{box-sizing:border-box!important;width:100%!important;max-width:680px!important;align-self:flex-end!important;padding:12px 16px!important;gap:10px!important;border-radius:16px!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stVerticalBlock']{gap:10px!important;min-height:0!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stElementContainer']{margin:0!important;min-height:0!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-topline{margin:0!important;gap:3px!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-eyebrow{font-size:16px!important;line-height:1.35!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .filter-subtitle{font-size:11.5px!important;line-height:1.4!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-steps{display:flex;flex-wrap:wrap;align-items:center;gap:7px 18px;font-size:11.5px;font-weight:650;color:var(--banner-ink);}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-steps span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-steps i{display:inline-grid;place-items:center;width:22px;height:22px;font-style:normal;border-radius:50%;background:var(--banner-glass);color:var(--banner-ink);border:1px solid var(--banner-line);}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-steps span:first-child i{background:var(--banner-selected);color:var(--banner-active);border-color:transparent;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:100%;margin:0;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stat{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;text-align:center;padding:8px 10px;min-height:58px;box-sizing:border-box;border-radius:12px;background:var(--banner-glass);border:1px solid var(--banner-line);}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stat small{display:block;color:var(--banner-muted);font-size:11.5px;font-weight:600;line-height:1.3;margin:0;padding:0;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-stat strong{display:block;color:var(--banner-ink);font-size:20px;font-weight:750;line-height:1.2;font-variant-numeric:tabular-nums;margin:0;padding:0;overflow-wrap:anywhere;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .pob-range-hint{font-size:11.5px;line-height:1.4;color:var(--banner-muted);margin:0;}
 .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview :is([data-testid='stSegmentedControl'],[data-testid='stButtonGroup']){min-height:0!important;margin:0!important;}
 .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset :is([role='group'],[data-baseweb='button-group']){display:flex!important;flex-wrap:wrap!important;gap:7px!important;align-items:center!important;background:transparent!important;border:0!important;padding:0!important;}
 .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button{
@@ -3632,18 +3631,22 @@ _pob_theme_css = r"""<style>
 .stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range :is([data-testid='stSlider'],[data-testid='stSelectSlider']){padding:0!important;margin:0!important;min-height:0!important;}
 .stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range [data-baseweb='slider']{margin:0 4px!important;padding:0!important;}
 .stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range [role='slider']{width:12px!important;height:12px!important;}
-/* Keep the custom range usable while remaining compact. */
-@media(min-width:781px){
- .stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stHorizontalBlock']:has(.st-key-filter_year_range){grid-template-columns:minmax(0,1fr) minmax(180px,235px) minmax(106px,134px)!important;}
+
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset [data-testid='stButtonGroup'] > div{gap:7px!important;flex-wrap:wrap!important;}
+.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .st-key-filter_year_preset button{margin:0 3px 3px 0!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range{width:100%!important;max-width:420px!important;min-width:0!important;}
+.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-filter_year_range [data-baseweb='slider']{margin:0 10px!important;}
+@media(max-width:980px){
+ .stApp .st-key-pob_banner .st-key-pob_overview_hero [data-testid='stHorizontalBlock']:has(> [data-testid='stColumn'] .st-key-pob_overview_copy):has(> [data-testid='stColumn'] .st-key-top_filters_overview){grid-template-columns:minmax(0,1fr);gap:22px!important;}
+ .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{max-width:none!important;align-self:stretch!important;}
 }
-@media(max-width:780px){
- .stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stHorizontalBlock']:has(> [data-testid='stColumn']:nth-child(3)){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)!important;}
- .stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:first-child{grid-column:1/-1!important;}
- .stApp .st-key-pob_banner .st-key-top_filters_overview [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:nth-child(n+2){grid-column:auto!important;}
+@media(max-width:580px){
+ .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{padding:10px!important;}
+ .stApp .st-key-pob_banner .st-key-top_filters_overview .pob-filter-steps{gap:6px 12px;}
 }
 </style>
 """
-for _key,_val in {'__SURFACE__': '#FFFFFF' if P['scheme']=='light' else P['card'], '__CANVAS__':'#F5F5F6' if P['scheme']=='light' else '#0B1220', '__TEXT__':P['text'], '__MUTED__':P['muted'], '__BORDER__':P['border'], '__ACTIVE__':active_key}.items():
+for _key,_val in {'__SURFACE__': '#FFFFFF' if P['scheme']=='light' else P['card'], '__CANVAS__':'#F8F8FA' if P['scheme']=='light' else '#0B1220', '__TEXT__':P['text'], '__MUTED__':P['muted'], '__BORDER__':P['border'], '__ACTIVE__':active_key}.items():
     _pob_theme_css = _pob_theme_css.replace(_key, _val)
 # V34: Silver Glow — wariant 02 z galerii; wyłącznie gradienty CSS.
 _banner_palette = {'light': {
@@ -3708,9 +3711,11 @@ for _key, _val in _banner_palette.items():
 _pob_theme_css = _pob_theme_css.replace('__OVERVIEW_PILL_FILL__', 'linear-gradient(115deg,#a41430,#aa493a)' if P['scheme']=='light' else 'linear-gradient(100deg,#67d6c3,#8bc5ff 55%,#c8a9ff)').replace('__OVERVIEW_PILL_INK__', '#ffffff' if P['scheme']=='light' else '#14243b')
 st.html(_pob_theme_css)
 st.html(_POB_START_LAYOUT)
+if P['scheme'] == 'light':
+    st.html('<style>\n/* V38 light: one continuous surface, translucent controls and quiet ribbon at the base. */\n.stApp .st-key-pob_banner{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201600%20260%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23b9b9d5%22%20stop-opacity%3D%22.25%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23d9d9e8%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%22.4%22%3E%3Cstop%20stop-color%3D%22%239e9fc9%22%20stop-opacity%3D%22.20%22%2F%3E%3Cstop%20offset%3D%22.62%22%20stop-color%3D%22%23d2bdd6%22%20stop-opacity%3D%22.12%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23d8d6ea%22%20stop-opacity%3D%22.14%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%221%22%20x2%3D%221%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%23ca1643%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.36%22%20stop-color%3D%22%23d9234e%22%20stop-opacity%3D%22.10%22%2F%3E%3Cstop%20offset%3D%22.64%22%20stop-color%3D%22%23cf1943%22%20stop-opacity%3D%22.43%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e8b6ca%22%20stop-opacity%3D%22.08%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22f%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.2%22%20stop-color%3D%22white%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22white%22%2F%3E%3C%2FlinearGradient%3E%3Cmask%20id%3D%22m%22%3E%3Crect%20width%3D%221600%22%20height%3D%22260%22%20fill%3D%22url%28%23f%29%22%2F%3E%3C%2Fmask%3E%3C%2Fdefs%3E%3Cg%20mask%3D%22url%28%23m%29%22%3E%3Cpath%20d%3D%22M0%2072%20C255%20-18%20400%2058%20610%20141%20S1030%20230%201600%2092%20L1600%20260%20H0Z%22%20fill%3D%22url%28%23a%29%22%2F%3E%3Cpath%20d%3D%22M0%20170%20C300%2037%20450%2078%20730%20180%20S1170%20120%201600%2044%20V260%20H0Z%22%20fill%3D%22url%28%23b%29%22%2F%3E%3Cpath%20d%3D%22M0%20225%20C460%20195%20660%20265%20975%20156%20S1350%20216%201600%20132%20V260%20H0Z%22%20fill%3D%22url%28%23r%29%22%2F%3E%3Cpath%20d%3D%22M0%20200%20C350%20110%20490%20170%20775%20218%20S1250%20120%201600%20176%20V260%20H0Z%22%20fill%3D%22%23f7f6fb%22%20opacity%3D%22.26%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),radial-gradient(ellipse at 87% 14%,#e8e7f344,transparent 58%),linear-gradient(125deg,#fafafd 0%,#f1f1f8 56%,#eeedf5 100%)!important;background-size:100% clamp(90px,31%,175px),100% 100%,100% 100%!important;background-position:center bottom,center,center!important;background-repeat:no-repeat!important;border-bottom:0!important;box-shadow:none!important;}\n.stApp .st-key-pob_banner .st-key-nav_tabs button{border-bottom-color:transparent!important;}\n.stApp .st-key-pob_banner .st-key-pob_header [class*=\'st-key-top_filters\']{background:#ffffff24!important;border:1px solid #ffffff50!important;box-shadow:none!important;backdrop-filter:blur(8px)!important;}\n.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{background:#ffffff14!important;border-color:transparent!important;backdrop-filter:none!important;}\n.stApp .st-key-pob_banner .st-key-pob_header [class*=\'st-key-top_filters\'] [data-testid=\'stHorizontalBlock\'] > [data-testid=\'stColumn\'],.stApp .st-key-pob_banner .st-key-pob_header .st-key-pob_measure_unit{background:#ffffff30!important;border-color:#ffffff60!important;}\n.stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview .pob-filter-stat{background:#ffffff38!important;border:1px solid #ffffff80!important;}\n</style>')
 
 PAGE_INTROS = {
-    TAB_1: ('Stan Budżetu', 'Dochody, wydatki i saldo budżetu państwa oraz struktura przepływów w wybranych latach.'),
+    TAB_1: ('Stan Budżetu', 'Budżet państwa to roczny plan dochodów i wydatków Rzeczypospolitej Polskiej. Określa, skąd państwo pozyskuje środki i na co je przeznacza – od bezpieczeństwa i administracji po świadczenia oraz inwestycje. Ma znaczenie dla jakości usług publicznych, rozwoju kraju i stabilności finansów. Na tej zakładce sprawdzisz wykonanie budżetu, dochody, wydatki, saldo oraz strukturę i zmiany w czasie w wybranych latach.'),
     TAB_2: ('Dochody i Wydatki', 'Porównuj dochody, wydatki i realizację planu według kategorii budżetowych.'),
     TAB_3: ('Finanse samorządów', 'Interaktywna przestrzeń do przeglądu finansów gmin. Wybieraj rok, jednostkę i wskaźnik, aby zobaczyć bilans oraz relację dochodów do wydatków na mapie i w tabelach.'),
     TAB_4: ('Zaprojektuj budżet', 'Zmieniaj wydatki i podatki w czterech krokach. Model pokazuje roczne skutki finansowe względem wykonania 2025 r., a nie prognozę gospodarki.'),
@@ -3728,24 +3733,53 @@ with pob_header:
         TAB_5: 'Eurostat · COFOG', TAB_6: 'Sektor S.13 · Polska',
         TAB_7: 'Finanse publiczne · Rachunek', TAB_8: 'Finanse publiczne · Zadłużenie',
     }
-    pob_page_shell(*PAGE_INTROS[st.session_state.current_tab], kicker=_page_kickers[st.session_state.current_tab])
+    if st.session_state.current_tab == TAB_1:
+        with st.container(key="pob_overview_hero"):
+            _intro_col, _overview_filter_col = st.columns([1.15, 1], gap="large", vertical_alignment="center")
+            with _intro_col.container(key="pob_overview_copy"):
+                pob_page_shell(*PAGE_INTROS[TAB_1], kicker=_page_kickers[TAB_1])
+    else:
+        pob_page_shell(*PAGE_INTROS[st.session_state.current_tab], kicker=_page_kickers[st.session_state.current_tab])
 
-if st.session_state.current_tab in (TAB_1, TAB_2):
-    with pob_header.container(key="top_filters_overview" if st.session_state.current_tab == TAB_1 else "top_filters"):
+if st.session_state.current_tab == TAB_1:
+    wybrany_typ = "Wszystkie"
+    with _overview_filter_col.container(key="top_filters_overview"):
+        pob_filter_header("Wybierz interesujący Cię okres analizy.", label="Strefa filtrowania")
+        st.markdown('<div class="pob-filter-steps"><span><i>1</i> Okres</span><span><i>2</i> Zakres</span><span><i>3</i> Podsumowanie</span></div>', unsafe_allow_html=True)
+        preset = st.segmented_control(
+            "Szybki wybór okresu", ["Cały okres", "Ostatnie 5 lat", "Ostatni rok", "Własny zakres"],
+            key="filter_year_preset", default="Ostatni rok",
+        ) or "Cały okres"
+        if preset == "Własny zakres":
+            dolny, gorny = st.select_slider(
+                "Lata od–do", options=lata_dostepne,
+                value=(lata_dostepne[0], lata_dostepne[-1]), key="filter_year_range",
+            )
+            wybrane_lata = list(range(int(dolny), int(gorny) + 1))
+        else:
+            ostatni = lata_dostepne[-1]
+            wybrane_lata = (lata_dostepne if preset == "Cały okres"
+                           else list(range(max(lata_dostepne[0], ostatni-4), ostatni+1))
+                           if preset == "Ostatnie 5 lat" else [ostatni])
+            st.markdown('<div class="pob-range-hint">Własny zakres umożliwia dokładny wybór lat suwakiem.</div>', unsafe_allow_html=True)
+        _year_count = len(wybrane_lata)
+        _year_suffix = "rok" if _year_count == 1 else ("lata" if _year_count % 10 in (2, 3, 4) and _year_count % 100 not in (12, 13, 14) else "lat")
+        st.markdown(
+            f'<div class="pob-filter-summary"><div class="pob-filter-stat"><small>Wybrane lata</small><strong>{escape(opis_zakresu_lat(wybrane_lata))}</strong></div>'
+            f'<div class="pob-filter-stat"><small>Aktywne lata</small><strong>{_year_count} {_year_suffix}</strong></div></div>', unsafe_allow_html=True,
+        )
+elif st.session_state.current_tab == TAB_2:
+    with pob_header.container(key="top_filters"):
         st.markdown(
             '<div class="filter-topline"><div><div class="filter-eyebrow">Strefa filtrowania</div><div class="filter-subtitle">Wybierz lata. Kwoty z kilku lat są sumowane; historia może obejmować pełny szereg.</div></div></div>',
             unsafe_allow_html=True,
         )
-        if st.session_state.current_tab == TAB_2:
-            c_typ, c_preset, c_range, c_summary = st.columns([1.3, 2.6, 1.5, 1.1], gap="medium", vertical_alignment="top")
-            with c_typ:
-                wybrany_typ = st.selectbox(
-                    "Rodzaj pozycji", ["Wszystkie", "Dochody", "Wydatki"],
-                    key="filter_type_modern",
-                )
-        else:
-            wybrany_typ = "Wszystkie"
-            c_preset, c_range, c_summary = st.columns([3.8, 1.4, 1.0], gap="small", vertical_alignment="center")
+        c_typ, c_preset, c_range, c_summary = st.columns([1.3, 2.6, 1.5, 1.1], gap="medium", vertical_alignment="top")
+        with c_typ:
+            wybrany_typ = st.selectbox(
+                "Rodzaj pozycji", ["Wszystkie", "Dochody", "Wydatki"],
+                key="filter_type_modern",
+            )
         with c_preset:
             preset = st.segmented_control(
                 "Szybki wybór okresu",
