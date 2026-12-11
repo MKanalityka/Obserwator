@@ -2633,7 +2633,7 @@ def pob_visual_panel():
     _pob_visual_seq += 1
     _panel = st.container(key=f'pob_visual_{_pob_visual_seq}', border=True)
     with _panel:
-        components.html(POB_PANEL_FULLSCREEN_HTML, height=30, scrolling=False)
+        components.html(pob_tool_theme(POB_PANEL_FULLSCREEN_HTML), height=30, scrolling=False)
     return _panel
 
 
@@ -3350,11 +3350,22 @@ st.html(f"""<style>
 
 # Przycisk działa po stronie przeglądarki, bez rerunu i utraty stanu widżetów.
 # Fullscreen API wymaga bezpośredniego gestu użytkownika; Esc przywraca zwykły widok.
+# Wspólna paleta przycisków narzędziowych (natywny Streamlit i iframe).
+_POB_TOOL_COLORS = {
+    'light': {'BG': 'linear-gradient(145deg,#424a57,#303641)', 'HOVER': 'linear-gradient(145deg,#535d6b,#3d4553)', 'INK': '#ffffff', 'FOCUS': '#b4172d', 'ON': 'linear-gradient(145deg,#a41430,#82303e)', 'SMALL': '#e7e9ef', 'SMALL_HOVER': '#dce0e8', 'SMALL_INK': '#303641'},
+    'dark': {'BG': 'linear-gradient(145deg,#405a78,#30445f)', 'HOVER': 'linear-gradient(145deg,#506d8d,#3d5574)', 'INK': '#f5f8ff', 'FOCUS': '#83d8f6', 'ON': 'linear-gradient(145deg,#366b77,#365577)', 'SMALL': '#2d405b', 'SMALL_HOVER': '#3e5774', 'SMALL_INK': '#eff5ff'},
+}
+
+def pob_tool_theme(markup):
+    for key, value in _POB_TOOL_COLORS[P['scheme']].items():
+        markup = markup.replace('__TOOL_' + key + '__', value)
+    return markup
+
 POB_FULLSCREEN_HTML = r'''<!doctype html><html lang="pl"><meta charset="utf-8"><style>
 *{box-sizing:border-box}html,body{margin:0;background:transparent;font:13px system-ui,-apple-system,"Segoe UI",sans-serif}
-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:42px;padding:5px 12px;color:#1f2530;background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(244,246,249,.96));border:1px solid rgba(146,153,167,.42);border-radius:999px;font:700 13px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;white-space:nowrap;line-height:1.1;box-shadow:0 6px 18px rgba(21,25,33,.08), inset 0 1px 0 rgba(255,255,255,.85)}
-button:hover{background:linear-gradient(180deg,#ffffff,#f6f8fb);border-color:rgba(162,61,82,.42);box-shadow:0 8px 20px rgba(21,25,33,.11), inset 0 1px 0 rgba(255,255,255,.92)}button:focus-visible{outline:2px solid #b31631;outline-offset:2px}svg{width:15px;height:15px;flex-shrink:0}
-button[aria-pressed="true"]{background:linear-gradient(180deg,#fff8fa,#fdecef);border-color:rgba(179,22,49,.34)}
+button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:42px;padding:5px 10px;color:__TOOL_INK__;background:__TOOL_BG__;border:0;border-radius:9px;font:700 13px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;white-space:nowrap;line-height:1.15;box-shadow:inset 0 1px 0 #ffffff20;transition:background .16s ease}
+button:hover{background:__TOOL_HOVER__}button:focus-visible{outline:2px solid __TOOL_FOCUS__;outline-offset:-3px}svg{width:16px;height:16px;flex-shrink:0}
+button[aria-pressed="true"]{background:__TOOL_ON__}
 </style><button id="pob-fullscreen" type="button" title="Włącz pełny ekran (Esc — wyjście)" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="fs-icon" d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg><span id="fs-text">Pełny ekran</span></button><script>
 (()=>{
  const button=document.getElementById("pob-fullscreen"),label=document.getElementById("fs-text"),icon=document.getElementById("fs-icon");
@@ -3373,9 +3384,9 @@ button[aria-pressed="true"]{background:linear-gradient(180deg,#fff8fa,#fdecef);b
 POB_PANEL_FULLSCREEN_HTML = r'''<!doctype html><html lang="pl"><meta charset="utf-8"><style>
 *{box-sizing:border-box}html,body{margin:0;background:transparent;font:12px system-ui,-apple-system,"Segoe UI",sans-serif}
 .wrap{display:flex;justify-content:flex-end;padding:0 0 2px}
-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;border:1px solid rgba(148,154,167,.34);background:rgba(255,255,255,.78);color:#2f3642;font:650 11.5px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(21,25,33,.06)}
-button:hover{background:#fff;border-color:rgba(179,22,49,.28)}button:focus-visible{outline:2px solid #b31631;outline-offset:2px}svg{width:13px;height:13px}
-button[aria-pressed="true"]{background:#fff6f8;border-color:rgba(179,22,49,.34)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;border:0;background:__TOOL_SMALL__;color:__TOOL_SMALL_INK__;font:650 11.5px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;transition:background .16s ease}
+button:hover{background:__TOOL_SMALL_HOVER__}button:focus-visible{outline:2px solid __TOOL_FOCUS__;outline-offset:-2px}svg{width:13px;height:13px}
+button[aria-pressed="true"]{background:__TOOL_ON__;color:__TOOL_INK__}
 </style><div class="wrap"><button id="pvfs" type="button" aria-pressed="false" title="Powiększ tę wizualizację"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="pvfs-icon" d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg><span id="pvfs-text">Powiększ</span></button></div><script>
 (()=>{
  const btn=document.getElementById("pvfs"),label=document.getElementById("pvfs-text"),icon=document.getElementById("pvfs-icon");
@@ -3403,13 +3414,13 @@ with pob_banner.container(key="site_nav"):
                 '</div></div>', unsafe_allow_html=True
             )
         with c_theme:
-            st.button("Tryb ciemny" if st.session_state.theme == "light" else "Tryb jasny",
+            st.button("☾  Ciemny" if st.session_state.theme == "light" else "☀  Jasny",
                       key="nav_theme", use_container_width=True,
                       help="Przełącz wygląd jasny / ciemny", on_click=set_theme,
                       args=("dark" if st.session_state.theme == "light" else "light",))
         with c_fullscreen:
             with st.container(key="pob_fullscreen_control"):
-                components.html(POB_FULLSCREEN_HTML, height=42, scrolling=False)
+                components.html(pob_tool_theme(POB_FULLSCREEN_HTML), height=42, scrolling=False)
     with st.container(key="nav_tabs"):
         tabs = st.columns(8, gap="small", vertical_alignment="center")
         for slot, label, key, page in zip(
@@ -3523,9 +3534,9 @@ _pob_theme_css = r"""<style>
 .stApp .st-key-pob_banner .nav-brand-copy{display:grid;gap:4px;min-width:0;}
 .stApp .st-key-pob_banner .nav-brand-name{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:clamp(17px,1.4vw,22px)!important;line-height:1.15!important;font-weight:760!important;letter-spacing:-.55px!important;color:var(--banner-ink)!important;text-shadow:none!important;}
 .stApp .st-key-pob_banner .nav-brand-tagline{font-size:10px!important;line-height:1.35!important;font-weight:650!important;letter-spacing:1.25px!important;text-transform:uppercase;color:var(--banner-muted)!important;}
-.stApp .st-key-pob_banner .st-key-nav_theme button{width:100%!important;height:42px!important;min-height:42px!important;margin:0!important;max-width:none!important;padding:6px 14px!important;background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(244,246,249,.96))!important;border:1px solid rgba(150,155,168,.42)!important;border-radius:999px!important;color:#262c36!important;box-shadow:0 8px 18px rgba(18,23,32,.08), inset 0 1px 0 rgba(255,255,255,.84)!important;transform:none!important;}
-.stApp .st-key-pob_banner .st-key-nav_theme button p{color:inherit!important;font-size:12.8px!important;font-weight:720!important;margin:0!important;}
-.stApp .st-key-pob_banner .st-key-nav_theme button:hover{background:linear-gradient(180deg,#ffffff,#f7f8fb)!important;border-color:rgba(179,22,49,.34)!important;}
+.stApp .st-key-pob_banner .st-key-nav_theme button{width:100%!important;height:42px!important;min-height:42px!important;margin:0!important;max-width:none!important;padding:5px 10px!important;background:__TOOL_BG__!important;border:0!important;border-radius:9px!important;color:__TOOL_INK__!important;box-shadow:inset 0 1px 0 #ffffff20!important;transform:none!important;transition:background .16s ease!important;}
+.stApp .st-key-pob_banner .st-key-nav_theme button p{color:inherit!important;font-size:13px!important;font-weight:700!important;margin:0!important;}
+.stApp .st-key-pob_banner .st-key-nav_theme button:hover{background:__TOOL_HOVER__!important;border:0!important;}
 .stApp .st-key-pob_banner .st-key-pob_fullscreen_control iframe{display:block;width:100%!important;height:42px!important;min-height:42px!important;background:transparent!important;border:0!important;}
 .stApp [class*='st-key-pob_visual_'] iframe{background:transparent!important;border:0!important;}
 .stApp [class*='st-key-pob_visual_'] [data-testid='stElementContainer']:has(iframe){margin:0!important;padding:0!important;}
@@ -3725,12 +3736,12 @@ if P['scheme'] == 'light':
 for _key, _val in _banner_palette.items():
     _pob_theme_css = _pob_theme_css.replace(_key, _val)
 _pob_theme_css = _pob_theme_css.replace('__OVERVIEW_PILL_FILL__', 'linear-gradient(115deg,#a41430,#aa493a)' if P['scheme']=='light' else 'linear-gradient(100deg,#67d6c3,#8bc5ff 55%,#c8a9ff)').replace('__OVERVIEW_PILL_INK__', '#ffffff' if P['scheme']=='light' else '#14243b')
-st.html(_pob_theme_css)
+st.html(pob_tool_theme(_pob_theme_css))
 st.html(_POB_START_LAYOUT)
 if P['scheme'] == 'light':
     st.html("""<style>
-/* V39 light: cleaner frost background, restored nav separator and compact glass filters. */
-.stApp .st-key-pob_banner{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201600%20260%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23bfc2d9%22%20stop-opacity%3D%22.18%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffffff%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%22.42%22%3E%3Cstop%20stop-color%3D%22%23d3d6e7%22%20stop-opacity%3D%22.14%22%2F%3E%3Cstop%20offset%3D%22.7%22%20stop-color%3D%22%23edeef6%22%20stop-opacity%3D%22.08%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23f4f5fb%22%20stop-opacity%3D%22.06%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%221%22%20x2%3D%221%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%23ca1643%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.38%22%20stop-color%3D%22%23d9234e%22%20stop-opacity%3D%22.08%22%2F%3E%3Cstop%20offset%3D%22.66%22%20stop-color%3D%22%23cf1943%22%20stop-opacity%3D%22.26%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23f2cdd8%22%20stop-opacity%3D%22.05%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22f%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.26%22%20stop-color%3D%22white%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22white%22%2F%3E%3C%2FlinearGradient%3E%3Cmask%20id%3D%22m%22%3E%3Crect%20width%3D%221600%22%20height%3D%22260%22%20fill%3D%22url%28%23f%29%22%2F%3E%3C%2Fmask%3E%3C%2Fdefs%3E%3Cg%20mask%3D%22url%28%23m%29%22%3E%3Cpath%20d%3D%22M0%2090%20C250%2015%20400%2078%20610%20145%20S1030%20220%201600%2097%20L1600%20260%20H0Z%22%20fill%3D%22url%28%23a%29%22%2F%3E%3Cpath%20d%3D%22M0%20172%20C280%2074%20480%2096%20730%20182%20S1180%20130%201600%2062%20V260%20H0Z%22%20fill%3D%22url%28%23b%29%22%2F%3E%3Cpath%20d%3D%22M0%20230%20C460%20205%20640%20252%20970%20172%20S1360%20220%201600%20142%20V260%20H0Z%22%20fill%3D%22url%28%23r%29%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),radial-gradient(ellipse at 82% 12%,#ececf640,transparent 56%),linear-gradient(135deg,#fdfdff 0%,#f7f8fb 54%,#f2f4f8 100%)!important;background-size:100% clamp(84px,28%,155px),100% 100%,100% 100%!important;background-position:center bottom,center,center!important;background-repeat:no-repeat!important;border-bottom:0!important;box-shadow:none!important;}
+/* V44 Frost Ribbon Luxe: satynowe srebro, delikatne górne i dolne wstęgi, karmin od dołu. */
+.stApp .st-key-pob_banner{background:#f1f3f8 url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201800%20600%22%20preserveAspectRatio%3D%22none%22%3E%0A%3Cdefs%3E%0A%20%3ClinearGradient%20id%3D%22base%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%22.8%22%3E%3Cstop%20stop-color%3D%22%23fafbfc%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23f1f3f8%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e4e7ef%22%2F%3E%3C%2FlinearGradient%3E%0A%20%3ClinearGradient%20id%3D%22top%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%22.7%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23c6ccdd%22%20stop-opacity%3D%22.64%22%2F%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22%23e8eaf2%22%20stop-opacity%3D%22.24%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.04%22%2F%3E%3C%2FlinearGradient%3E%0A%20%3ClinearGradient%20id%3D%22silk%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%22.15%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.92%22%2F%3E%3Cstop%20offset%3D%22.25%22%20stop-color%3D%22%23e0e4ee%22%20stop-opacity%3D%22.5%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b5bfd2%22%20stop-opacity%3D%22.40%22%2F%3E%3C%2FlinearGradient%3E%0A%20%3ClinearGradient%20id%3D%22lower%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%22.4%22%3E%3Cstop%20stop-color%3D%22%23d6dbe8%22%20stop-opacity%3D%22.46%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23f9f8fc%22%20stop-opacity%3D%22.80%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23cbd1e1%22%20stop-opacity%3D%22.35%22%2F%3E%3C%2FlinearGradient%3E%0A%20%3ClinearGradient%20id%3D%22red%22%20x1%3D%220%22%20y1%3D%22.7%22%20x2%3D%221%22%20y2%3D%22.1%22%3E%3Cstop%20offset%3D%22.25%22%20stop-color%3D%22%23d33c53%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.60%22%20stop-color%3D%22%23e98291%22%20stop-opacity%3D%22.12%22%2F%3E%3Cstop%20offset%3D%22.82%22%20stop-color%3D%22%23d22b46%22%20stop-opacity%3D%22.56%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23bc1233%22%20stop-opacity%3D%22.8%22%2F%3E%3C%2FlinearGradient%3E%0A%20%3ClinearGradient%20id%3D%22redSoft%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23f7b8c2%22%20stop-opacity%3D%22.45%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%0A%20%3ClinearGradient%20id%3D%22edge%22%20x1%3D%220%22%20x2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.8%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.3%22%2F%3E%3C%2FlinearGradient%3E%0A%20%3CradialGradient%20id%3D%22glow%22%20cx%3D%22.88%22%20cy%3D%221%22%20r%3D%22.62%22%3E%3Cstop%20stop-color%3D%22%23eaa6b5%22%20stop-opacity%3D%22.27%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%0A%3C%2Fdefs%3E%0A%3Crect%20width%3D%221800%22%20height%3D%22600%22%20fill%3D%22url%28%23base%29%22%2F%3E%0A%3Cpath%20d%3D%22M500%20122%20C800%20-6%201010%2094%201240%200%20H1800%20V195%20C1510%2095%201320%2073%201110%20119%20S760%20188%20500%20122Z%22%20fill%3D%22url%28%23top%29%22%2F%3E%0A%3Cpath%20d%3D%22M805%20150%20C1080%20128%201180%2037%201350%200%20H1505%20C1270%2035%201220%20122%20805%20150Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.55%22%2F%3E%0A%3Cpath%20d%3D%22M805%20150%20C1080%20128%201180%2037%201350%200%22%20fill%3D%22none%22%20stroke%3D%22url%28%23edge%29%22%20stroke-width%3D%222%22%2F%3E%0A%3Crect%20width%3D%221800%22%20height%3D%22600%22%20fill%3D%22url%28%23glow%29%22%2F%3E%0A%3Cpath%20d%3D%22M0%20565%20C270%20413%20483%20507%20715%20563%20S1330%20534%201800%20295%20V600%20H0Z%22%20fill%3D%22url%28%23silk%29%22%2F%3E%0A%3Cpath%20d%3D%22M0%20565%20C270%20413%20483%20507%20715%20563%20S1330%20534%201800%20295%22%20fill%3D%22none%22%20stroke%3D%22url%28%23edge%29%22%20stroke-width%3D%223%22%2F%3E%0A%3Cpath%20d%3D%22M0%20600%20C310%20507%20558%20610%20855%20578%20S1465%20494%201800%20416%20V600Z%22%20fill%3D%22url%28%23lower%29%22%2F%3E%0A%3Cpath%20d%3D%22M650%20600%20C1070%20563%201340%20602%201800%20439%20L1800%20496%20C1460%20515%201320%20606%201010%20600Z%22%20fill%3D%22url%28%23redSoft%29%22%2F%3E%0A%3Cpath%20d%3D%22M650%20600%20C1070%20576%201370%20607%201800%20445%20L1800%20496%20C1510%20486%201390%20600%201110%20600Z%22%20fill%3D%22url%28%23red%29%22%2F%3E%0A%3Cpath%20d%3D%22M900%20599%20C1220%20578%201440%20562%201800%20445%22%20fill%3D%22none%22%20stroke%3D%22url%28%23edge%29%22%20stroke-width%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22M1120%20600%20C1390%20600%201510%20486%201800%20496%20V600Z%22%20fill%3D%22%23f2f3f8%22%20opacity%3D%22.66%22%2F%3E%0A%3C%2Fsvg%3E") center center / 100% 100% no-repeat!important;border-bottom:0!important;box-shadow:none!important;}
 .stApp .st-key-pob_banner .st-key-nav_tabs button{border-bottom-color:#b9bec9!important;}
 .stApp .st-key-pob_banner .st-key-pob_header [class*='st-key-top_filters']{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.34)!important;box-shadow:none!important;backdrop-filter:blur(10px)!important;}
 .stApp .st-key-pob_banner .st-key-pob_header .st-key-top_filters_overview{background:transparent!important;border:0!important;backdrop-filter:none!important;}
