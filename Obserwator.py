@@ -3639,7 +3639,7 @@ _pob_theme_css = r"""<style>
 
 </style>
 """
-for _key,_val in {'__SURFACE__': '#FFFFFF' if P['scheme']=='light' else P['card'], '__CANVAS__':'#F8F8FA' if P['scheme']=='light' else '#0B1220', '__TEXT__':P['text'], '__MUTED__':P['muted'], '__BORDER__':P['border'], '__ACTIVE__':active_key}.items():
+for _key,_val in {'__SURFACE__': '#FFFFFF' if P['scheme']=='light' else P['card'], '__CANVAS__':'#FBFBFC' if P['scheme']=='light' else '#0B1220', '__TEXT__':P['text'], '__MUTED__':P['muted'], '__BORDER__':P['border'], '__ACTIVE__':active_key}.items():
     _pob_theme_css = _pob_theme_css.replace(_key, _val)
 # V34: Silver Glow — wariant 02 z galerii; wyłącznie gradienty CSS.
 _banner_palette = {'light': {
