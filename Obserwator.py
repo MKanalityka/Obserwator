@@ -56,6 +56,21 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+# V35: reguły układu od pierwszego komunikatu, również przy czołówce.
+_POB_START_LAYOUT = r"""<style>
+.stApp [data-testid="stHeader"]{display:none!important;height:0!important;min-height:0!important;}
+.stApp :is([data-testid="stMain"],[data-testid="stMainBlockContainer"],.block-container){padding-top:0!important;margin-top:0!important;}
+/* Kontenery techniczne przed raportem nie uczestniczą w siatce flex.
+   Nie ukrywamy iframe ani osłony intro: zachowują własne pozycjonowanie fixed. */
+.stApp :is(.block-container,[data-testid="stMainBlockContainer"]) > [data-testid="stVerticalBlock"] > :is(:has(~ .st-key-pob_banner),:has(~ * .st-key-pob_banner)) {
+ position:absolute!important;inset:auto!important;top:0!important;left:0!important;width:0!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;
+}
+.stApp :is([data-testid="stLayoutWrapper"],[data-testid="stVerticalBlockBorderWrapper"]):has(> :is(.st-key-pob_intro_sync_v3,.st-key-pob_intro_media_v5)) {
+ position:absolute!important;top:0!important;left:0!important;width:0!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;
+}
+</style>"""
+st.html(_POB_START_LAYOUT)
+
 BRAND_SVG = '''<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Polski Obserwator Budżetowy, logo 26: cztery poziome pasy">
   <path d="M22 23H98V34H22Z" fill="#FFFFFF"/>
   <path d="M22 43H87V54H22Z" fill="#FFFFFF"/>
@@ -2448,7 +2463,7 @@ section[data-testid="stSidebar"] > div::before {
 </style>
 """)
 
-st.markdown(BASE_CSS.substitute(**P, map="", active_tab=("btn_podsumowanie" if st.session_state.current_tab == TAB_1 else ("btn_kategorie" if st.session_state.current_tab == TAB_2 else "btn_samorzady")), active_theme="theme_light" if st.session_state.theme == "light" else "theme_dark"), unsafe_allow_html=True)
+st.html(BASE_CSS.substitute(**P, map="", active_tab=("btn_podsumowanie" if st.session_state.current_tab == TAB_1 else ("btn_kategorie" if st.session_state.current_tab == TAB_2 else "btn_samorzady")), active_theme="theme_light" if st.session_state.theme == "light" else "theme_dark"))
 
 GREEN, RED = (16, 185, 129), (239, 68, 68)
 color_map_typ = {"Dochody": "#10B981", "Wydatki": "#EF4444"}
@@ -3151,7 +3166,7 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"],
 [data-testid="stAppViewContainer"] > .main, [data-testid="stMain"] {{width:100%!important;margin:0!important}}
 header[data-testid="stHeader"] {{height:0!important;min-height:0!important;display:none!important}}
 .stApp .block-container {{max-width:2100px!important;width:100%!important;
-  padding:159px clamp(18px,3.2vw,82px) 82px!important;}}
+  padding:0 clamp(18px,3.2vw,82px) 82px!important;}}
 /* Panel filtrów jest wyraźnie oddzieloną poziomą konsolą nad wykresami. */
 .stApp .st-key-top_filters {{background:{P['card']}!important;
   border:1px solid {P['border']}!important;
@@ -3263,8 +3278,8 @@ header[data-testid="stHeader"] {{height:0!important;min-height:0!important;displ
 }}
 </style>
 """
-st.markdown(site_css, unsafe_allow_html=True)
-st.markdown(f"""<style>
+st.html(site_css)
+st.html(f"""<style>
 /* 8.0 — wyraźny, spokojny interfejs: gra krok po kroku + etykiety na wykresach */
 .stApp .st-key-game5_panel {{border:1px solid {P['border']}!important;border-radius:24px!important;
  background:{P['card']}!important;padding:26px 30px 28px!important;
@@ -3301,9 +3316,9 @@ st.markdown(f"""<style>
 @media(max-width:920px) {{.category-cards {{grid-template-columns:repeat(2,minmax(0,1fr));}}
  .stApp .st-key-game5_panel {{padding:17px 15px 22px!important;}}}}
 @media(max-width:560px) {{.category-cards {{grid-template-columns:1fr;}}}}
-</style>""", unsafe_allow_html=True)
+</style>""")
 
-st.markdown(f"""<style>
+st.html(f"""<style>
 .pob-guide {{padding:20px 24px;margin:2px 0 14px;border:1px solid {P['border']};border-radius:16px;background:{P['card']};border-top:3px solid #0d9488;}}
 .pob-guide-kicker {{font-size:.72rem;color:{P['accent']};font-weight:750;letter-spacing:.1em;text-transform:uppercase;}}
 .pob-guide h2 {{font-size:clamp(1.25rem,2.2vw,1.85rem)!important;margin:5px 0 16px!important;padding:0!important;line-height:1.18;color:{P['text']}!important;}}
@@ -3322,7 +3337,7 @@ st.markdown(f"""<style>
 .pob-source-head {{margin-top:22px;border-top:1px solid {P['border']};padding-top:17px;color:{P['text']};font-size:1.05rem;font-weight:750;}}
 .pob-source-kicker {{font-size:.72rem;letter-spacing:.10em;color:{P['accent']};font-weight:750;text-transform:uppercase;margin-bottom:5px;}}
 @media(max-width:850px) {{.pob-steps {{grid-template-columns:1fr;gap:8px;}} .pob-guide {{padding:16px;}}}}
-</style>""",unsafe_allow_html=True)
+</style>""")
 
 # Przycisk działa po stronie przeglądarki, bez rerunu i utraty stanu widżetów.
 # Fullscreen API wymaga bezpośredniego gestu użytkownika; Esc przywraca zwykły widok.
@@ -3407,7 +3422,7 @@ def pob_reading_guide(tab):
 
 if st.session_state.current_tab not in POB_READING:
     st.session_state.current_tab=TAB_1
-st.markdown(f"""<style>
+st.html(f"""<style>
 .stApp [class*='st-key-pob_visual_'] {{background:{'#FFFFFF' if P['scheme']=='light' else P['card']}!important;border-radius:20px!important;padding:16px 18px!important;border:1px solid {P['border']}!important;box-shadow:{P['shadow']}!important;}}
 .stApp [class*='st-key-pob_visual_'] [data-testid='stMetric'] {{background:transparent!important;border:0!important;min-height:0!important;padding:3px 4px!important;}}
 .stApp [class*='st-key-pob_visual_'] .pob-visual-note strong {{color:{P['text']}!important;}}
@@ -3429,7 +3444,7 @@ st.markdown(f"""<style>
 .stApp .filter-selected-pill b {{font-size:1.06rem;color:{P['text']};}}
 .stApp .visuals-separator {{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:{P['muted']};margin:8px 0 14px;font-weight:800;}}
 .stApp .pob-visual-note {{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:5px 2px 6px!important;margin:0!important;color:inherit;font-size:.88rem;line-height:1.62;overflow-wrap:anywhere;}}
-</style>""",unsafe_allow_html=True)
+</style>""")
 
 # V22 — pojedynczy panel w naturalnym przepływie strony. Bez stałej wysokości i ujemnych marginesów.
 _pob_theme_css = r"""<style>
@@ -3465,13 +3480,13 @@ _pob_theme_css = r"""<style>
 /* V27 — Fintech, based on the selected concept 01. */
 .stApp .st-key-pob_banner{
  box-sizing:border-box!important;width:calc(100% + 2 * var(--pob-pad))!important;max-width:calc(100% + 2 * var(--pob-pad))!important;min-width:0!important;
- margin:0 calc(-1 * var(--pob-pad))!important;padding:clamp(16px,1.8vw,28px)!important;gap:26px!important;
+ margin:0 calc(-1 * var(--pob-pad))!important;padding:clamp(16px,1.8vw,28px)!important;gap:32px!important;
  background:var(--banner-gradient)!important;border:1px solid var(--banner-edge)!important;border-inline:0!important;border-top:0!important;border-radius:0!important;
  color:var(--banner-ink)!important;box-shadow:0 12px 30px #17151e12,inset 0 1px 0 #ffffff28!important;overflow:visible!important;
 }
 .stApp .st-key-pob_banner [data-testid='stVerticalBlock']{min-width:0!important;gap:10px!important;}
 .stApp .st-key-pob_banner [data-testid='stElementContainer']{min-width:0!important;margin:0!important;}
-.stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header){position:static!important;inset:auto!important;z-index:auto!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;gap:26px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;overflow:visible!important;}
+.stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header){position:static!important;inset:auto!important;z-index:auto!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;gap:32px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;overflow:visible!important;}
 .stApp .st-key-pob_banner .st-key-site_nav::before{display:none!important;}
 .stApp .st-key-pob_banner .st-key-pob_brandbar [data-testid='stHorizontalBlock']{display:grid!important;grid-template-columns:minmax(0,1fr) 126px 158px;gap:12px!important;align-items:center!important;}
 .stApp .st-key-pob_banner [data-testid='stHorizontalBlock'] > [data-testid='stColumn']{width:auto!important;max-width:none!important;min-width:0!important;flex:initial!important;box-sizing:border-box!important;margin:0!important;}
@@ -3498,13 +3513,13 @@ _pob_theme_css = r"""<style>
 .stApp .st-key-pob_banner .st-key-nav_tabs .st-key-__ACTIVE__ button::after{opacity:1!important;transform:scaleX(1)!important;}
 .stApp .st-key-pob_banner .st-key-nav_tabs .st-key-__ACTIVE__ button p{font-weight:800!important;color:inherit!important;}
 @media(prefers-reduced-motion:reduce){.stApp .st-key-pob_banner .st-key-nav_tabs button,.stApp .st-key-pob_banner .st-key-nav_tabs button::after{transition:none!important;}}
-.stApp .st-key-pob_banner .st-key-pob_header{border:0!important;padding-top:0!important;gap:26px!important;}
+.stApp .st-key-pob_banner .st-key-pob_header{border:0!important;padding-top:0!important;gap:32px!important;}
 /* V33: odstępy sekcji również w wersjach Streamlit z dodatkowym blokiem wewnętrznym. */
-.stApp .st-key-pob_banner > [data-testid="stVerticalBlock"],.stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header) > [data-testid="stVerticalBlock"]{gap:26px!important;}
+.stApp .st-key-pob_banner > [data-testid="stVerticalBlock"],.stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header) > [data-testid="stVerticalBlock"]{gap:32px!important;}
 .stApp .st-key-pob_banner .pob-page-shell{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;overflow:visible!important;}
 .stApp .st-key-pob_banner .pob-page-shell::before,.stApp .st-key-pob_banner .pob-page-line{display:none!important;}
-.stApp .st-key-pob_banner .pob-page-kicker{display:block!important;font-size:11px!important;line-height:1.3!important;font-weight:750!important;letter-spacing:1.4px!important;color:var(--banner-accent)!important;margin:0 0 6px!important;}
-.stApp .st-key-pob_banner .pob-page-title{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:clamp(28px,2.55vw,37px)!important;line-height:1.08!important;font-weight:780!important;letter-spacing:-1.4px!important;color:var(--banner-ink)!important;margin:0 0 11px!important;}
+.stApp .st-key-pob_banner .pob-page-kicker{display:block!important;font-size:11px!important;line-height:1.3!important;font-weight:750!important;letter-spacing:1.4px!important;color:var(--banner-accent)!important;margin:0 0 9px!important;}
+.stApp .st-key-pob_banner .pob-page-title{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:clamp(28px,2.55vw,37px)!important;line-height:1.08!important;font-weight:780!important;letter-spacing:-1.4px!important;color:var(--banner-ink)!important;margin:0 0 15px!important;}
 .stApp .st-key-pob_banner .pob-page-desc{font-size:14px!important;line-height:1.55!important;color:var(--banner-muted)!important;max-width:1120px!important;margin:0!important;}
 /* Each filter section is a card; use consistent 12px grid gutters and top-aligned labels. */
 .stApp .st-key-pob_banner .st-key-pob_header [class*='st-key-top_filters']{box-sizing:border-box!important;width:100%!important;min-width:0!important;background:var(--banner-filter)!important;border:1px solid var(--banner-line)!important;border-radius:18px!important;padding:14px!important;margin:0!important;gap:12px!important;box-shadow:0 4px 16px #17151e08!important;backdrop-filter:none!important;overflow:visible!important;}
@@ -3553,8 +3568,8 @@ _pob_theme_css = r"""<style>
 }
 @media(max-width:780px){
  .stApp{--pob-pad:12px;}
- .stApp .st-key-pob_banner{padding:16px!important;border-radius:0!important;gap:22px!important;}
- .stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header),.stApp .st-key-pob_banner > [data-testid="stVerticalBlock"],.stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header) > [data-testid="stVerticalBlock"]{gap:22px!important;}
+ .stApp .st-key-pob_banner{padding:16px!important;border-radius:0!important;gap:27px!important;}
+ .stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header),.stApp .st-key-pob_banner > [data-testid="stVerticalBlock"],.stApp .st-key-pob_banner :is(.st-key-site_nav,.st-key-pob_header) > [data-testid="stVerticalBlock"]{gap:27px!important;}
  .stApp .st-key-pob_banner .st-key-pob_brandbar [data-testid='stHorizontalBlock']{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
  .stApp .st-key-pob_banner .st-key-pob_brandbar [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:first-child{grid-column:1/-1;}
  .stApp .st-key-pob_banner [class*='st-key-top_filters'] [data-testid='stHorizontalBlock']:has(> [data-testid='stColumn']:nth-child(3)):not(:has(> [data-testid='stColumn']:nth-child(4))){grid-template-columns:minmax(0,1fr);}
@@ -3574,11 +3589,11 @@ _pob_theme_css = r"""<style>
 }
 </style>
 """
-for _key,_val in {'__SURFACE__': '#FFFFFF' if P['scheme']=='light' else P['card'], '__CANVAS__':'#FCF4F3' if P['scheme']=='light' else '#0B1220', '__TEXT__':P['text'], '__MUTED__':P['muted'], '__BORDER__':P['border'], '__ACTIVE__':active_key}.items():
+for _key,_val in {'__SURFACE__': '#FFFFFF' if P['scheme']=='light' else P['card'], '__CANVAS__':'#F5F5F6' if P['scheme']=='light' else '#0B1220', '__TEXT__':P['text'], '__MUTED__':P['muted'], '__BORDER__':P['border'], '__ACTIVE__':active_key}.items():
     _pob_theme_css = _pob_theme_css.replace(_key, _val)
 # V34: Silver Glow — wariant 02 z galerii; wyłącznie gradienty CSS.
 _banner_palette = {'light': {
-    '__BANNER_GRADIENT__': 'radial-gradient(ellipse at 100% 0%,#bd173314 0%,transparent 35%),linear-gradient(120deg,#fafbfc,#eceef1 65%,#e1e4e8)',
+    '__BANNER_GRADIENT__': 'radial-gradient(ellipse at 100% 0%,#b516301b 0%,transparent 40%),linear-gradient(120deg,#e9ebee 0%,#dce0e5 60%,#cbd0d7 100%)',
     '__BANNER_INK__': '#252a33',
     '__BANNER_MUTED__': '#3e444f',
     '__BANNER_LINE__': '#71778450',
@@ -3623,9 +3638,33 @@ _banner_palette = {'light': {
           '__BANNER_STEP__': '#ffffff14',
           '__BANNER_WIDGET__': '#ffffff0c',
           '__BANNER_RANGE__': 'linear-gradient(135deg,#ffffff10,#56bfbf15)'}}[P['scheme']]
+# V35: spójne akcenty modułów w jasnym motywie (bez niebieskiego).
+# Każda zakładka ma dokładnie ten sam mechanizm i geometrię zaznaczenia.
+if P['scheme'] == 'light':
+    _module_accents = {
+        'nav_overview': ('#a41430', '#d7374f', '#e87969'),
+        'nav_public': ('#087468', '#109c87', '#69b8a4'),
+        'nav_cofog': ('#67419d', '#9460ce', '#bc91d8'),
+        'nav_categories': ('#0b706d', '#16a39a', '#77b9a2'),
+        'nav_regions': ('#326b43', '#5a9a54', '#96b971'),
+        'nav_bill': ('#865211', '#be8025', '#d9af66'),
+        'nav_debt': ('#a41430', '#d7374f', '#e87969'),
+        'nav_game': ('#9a491d', '#d17b36', '#e5ad70'),
+    }
+    _ink, _mid, _end = _module_accents[active_key]
+    _banner_palette.update({
+        '__BANNER_ACCENT__': _ink,
+        '__BANNER_ACTIVE_INK__': _ink,
+        '__BANNER_SELECTED__': _ink,
+        '__BANNER_UNDERLINE__': f'linear-gradient(90deg,{_ink},{_mid} 60%,{_end})',
+        '__BANNER_TAB_HOVER__': f'linear-gradient(0deg,{_mid}14,transparent 90%)',
+        '__BANNER_TAB_ACTIVE__': f'linear-gradient(0deg,{_mid}28,transparent 90%)',
+        '__BANNER_RANGE__': f'linear-gradient(135deg,#fffffff0,{_mid}19)',
+    })
 for _key, _val in _banner_palette.items():
     _pob_theme_css = _pob_theme_css.replace(_key, _val)
-st.markdown(_pob_theme_css, unsafe_allow_html=True)
+st.html(_pob_theme_css)
+st.html(_POB_START_LAYOUT)
 
 PAGE_INTROS = {
     TAB_1: ('Stan Budżetu', 'Dochody, wydatki i saldo budżetu państwa oraz struktura przepływów w wybranych latach.'),
