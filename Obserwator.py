@@ -1386,23 +1386,22 @@ def pob_quarter_end(period):
 
 
 def pob_counter_html(config, label, cells, script, palette, accent):
-    # V60: centred, responsive red counter, with purely decorative motion.
+    # V61: neutral background, roomy counter, no internal scrolling.
     style = ("*{box-sizing:border-box}html,body{margin:0;width:100%;font:14px system-ui;color:"+palette['text']+";}"
-             ".counter{position:relative;isolation:isolate;text-align:center;padding:20px 12px 12px;overflow:hidden;}"
-             ".counter::before{content:'';position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 35%,"+accent+"12,transparent 67%);animation:pobBreath 5s ease-in-out infinite alternate;}"
+             ".counter{position:relative;text-align:center;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:22px 12px; background:transparent;}"
              ".label{font-size:clamp(12px,1.8vw,15px);font-weight:680;letter-spacing:.025em;color:"+palette['muted']+";}"
              ".number{font-size:clamp(23px,6.1vw,76px);font-weight:790;letter-spacing:-.045em;line-height:1.16;"
              "font-variant-numeric:tabular-nums;color:"+accent+";margin:15px 0 10px;overflow-wrap:anywhere;animation:pobAppear .55s ease-out both;}"
              ".status{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12px;color:"+palette['muted']+";min-height:20px;}"
              ".status::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:"+accent+";}"
-             ".metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:1080px;margin:20px auto 0;}"
+             ".metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:1080px;margin:20px auto 0;}"
              ".metric{min-width:0;padding:13px 5px;border:1px solid "+palette['border']+";border-radius:12px;background:"+palette['card']+";}"
              ".metric small{display:block;color:"+palette['muted']+";font-size:12px;line-height:1.3;}"
              ".metric b{display:block;margin-top:6px;color:"+accent+";font-size:clamp(13px,2.1vw,26px);font-weight:720;"
              "font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}"
-             "@keyframes pobBreath{from{opacity:.55}to{opacity:1}}@keyframes pobAppear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}"
+             "@keyframes pobAppear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}"
              "@media(max-width:480px){.counter{padding:14px 2px 6px}.metrics{gap:5px;margin-top:14px}.metric{padding:10px 3px}.metric small{font-size:10px}.number{font-size:clamp(22px,6.1vw,35px)}.status{font-size:11px}}"
-             "@media(prefers-reduced-motion:reduce){.counter::before,.number{animation:none}}")
+             "@media(prefers-reduced-motion:reduce){.number{animation:none}}")
     items=''.join('<div class="metric"><small>'+escape(name)+'</small><b id="'+ident+'"></b></div>' for ident,name in cells)
     return ('<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<style>'+style+'</style><div class="counter"><div class="label">'+escape(label)+'</div>'
@@ -1465,7 +1464,7 @@ def pob_show_debt():
     # Two main cards; all long explanations and source links are collapsed.
     with pob_visual_panel():
         st.markdown('<div class="pob-debt-heading">Dług publiczny</div>',unsafe_allow_html=True)
-        components.html(pob_clock_markup(quarters[last]*1e9,rate,anchor,pop,P),height=310,scrolling=True)
+        components.html(pob_clock_markup(quarters[last]*1e9,rate,anchor,pop,P),height=420,scrolling=False)
         pob_debt_inline_metrics([('EDP · '+anchor.strftime('%d.%m.%Y'),pl(quarters[last],1)+' mld zł'),('PDP · 30.06.2026','2 147,8 mld zł'),('EDP / PKB · 2025',pl(100*POB_FISCAL[2025][2]/POB_FISCAL[2025][3],1)+'%')])
         with st.expander('Jak czytać licznik · objaśnienia',expanded=False):
             pob_visual_note(f'Podstawa: {source}, {anchor:%d.%m.%Y}. Zmiana między {prev} i {last} rozłożona równomiernie na sekundy; ekstrapolacja zatrzymuje się po 180 dniach. Na mieszkańca = dług ÷ ludność na koniec 2025. To szacunek, nie pomiar na żywo ani osobiste zobowiązanie.')
@@ -1484,7 +1483,7 @@ def pob_show_debt():
     with pob_visual_panel():
         st.markdown('<div class="pob-debt-heading">Odsetki od długu publicznego</div>',unsafe_allow_html=True)
         y=int(year[:4]); amount=POB_INTEREST_MLD[y]
-        components.html(pob_interest_markup(y,amount,pop),height=310,scrolling=True)
+        components.html(pob_interest_markup(y,amount,pop),height=420,scrolling=False)
         gdp=4154.807 if y==2026 else POB_FISCAL[2025][3]/1000
         pob_debt_inline_metrics([('Pełny rok · '+str(y),pl(amount,3)+' mld zł'),('Odsetki / PKB',pl(100*amount/gdp,2)+'%'),('Miesięcznie / os.',pl(amount*1e9/12/pop,0)+' zł')])
         with st.expander('Jak czytać licznik · objaśnienia',expanded=False):
