@@ -930,118 +930,133 @@ def cofog_eurostat_data() -> tuple[pd.DataFrame, str]:
 def cofog_fmt_pl(value, precision=1):
     return f'{value:,.{precision}f}'.replace(',', '@').replace('.', ',').replace('@', ' ')
 
+def cofog_period58(years, preset, bounds=None):
+    years=sorted(set(int(y) for y in years))
+    if not years: return []
+    if preset=='Ostatni rok': return years[-1:]
+    if preset=='Ostatnie 5 lat': return [y for y in years if y>=years[-1]-4]
+    if preset=='Własny zakres' and bounds is not None: return [y for y in years if bounds[0]<=y<=bounds[1]]
+    return years
+
+
 def cofog_show_cofog(palette: dict):
-    data, error = cofog_eurostat_data()
-    if not data.empty:
-        with pob_header:
-            st.caption('Eurostat · gov_10a_exp · sektor S.13 · opublikowane obserwacje, bez ekstrapolacji.')
-        if error:
-            with pob_header:
-                st.caption('Część jednostek nie została pobrana: ' + error)
+    data,error=cofog_eurostat_data()
+    imported=False
     if data.empty:
         with pob_visual_panel():
-            st.warning('Nie udało się pobrać aktualnych danych Eurostatu. Aplikacja nie pokazuje liczb zastępczych. Sprawdź połączenie z internetem albo zaimportuj wcześniej pobrany CSV z zakładki.')
-        if error:
-            with pob_visual_panel():
-                st.caption(f'Szczegóły: {error}')
-        uploaded = st.file_uploader('Importuj wcześniej wyeksportowany CSV z modułu COFOG', type='csv', key='cofog_upload')
-        if uploaded is not None:
-            try:
-                data = pd.read_csv(uploaded)
-                expected = {'Rok', 'Kod', 'Funkcja Eurostatu', 'Jednostka', 'Wartość', 'Poziom'}
-                if not expected.issubset(data.columns):
-                    with pob_visual_panel():
-                        st.error('CSV powinien zawierać kolumny: ' + ', '.join(sorted(expected)))
-                    return
-                data['Rok'] = pd.to_numeric(data['Rok'], errors='raise').astype(int)
-                data['Wartość'] = pd.to_numeric(data['Wartość'], errors='raise')
-                data = data[data['Rok'] >= 2016]
-                st.success('Wczytano plik użytkownika — zweryfikuj jego datę i pochodzenie.')
-            except Exception as exc:
-                with pob_visual_panel():
-                    st.error(f'Nie można odczytać CSV: {exc}')
+            st.warning('Nie udało się pobrać danych Eurostatu. Sprawdź połączenie lub wczytaj wcześniej wyeksportowany plik CSV. Nie pokazujemy wartości zastępczych.')
+            if error: st.caption(error)
+            uploaded=st.file_uploader('Wczytaj dane COFOG (CSV)',type='csv',key='cofog_upload')
+            if uploaded is None:
+                st.link_button('Otwórz zbiór Eurostatu',cofog_BROWSER_URL)
                 return
-        else:
-            with pob_header:
-                st.caption('Filtry pojawią się po pobraniu danych Eurostatu lub zaimportowaniu pliku CSV.')
-            st.link_button('Otwórz zbiór gov_10a_exp w Eurostacie', cofog_BROWSER_URL)
-            return
-    available_units = [u for u in cofog_UNITS if u in data['Jednostka'].unique()]
-    if not available_units:
-        with pob_visual_panel():
-            st.error('Brak wymaganych jednostek danych Eurostatu.')
+            try:
+                data=pd.read_csv(uploaded)
+                expected={'Rok','Kod','Funkcja Eurostatu','Jednostka','Wartość','Poziom'}
+                if not expected.issubset(data.columns): raise ValueError('Wymagane kolumny: '+', '.join(sorted(expected)))
+                data['Rok']=pd.to_numeric(data['Rok'],errors='raise').astype(int)
+                data['Wartość']=pd.to_numeric(data['Wartość'],errors='raise')
+                data=data[data.Rok>=2016].copy()
+                if data.duplicated(['Rok','Kod','Jednostka']).any(): raise ValueError('Powielone obserwacje.')
+                imported=True
+                st.caption('Dane z pliku użytkownika — pochodzenie i aktualność niezweryfikowane.')
+            except Exception as exc:
+                st.error(f'Nie można odczytać CSV: {exc}');return
+    data=data.copy()
+    data['Kod']=data.Kod.astype(str)
+    data=data[np.isfinite(data['Wartość']) & data.Jednostka.isin(cofog_UNITS)]
+    units=[u for u in cofog_UNITS if u in data.Jednostka.unique()]
+    if not units:
+        with pob_visual_panel():st.info('Brak dostępnych miar COFOG.')
         return
-    with pob_header.container(key="top_filters"):
-        st.markdown(
-            '<div class="filter-topline"><div class="filter-eyebrow">Ustawienia analizy</div>'
-            '<div class="filter-subtitle">Wspólny panel wyboru jednostki, roku i szczegółowości.</div></div>',
-            unsafe_allow_html=True
-        )
-        unit_choice, year_choice, view_choice = st.columns([1.3, 1.1, 1.3], vertical_alignment="center")
-        with unit_choice:
-            unit = st.selectbox('Jednostka', available_units, format_func=lambda x: cofog_UNITS[x], key='cofog_unit')
-        d = data[data['Jednostka'] == unit].copy()
-        years = sorted(d['Rok'].unique().tolist())
-        with year_choice:
-            year = st.select_slider('Rok porównania', options=years, value=years[-1], key='cofog_year')
-        with view_choice:
-            level = st.segmented_control('Stopień szczegółowości', ['10 działów', 'Wszystkie grupy'], default='10 działów', key='cofog_level')
-
-    is_top = level == '10 działów'
-    d = d[d['Kod'].str.len().eq(4 if is_top else 6)]
-    if d.empty:
+    unit_names={'MIO_NAC':'Kwoty · mld zł','PC_GDP':'Relacja do PKB · %','PC_TOT':'Udział w wydatkach · %'}
+    with pob_header.container(key='top_filters_overview'):
+        unit=st.segmented_control('Sposób prezentacji',units,format_func=lambda u:unit_names[u],default=units[0],key='cofog58_unit') or units[0]
+        d=data[data.Jednostka==unit].copy()
+        years=sorted(int(y) for y in d.Rok.unique())
+        with st.container(key='pob_filter_period'):
+            preset=st.segmented_control('Zakres historii',['Cały okres','Ostatnie 5 lat','Ostatni rok','Własny zakres'],default='Ostatnie 5 lat',key='cofog58_period') or 'Ostatnie 5 lat'
+        bounds=None
+        if preset=='Własny zakres' and len(years)>1:
+            bounds=st.select_slider('Lata od–do',options=years,value=(years[0],years[-1]),key='cofog58_range_'+unit)
+        selected=cofog_period58(years,preset,bounds)
+        year=selected[-1]
+        st.html(f'<div class="pob-filter-summary"><div class="pob-filter-stat"><small>Historia</small><strong>{escape(opis_zakresu_lat(selected))}</strong></div><div class="pob-filter-stat"><small>Rok struktury</small><strong>{year}</strong></div></div>')
+    d=d[d.Rok.isin(selected)].copy()
+    main=d[d.Kod.isin(cofog_TOP)].copy()
+    main['Funkcja']=main.Kod.map(cofog_TOP)
+    this=main[main.Rok==year].sort_values('Wartość',ascending=False)
+    colors=dict(zip(cofog_TOP,POB_CHART_COLORS))
+    unit_label=cofog_UNITS[unit]
+    suffix='mld zł' if unit=='MIO_NAC' else '%'
+    fmt=lambda x:cofog_fmt_pl(float(x),1)+' '+suffix
+    complete=set(this.Kod)==set(cofog_TOP) and not this.Kod.duplicated().any()
+    source='Plik użytkownika (niezweryfikowany)' if imported else 'Eurostat · gov_10a_exp'
+    with st.container(key='pob_cofog58_dashboard'):
         with pob_visual_panel():
-            st.warning('W tej jednostce i poziomie szczegółowości brak danych.')
-        return
-    d['Pozycja'] = d['Kod'] + ' · ' + d['Kod'].map(cofog_TOP).fillna(d['Funkcja Eurostatu'])
-    this = d[d['Rok'] == year].sort_values('Wartość', ascending=False)
-    prev = d[d['Rok'] == year - 1]
-    main = d[(d['Kod'].str.len() == 4) & (d['Rok'] == year)]
-    k1, k2, k3 = st.columns(3)
-    with k1:
-        if is_top:
-            pob_metric_with_note(st, 'Liczba głównych funkcji COFOG z opublikowaną wartością w wybranym roku.', 'Funkcje COFOG z obserwacjami', len(this))
-        else:
-            pob_metric_with_note(st, 'Liczba grup szczegółowych z dostępnymi obserwacjami, nie suma działów.', 'Grupy szczegółowe COFOG', len(this))
-    with k2:
-        if unit == 'PC_GDP' and is_top:
-            pob_metric_with_note(st, 'Suma udziałów dziesięciu funkcji w nominalnym PKB; tylko dostępne obserwacje.', 'Wydatki sektora / PKB (suma działów)', cofog_fmt_pl(this['Wartość'].sum()) + ' %')
-        elif unit == 'MIO_NAC' and is_top:
-            pob_metric_with_note(st, 'Suma dostępnych kwot głównych funkcji w mld zł; nie dolicza grup szczegółowych.', 'Wydatki sektora · suma funkcji', cofog_fmt_pl(this['Wartość'].sum()) + ' mld zł')
-        else:
-            pob_metric_with_note(st, 'Rok obserwacji danych Eurostatu, a nie data publikacji.', 'Rok źródłowy', year)
-    with k3:
-        pob_metric_with_note(st, 'Pierwszy i ostatni rok z danymi w wybranej jednostce; wewnątrz mogą występować braki.', 'Zakres dostępnych lat', f'{min(years)}–{max(years)}')
-    left, right = st.columns([1.15, 0.85], gap='large')
-    with left:
-        with st.container(key='cofog_panel_rank'):
-            st.markdown('#### Struktura wydatków w wybranym roku')
-            top = this.head(32).iloc[::-1]
-            fig = px.bar(top, y='Pozycja', x='Wartość', orientation='h', color='Pozycja', color_discrete_sequence=POB_CHART_COLORS, hover_data=['Kod', 'Funkcja Eurostatu'], labels={'Wartość':cofog_UNITS[unit]})
-            fig.update_layout(template=palette['template'], height=max(560, len(top) * 27 + 100), showlegend=False, paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', margin=dict(l=5, r=7, t=8, b=30), xaxis_title=cofog_UNITS[unit], yaxis_title='')
-            show_fig(fig, 'COFOG klasyfikuje wydatki sektora S.13 według celu. Słupki pokazują kwotę lub udział w wybranej jednostce; nie sumujemy funkcji z ich grupami. Eurostat, ESA 2010 (maks. 32 pozycji).', card=False)
-    with right:
-        with st.container(key='cofog_panel_trend'):
-            st.markdown('#### Historia największych funkcji')
-            top_codes = this.head(5)['Kod'].tolist()
-            trends = d[d['Kod'].isin(top_codes)]
-            fig = px.line(trends, x='Rok', y='Wartość', color='Pozycja', markers=True, color_discrete_sequence=POB_CHART_COLORS, labels={'Wartość':cofog_UNITS[unit]})
-            fig.update_layout(template=palette['template'], height=560, legend_title='', legend=dict(orientation='h', y=-0.28), paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', margin=dict(l=5, r=5, t=8, b=70), yaxis_title=cofog_UNITS[unit])
-            show_fig(fig, 'Pięć największych funkcji lub grup z wybranego roku w czasie. Wzrost nominalny może wynikać z inflacji, zmian usług lub liczby beneficjentów. Źródło: Eurostat.', card=False)
-    with st.container(key='cofog_panel_heat'):
-        st.markdown('#### Mapa zmian w czasie')
-        heat = d.pivot_table(index='Pozycja', columns='Rok', values='Wartość', aggfunc='first')
-        if len(heat) > 35:
-            heat = heat.loc[this.head(35)['Pozycja'].tolist()]
-        fig = px.imshow(heat, color_continuous_scale='Blues', aspect='auto', labels={'color': cofog_UNITS[unit], 'x': 'Rok', 'y': 'Funkcja'})
-        fig.update_layout(template=palette['template'], height=max(390, 23 * len(heat) + 130), paper_bgcolor='rgba(0,0,0,0)', margin=dict(l=5, r=5, t=10, b=30))
-        show_fig(fig, 'Wiersze = funkcje COFOG, kolumny = lata. Ciemniejszy kolor oznacza większą wartość, nie dynamikę. Puste pole = brak danych; maks. 35 grup. Eurostat.', card=False)
-    st.download_button('Pobierz kompletny szereg COFOG (CSV)',
-        data=data.to_csv(index=False).encode('utf-8-sig'),
-        file_name='eurostat_cofog_PL_S13_2016_plus.csv', mime='text/csv')
-    with pob_visual_panel():
-        st.caption("Metodyka: ESA 2010, COFOG 1999, sektor S.13, pozycja TE (całkowite wydatki). Wartości 'MIO_NAC' przeliczone z milionów PLN na miliardy PLN. Rewizje i braki pozostają zgodne z Eurostatem; sumy działów i grup mogą różnić się od zestawień innych metodologii.")
-    st.link_button('Źródło, metadane i aktualizacje Eurostatu', cofog_BROWSER_URL)
+            st.subheader('Ile wydaje sektor publiczny i na co?')
+            st.markdown('COFOG grupuje wydatki według **celu**, a nie urzędu, który je ponosi. Obejmuje cały sektor instytucji rządowych i samorządowych (S.13), w tym fundusze ubezpieczeń społecznych. Dzięki temu wydatki na zdrowie, edukację czy ochronę socjalną można porównywać w jednym systemie.')
+            st.caption(f'{year} · {source}. Struktura dotyczy ostatniego roku z wybranego okresu, historia obejmuje wszystkie wybrane lata z obserwacjami.')
+            if error and not imported: st.caption('Część jednostek danych może być niedostępna: '+error)
+            if this.empty:
+                st.info('Brak głównych funkcji dla ostatniego roku w tym zakresie. Zmień okres lub miarę.');return
+            total=float(this.Wartość.sum())
+            leader=this.iloc[0]
+            metrics=st.columns(3,gap='medium')
+            with metrics[0]:
+                st.metric('Łączne wydatki · '+str(year),('≈ '+fmt(total)) if complete else 'Niepełne dane')
+                st.caption('Suma dziesięciu głównych funkcji; przy miarach procentowych możliwe różnice zaokrągleń.')
+            with metrics[1]:
+                st.metric('Największa funkcja',fmt(leader.Wartość))
+                st.caption(str(leader.Funkcja)+' · największa spośród dostępnych obserwacji.')
+            with metrics[2]:
+                st.metric('Główne funkcje z danymi',f'{this.Kod.nunique()} / 10')
+                st.caption('Niepełny zakres nie jest traktowany jako pełna suma.')
+        with pob_visual_panel():
+            st.subheader('Na co przeznaczamy środki publiczne?')
+            st.caption(f'Ranking głównych funkcji · {year} · {unit_label}')
+            top=this.iloc[::-1]
+            fig=go.Figure(go.Bar(x=top.Wartość,y=top.Funkcja,orientation='h',marker_color=[colors[k] for k in top.Kod],text=[fmt(v) for v in top.Wartość],textposition='auto',hovertemplate='%{y}<br>%{x:.1f} '+unit_label+'<extra></extra>'))
+            fig.update_layout(xaxis_title=unit_label,yaxis_title='',bargap=.36,showlegend=False)
+            fig=style_fig(fig,h=480);fig.update_yaxes(automargin=True,showgrid=False);fig.update_xaxes(automargin=True)
+            show_fig(fig,'Każdy słupek oznacza jedną z głównych funkcji COFOG. Funkcje są rozłączne; nie należy doliczać ich grup szczegółowych. '+source+'.',card=False)
+            st.markdown('**Co to oznacza?** Struktura pokazuje, jakie zadania pochłaniają największą część środków publicznych. Nie jest jednak sama w sobie oceną jakości usług ani efektywności wydatków.')
+            if complete and total>0 and unit in ('MIO_NAC','PC_TOT'):
+                st.caption(f'Największe trzy funkcje odpowiadają za około {cofog_fmt_pl(100*this.head(3).Wartość.sum()/total)}% sumy wydatków widocznych funkcji.')
+        with pob_visual_panel():
+            st.subheader('Jak zmieniają się priorytety wydatkowe?')
+            labels=list(this.Kod)
+            codes=st.multiselect('Funkcje do porównania',labels,default=labels[:min(4,len(labels))],format_func=lambda k:cofog_TOP[k],key='cofog58_trend_'+str(year)+'_'+unit)
+            if codes:
+                fig=go.Figure()
+                for code in codes:
+                    hist=main[main.Kod==code].drop_duplicates('Rok').set_index('Rok').reindex(selected)
+                    fig.add_scatter(x=[str(y) for y in selected],y=hist.Wartość,mode='lines+markers',name=cofog_TOP[code],line=dict(color=colors[code],width=3),marker=dict(size=8),connectgaps=False,hovertemplate='%{y:.1f} '+unit_label+'<extra>%{fullData.name}</extra>')
+                fig.update_layout(yaxis_title=unit_label);fig=style_fig(fig,legend_top=True,h=460)
+                fig.update_xaxes(type='category',categoryorder='array',categoryarray=[str(y) for y in selected]);fig.update_yaxes(automargin=True)
+                show_fig(fig,'Porównanie rocznych wartości wybranych funkcji. Brak obserwacji nie oznacza zera. Wzrost kwot nominalnych może wynikać zarówno z cen, jak i zmiany zakresu świadczeń lub usług. '+source+'.',card=False)
+                st.caption('Wybierz miarę „Udział w wydatkach”, aby badać zmianę struktury, albo „Relacja do PKB”, aby odnieść skalę wydatków do gospodarki.')
+            else: st.info('Wybierz co najmniej jedną funkcję do porównania.')
+        with pob_visual_panel():
+            st.subheader('Co kryje się wewnątrz poszczególnych funkcji?')
+            st.caption('Przejdź od głównych funkcji do grup szczegółowych. To rozwinięcie tej samej kwoty, nie dodatkowe wydatki.')
+            code=st.selectbox('Funkcja publiczna',list(cofog_TOP),format_func=lambda k:cofog_TOP[k],index=list(cofog_TOP).index(leader.Kod),key='cofog58_detail')
+            st.markdown('**Przykłady zadań:** '+POB_COF_EXAMPLES.get(code,''))
+            detail=d[(d.Rok==year)&d.Kod.str.startswith(code)&d.Kod.str.len().eq(6)].sort_values('Wartość',ascending=False)
+            if not detail.empty:
+                fig=go.Figure(go.Bar(x=detail.Wartość.iloc[::-1],y=(detail.Kod+' · '+detail['Funkcja Eurostatu']).iloc[::-1],orientation='h',marker_color=colors[code],text=[fmt(v) for v in detail.Wartość.iloc[::-1]],textposition='auto'))
+                fig=style_fig(fig,h=max(340,48*len(detail)+100));fig.update_layout(xaxis_title=unit_label,yaxis_title='');fig.update_yaxes(automargin=True,showgrid=False)
+                show_fig(fig,'Grupy szczegółowe klasyfikacji COFOG w obrębie wybranej funkcji. Nazwy grup pochodzą ze źródła Eurostat; brakujące obserwacje nie są zastępowane zerami.',card=False)
+            else:st.info('Brak grup szczegółowych dla tej funkcji, miary i roku.')
+            st.markdown('**Znaczenie:** Rozbicie pomaga zrozumieć, które zadania składają się na wydatki funkcji. Zmiana finansowania może wpływać na zakres i dostępność usług, lecz sama kwota nie mierzy ich jakości.')
+        with pob_visual_panel():
+            st.subheader('Dane i metodologia')
+            table=main.pivot_table(index='Funkcja',columns='Rok',values='Wartość',aggfunc='first').reindex(columns=selected)
+            st.caption('Wartości roczne · '+unit_label+' · brak danych pozostaje pusty.')
+            st.dataframe(table.round(2),use_container_width=True)
+            st.markdown('COFOG 1999, ESA 2010, sektor S.13, całkowite wydatki TE. Kwoty nominalne przeliczono z mln PLN na mld PLN. Udziały i relacje do PKB nie są sumowane przez lata. Dane mogą podlegać rewizjom.')
+            st.download_button('Pobierz kompletny szereg COFOG (CSV)',data=data.to_csv(index=False).encode('utf-8-sig'),file_name='eurostat_cofog_PL_S13_2016_plus.csv',mime='text/csv')
+            st.link_button('Eurostat — źródło i metadane',cofog_BROWSER_URL)
 
 
 # =============================================================
@@ -1738,8 +1753,8 @@ def pob_show_municipal():
                     st.warning('Nie udało się pobrać granic administracyjnych. Wybór jednostki z listy pozostaje dostępny.')
             else: st.info('Wybierz województwo, aby wyświetlić granice gmin lub miast.')
             options=sorted(set(totals)|{f['properties']['terc'] for f in features}|(set(POB_VOIV) if level=='Województwo' else set()),key=lambda k:str(names.get(k,k)))
-            if options:
-                choice=st.selectbox('Alternatywnie: wyszukaj jednostkę',options,index=None,format_func=lambda k:f'{names.get(k) or k} · {k}',key=f'mun57_search_{state["revision"]}_{level}',placeholder='Wybierz jednostkę')
+            if options and not features:
+                choice=st.selectbox('Wyszukaj jednostkę (tryb awaryjny)',options,index=None,format_func=lambda k:f'{names.get(k) or k} · {k}',key=f'mun57_search_{state["revision"]}_{level}',placeholder='Wybierz jednostkę')
                 if choice and st.button('Otwórz jednostkę',key='mun57_open',use_container_width=True):
                     st.session_state[statekey]=pob_map57_next(state,level,choice,names.get(choice));st.rerun()
             st.markdown('[Dane: GUS TERYT, punkty adresowe PRG (GUGiK), kody pocztowe GeoNames — przez teryt24.pl](https://teryt24.pl/usage-policy) · [Dane finansowe: BDL GUS](https://bdl.stat.gov.pl/)')
@@ -1766,22 +1781,8 @@ def pob_show_municipal():
                     ri,ex,bal=(values[k] for k in ['Dochody','Wydatki','Saldo'])
                     pct=lambda v:pl(v,2)+'%' if np.isfinite(v) else '—'
                     metrics=[('Dochody',amount(ri),'#169b63','↑','Wpływy z podatków, udziałów w podatkach, dotacji, subwencji i pozostałych źródeł.'),('Wydatki',amount(ex),'#d34b60','↓','Środki na bieżące usługi i zadania inwestycyjne.'),('Wynik budżetu',amount(bal),'#b77920','±','Dochody minus wydatki, nie poziom długu.'),('Saldo / dochody',pct(100*bal/ri if np.isfinite(ri) and ri else np.nan),'#6554c7','%','Wynik odniesiony do dochodów. Ujemny wynik nie oznacza automatycznie niewypłacalności.')]
-                    for col,(title,val,color,icon,note) in zip(st.columns(4),metrics):
-                        col.markdown(kpi_card(title,val,period,color,note,icon,color),unsafe_allow_html=True)
-            if not rows.empty:
-                with pob_visual_panel():
-                    st.subheader('Zmiany w kolejnych latach')
-                    hist=history.set_index('Rok').reindex(selected).rename_axis('Rok').reset_index();fig=go.Figure()
-                    for k,color in [('Dochody','#169b63'),('Wydatki','#d34b60'),('Saldo','#b77920')]:fig.add_bar(name=k,x=hist.Rok.astype(str),y=hist[k]/1e6,marker_color=color)
-                    fig.update_layout(barmode='group',yaxis_title='mln zł');show_fig(style_fig(fig,legend_top=True,h=380),'Kwoty nominalne w mln zł. Brak słupka oznacza brak obserwacji. Porównanie lat może odzwierciedlać zmiany granic i zakresu jednostek.',card=False)
-                with pob_visual_panel():
-                    st.subheader('Szczegółowe dane i wskaźniki')
-                    table=history[['Rok','Dochody','Wydatki','Saldo']].copy();table['Saldo / dochody (%)']=100*table.Saldo/table.Dochody.replace(0,np.nan);table['Dochody / wydatki (%)']=100*table.Dochody/table.Wydatki.replace(0,np.nan)
-                    st.dataframe(table.round(2),hide_index=True,use_container_width=True);pob_visual_note('Kwoty w zł. Wskaźniki procentowe pokazują równowagę budżetową. Źródło: BDL GUS lub plik użytkownika.')
-                    st.download_button('Pobierz dane jednostki (CSV)',table.to_csv(index=False,sep=';',decimal=',').encode('utf-8-sig'),file_name=f'finanse_{choice}_{selected[0]}_{selected[-1]}.csv',mime='text/csv',key='mun57_export')
-                    with st.expander('Dane jednostkowe w wybranym obszarze'):
-                        st.dataframe(rows[['Rok','TERC','Gmina','Dochody','Wydatki','Saldo']].sort_values(['Rok','Gmina']),hide_index=True,use_container_width=True)
-        pob_mun_regions_2025()
+                    metrics.append(('Pokrycie wydatków',pct(100*ri/ex if np.isfinite(ex) and ex else np.nan),'#327e96','%','Dochody jako procent wydatków. Poniżej 100% oznacza deficyt w analizowanym okresie.'))
+                    st.html('<div class="pob-mun58-metrics">'+''.join(kpi_card(title,val,period,color,note,icon,color) for title,val,color,icon,note in metrics)+'</div>')
 
 def pob_mun_regions_2025():
     with st.expander('Dodatkowe dane · wszystkie JST w regionach (2025)',expanded=False):
@@ -3793,7 +3794,7 @@ _pob_theme_css = r"""<style>
 .stApp .st-key-pob_banner .st-key-nav_tabs button{display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:100%!important;height:56px!important;min-height:56px!important;max-height:56px!important;padding:8px 7px 12px!important;margin:0!important;white-space:normal!important;text-align:center!important;background:transparent!important;color:var(--banner-muted)!important;border:0!important;border-bottom:1px solid var(--banner-line)!important;border-radius:0!important;box-shadow:none!important;transform:none!important;position:relative!important;overflow:visible!important;transition:background .18s ease,color .18s ease!important;}
 .stApp .st-key-pob_banner .st-key-nav_tabs button p{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:13px!important;font-weight:650!important;line-height:1.22!important;white-space:normal!important;overflow-wrap:normal!important;letter-spacing:0!important;margin:0!important;color:inherit!important;}
 .stApp .st-key-pob_banner .st-key-nav_tabs button::before{content:none!important;display:none!important;}
-.stApp .st-key-pob_banner .st-key-nav_tabs button::after{content:''!important;display:block!important;position:absolute!important;left:0!important;right:0!important;bottom:-1px!important;height:4px!important;border-radius:3px 3px 0 0!important;background:var(--banner-underline)!important;opacity:0;transform:scaleX(.85);transition:opacity .15s ease,transform .15s ease!important;pointer-events:none;box-shadow:none!important;}
+.stApp .st-key-pob_banner .st-key-nav_tabs button::after{content:''!important;display:block!important;position:absolute!important;left:0!important;right:0!important;bottom:-1px!important;height:4px!important;border-radius:3px 3px 0 0!important;background:var(--banner-underline)!important;opacity:0;transform:scaleX(.85);transition:opacity .22s ease,transform .32s cubic-bezier(.22,.8,.25,1)!important;pointer-events:none;box-shadow:none!important;}
 .stApp .st-key-pob_banner .st-key-nav_tabs button:hover{background:var(--banner-tab-hover)!important;color:var(--banner-ink)!important;}
 .stApp .st-key-pob_banner .st-key-nav_tabs button:hover::after{opacity:.42;transform:scaleX(1)!important;}
 .stApp .st-key-pob_banner .st-key-nav_tabs .st-key-__ACTIVE__ button{background:var(--banner-tab-active)!important;color:var(--banner-active-ink)!important;}
@@ -4036,11 +4037,13 @@ st.html("""<style>
 .stApp .st-key-pob_public_dashboard h2,.stApp .st-key-pob_public_dashboard h3{margin-top:0!important;}
 </style>""")
 
+st.html("\n<style>\n/* V58: a single, restrained underline reveal on navigation. */\n@keyframes pob58NavReveal {from {clip-path:inset(0 100% 0 0);opacity:.45;} to {clip-path:inset(0 0 0 0);opacity:1;}}\n.stApp .st-key-pob_banner .st-key-nav_tabs button::after{transform-origin:left center!important;}\n.stApp .st-key-pob_banner .st-key-nav_tabs .st-key-__ACTIVE__ button::after{animation:pob58NavReveal .46s cubic-bezier(.22,.75,.22,1) both!important;}\n@media(prefers-reduced-motion:reduce){.stApp .st-key-pob_banner .st-key-nav_tabs button::after{animation:none!important;transition:none!important;}}\n/* Consistent dashboard surfaces, with no legacy fixed panel heights. */\n.stApp :is(.st-key-pob_cofog58_dashboard,.st-key-pob_municipal_dashboard){min-width:0!important;gap:24px!important;}\n.stApp :is(.st-key-pob_cofog58_dashboard,.st-key-pob_municipal_dashboard) > [data-testid='stVerticalBlock']{gap:24px!important;}\n.stApp :is(.st-key-pob_cofog58_dashboard,.st-key-pob_municipal_dashboard) [class*='st-key-pob_visual_']{min-width:0!important;min-height:0!important;padding:24px!important;box-sizing:border-box!important;}\n.stApp :is(.st-key-pob_cofog58_dashboard,.st-key-pob_municipal_dashboard) :is(h2,h3){margin:0!important;line-height:1.3!important;letter-spacing:-.025em;}\n.stApp .st-key-pob_cofog58_dashboard [data-testid='stMetric']{min-width:0!important;padding:14px 0!important;}\n.stApp .st-key-pob_cofog58_dashboard [data-testid='stMetricValue']{font-size:clamp(20px,2vw,30px)!important;}\n.stApp .st-key-pob_cofog58_dashboard [data-testid='stHorizontalBlock']{align-items:stretch!important;gap:20px!important;}\n.stApp .st-key-pob_banner .st-key-top_filters_overview :is(.st-key-cofog58_period,.st-key-cofog58_unit) :is([role='group'],[data-baseweb='button-group'],[data-testid='stButtonGroup'] > div:has(>button),div:has(>button:nth-of-type(3))){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;width:100%!important;}\n.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-cofog58_period :is([role='group'],[data-baseweb='button-group'],[data-testid='stButtonGroup'] > div:has(>button),div:has(>button:nth-of-type(4))){grid-template-columns:repeat(4,minmax(0,1fr))!important;}\n.stApp .st-key-pob_banner .st-key-top_filters_overview :is(.st-key-cofog58_period,.st-key-cofog58_unit) button{width:100%!important;min-width:0!important;white-space:normal!important;margin:0!important;}\n.stApp .pob-mun58-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;align-items:stretch;}\n.stApp .pob-mun58-metrics .kpi-card{height:auto!important;min-height:0!important;margin:0!important;padding:14px!important;box-shadow:none!important;}\n.stApp .pob-mun58-metrics .kpi-value{font-size:clamp(17px,1.45vw,26px)!important;overflow-wrap:anywhere;}\n@media(max-width:1300px){.stApp .pob-mun58-metrics{grid-template-columns:repeat(3,minmax(0,1fr));}}\n@media(max-width:700px){.stApp .pob-mun58-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}.stApp .st-key-pob_banner .st-key-top_filters_overview .st-key-cofog58_period :is([role='group'],[data-baseweb='button-group'],[data-testid='stButtonGroup'] > div:has(>button),div:has(>button:nth-of-type(4))){grid-template-columns:repeat(2,minmax(0,1fr))!important;}}\n@media(max-width:420px){.stApp .pob-mun58-metrics{grid-template-columns:1fr;}}\n</style>\n".replace("__ACTIVE__",active_key))
+
 PAGE_INTROS = {
     TAB_1: ('Stan Budżetu', 'Budżet państwa to roczny plan dochodów i wydatków Rzeczypospolitej Polskiej. Określa, skąd państwo pozyskuje środki i na co je przeznacza – od bezpieczeństwa i administracji po świadczenia oraz inwestycje. Ma znaczenie dla jakości usług publicznych, rozwoju kraju i stabilności finansów. Na tej zakładce sprawdzisz wykonanie budżetu, dochody, wydatki, saldo oraz strukturę i zmiany w czasie w wybranych latach.'),
     TAB_3: ('Finanse samorządów', 'Samorządy finansują lokalne usługi, szkoły, drogi i inwestycje. Wybierz lata, a następnie poziom mapy: województwo, powiat, gminę lub miasto. Kliknij jednostkę, aby poznać jej dochody, wydatki, wynik oraz zmiany w czasie. Na poziomie powiatu i województwa mapa pokazuje sumy budżetów gmin, nie budżety starostw ani urzędów marszałkowskich.'),
     TAB_4: ('Zaprojektuj budżet', 'Decyzje o podatkach i wydatkach wpływają na wynik budżetu państwa. W tym module zaprojektujesz własny scenariusz w czterech krokach: określisz cel, zmienisz wydatki i dochody, a następnie ocenisz wynik. Model pokazuje roczne skutki finansowe względem wykonania 2025 r., a nie prognozę gospodarki.'),
-    TAB_5: ('Eurostat COFOG', 'COFOG to klasyfikacja wydatków publicznych według ich przeznaczenia, np. ochrony zdrowia, edukacji i ochrony socjalnej. Pozwala analizować priorytety wydatkowe całego sektora instytucji rządowych i samorządowych (S.13), a nie tylko budżetu państwa. Zobaczysz dane od 2016 r. w podziale na dziesięć funkcji i grupy szczegółowe.'),
+    TAB_5: ('Eurostat COFOG', 'Na co przeznaczane są środki publiczne w Polsce? COFOG dzieli wydatki całego sektora instytucji rządowych i samorządowych na dziesięć funkcji. Najpierw poznasz ich skalę i strukturę, następnie zmiany w czasie, a na końcu szczegóły wybranego obszaru. Dane Eurostatu pozwalają spojrzeć na kwoty, udział w wydatkach oraz relację do PKB.'),
     TAB_6: ('Finanse Publiczne', 'Finanse publiczne obejmują szerszy zakres niż sam budżet państwa. Na tej zakładce zobaczysz dochody, wydatki, saldo oraz dług sektora instytucji rządowych i samorządowych (S.13) według ESA 2010. Porównasz je z budżetem państwa i nominalnym PKB, aby lepiej zrozumieć skalę finansów publicznych oraz ich zmiany w czasie.'),
     TAB_7: ('Twój rachunek od Państwa', 'Wydatki publiczne finansują m.in. usługi, świadczenia i inwestycje. Ta zakładka przelicza ich wartość na mieszkańca lub gospodarstwo domowe, dzięki czemu łatwiej zrozumieć skalę poszczególnych zadań państwa. Wybierz rok, liczbę osób i okres prezentacji. To średnia statystyczna, a nie indywidualny podatek lub rachunek.'),
     TAB_8: ('Licznik długu', 'Dług publiczny jest ważnym elementem oceny finansów państwa, a odsetki stanowią koszt jego obsługi. Tutaj zobaczysz szacowane zadłużenie według miary EDP i krajowej miary PDP oraz koszty odsetek. Liczniki opierają się na danych urzędowych i jawnych założeniach – nie są pomiarem zadłużenia w czasie rzeczywistym.'),
@@ -4070,7 +4073,7 @@ if st.session_state.current_tab not in (TAB_1, TAB_8):
         if st.session_state.current_tab == TAB_4 and int(st.session_state.get('game5_step', 0)) != 0:
             st.html('<div class="pob-filter-title">Ustawienia scenariusza</div><div class="pob-filter-lead">W kolejnych krokach zmieniaj wydatki i dochody w obszarze roboczym. Do ustawień celu wrócisz w pierwszym kroku.</div>')
         else:
-            st.html('<div class="pob-filter-title">Wybierz zakres czasowy</div><div class="pob-filter-lead">'+('Wybierz lata analizy sektora. Dług pokazujemy na koniec ostatniego roku.' if st.session_state.current_tab == TAB_6 else ('Wybierz lata wykonania budżetów gmin.' if st.session_state.current_tab == TAB_3 else 'Dostosuj parametry analizy do swoich potrzeb.'))+'</div>')
+            st.html('<div class="pob-filter-title">Wybierz zakres czasowy</div><div class="pob-filter-lead">'+('Wybierz lata analizy sektora. Dług pokazujemy na koniec ostatniego roku.' if st.session_state.current_tab == TAB_6 else ('Wybierz lata wykonania budżetów gmin.' if st.session_state.current_tab == TAB_3 else ('Wybierz miarę i zakres historii. Struktura dotyczy ostatniego roku z zakresu.' if st.session_state.current_tab == TAB_5 else 'Dostosuj parametry analizy do swoich potrzeb.')))+'</div>')
 
 if st.session_state.current_tab == TAB_1:
     wybrany_typ = "Wszystkie"
@@ -4288,7 +4291,7 @@ elif st.session_state.current_tab == TAB_8:
 # ---------------------------------------------------------
 # 6. JAWNE ŹRÓDŁA I METODOLOGIA
 # ---------------------------------------------------------
-if st.session_state.current_tab in (TAB_1,TAB_3):
+if st.session_state.current_tab == TAB_1:
     with st.expander("Źródła danych i sposób obliczeń"):
         st.caption(
             "Wykonanie budżetu państwa: 2016–2025 (MF / dane.gov.pl). "
@@ -4347,7 +4350,7 @@ POB_SOURCE_FOOTERS = {
  TAB_7: ('Rachunek statystyczny: GUS i Eurostat', 'Wydatki sektora / ludność na koniec roku × liczba osób; miesiąc lub dzień według wybranego okresu. COFOG z Eurostatu; awaryjny podział 2024 wyraźnie oznaczony jako przybliżony. Inspiracja FOR, własna metodologia POB.', [('GUS · finanse sektora',POB_GUS_FISCAL_URL),('GUS · ludność',POB_GUS_POP_URL),('Eurostat · COFOG',cofog_BROWSER_URL),('FOR · inspiracja',POB_FOR_URL)]),
 }
 _source_title,_source_note,_source_links=POB_SOURCE_FOOTERS[st.session_state.current_tab]
-if st.session_state.current_tab != TAB_8:
+if st.session_state.current_tab not in (TAB_3,TAB_5,TAB_8):
   with st.expander("Źródła i metodyka", expanded=False):
     st.caption(_source_title+". "+_source_note)
     st.markdown(' · '.join(f'[{name}]({url})' for name,url in _source_links))
