@@ -1130,20 +1130,20 @@ def pob_show_public_finance():
     years = all_df.Rok.astype(int).tolist()
     with pob_header.container(key="top_filters_overview"):
         with st.container(key="pob_filter_period"):
-            st.html('<div class="pob-filter-stephead"><i>1</i><b>Wybierz okres analizy</b></div>')
+            st.html('<div class="pob-filter-stephead"><b>Wybierz okres analizy</b></div>')
             preset = st.segmented_control('Szybki wybór okresu', ['Cały okres','Ostatnie 5 lat','Ostatni rok','Własny zakres'], default='Ostatnie 5 lat', key='public_year_preset', label_visibility='collapsed') or 'Cały okres'
         with st.container(key="pob_filter_range"):
             if preset == 'Własny zakres':
-                st.html('<div class="pob-filter-stephead"><i>2</i><b>Dostosuj zakres</b><span>Ustaw początek i koniec przedziału.</span></div>')
+                st.html('<div class="pob-filter-stephead"><b>Dostosuj zakres</b><span>Ustaw początek i koniec przedziału.</span></div>')
                 start,end = st.select_slider('Lata od–do', options=years, value=(years[0],years[-1]), key='public_year_range',label_visibility='collapsed')
                 selected = [y for y in years if start <= y <= end]
             else:
                 selected = years[-1:] if preset == 'Ostatni rok' else years[-5:] if preset == 'Ostatnie 5 lat' else years
-                st.html('<div class="pob-filter-stephead"><i>2</i><b>Dostosuj zakres</b><span>Dostępne lata: '+str(years[0])+'–'+str(years[-1])+'.</span></div>')
+                st.html('<div class="pob-filter-stephead"><b>Dostosuj zakres</b><span>Dostępne lata: '+str(years[0])+'–'+str(years[-1])+'.</span></div>')
         with st.container(key="pob_filter_result"):
             count=len(selected)
             suffix='rok' if count==1 else ('lata' if count%10 in (2,3,4) and count%100 not in (12,13,14) else 'lat')
-            st.html('<div class="pob-filter-stephead"><i>3</i><b>Podsumowanie wyboru</b></div>'+f'<div class="pob-filter-summary"><div class="pob-filter-stat"><small>Wybrane lata</small><strong>{escape(opis_zakresu_lat(selected))}</strong></div><div class="pob-filter-stat"><small>Aktywne lata</small><strong>{count} {suffix}</strong></div></div>')
+            st.html('<div class="pob-filter-stephead"><b>Podsumowanie wyboru</b></div>'+f'<div class="pob-filter-summary"><div class="pob-filter-stat"><small>Wybrane lata</small><strong>{escape(opis_zakresu_lat(selected))}</strong></div><div class="pob-filter-stat"><small>Aktywne lata</small><strong>{count} {suffix}</strong></div></div>')
     df = all_df[all_df.Rok.isin(selected)].copy()
     year = selected[-1]
     last = df.iloc[-1]
@@ -1155,21 +1155,21 @@ def pob_show_public_finance():
     def symbol(path):
         return '<img class="pob-public-icon" alt="•" width="26" height="26" src="data:image/png;base64,'+_icons[path]+'">'
     with st.container(key='pob_public_dashboard'):
-        st.html(f'<div class="pob-public-brand"><div><div class="pob-public-kicker">POLSKA · FINANSE CAŁEGO SEKTORA PUBLICZNEGO</div><h2>Obraz finansów publicznych</h2><p>{escape(period)} · wartości nominalne · dane GUS i MF</p></div><img src="{pob_brand_uri(ink)}" alt="Polski Obserwator Budżetowy"></div>')
         with pob_visual_panel():
-            st.subheader('01 · Co obejmują finanse publiczne?')
+            st.subheader('Co obejmują finanse publiczne?')
             st.markdown('**Budżet państwa** jest rocznym planem dochodów i wydatków centralnego budżetu. **Sektor instytucji rządowych i samorządowych (S.13)** to szerszy obraz finansów publicznych według europejskiej metodologii ESA 2010. Obejmuje administrację centralną, samorządy i fundusze zabezpieczenia społecznego. Przelewy między tymi jednostkami są eliminowane przy konsolidacji, aby nie liczyć ich podwójnie. Zakres statystyczny S.13 nie jest identyczny z krajową definicją sektora finansów publicznych.')
             for col,(code,title,path,desc) in zip(st.columns(3),[
                 ('S.1311','Szczebel centralny','M3 9 12 3l9 6M5 10v8m5-8v8m4-8v8m5-8v8M3 21h18','Budżet państwa i inne jednostki centralne zaliczane do S.13.'),
                 ('S.1313','Szczebel lokalny','M3 21V8l7-4v17M10 10h11v11M1 21h22M6 10v1m0 4v1m8-3v1m4-1v1','Samorządy i jednostki lokalne zaliczane do sektora.'),
                 ('S.1314','Zabezpieczenie społeczne','M12 21S3 15 3 8a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 7-9 13-9 13M8 11h8m-4-4v8','Fundusze ubezpieczeń społecznych, w tym FUS i NFZ według klasyfikacji ESA.')]):
                 col.markdown(f'<div class="pob-public-sector"><span class="pob-sector-icon">{symbol(path)}</span><small>{code}</small><b>{title}</b><p>{desc}</p></div>', unsafe_allow_html=True)
-        st.subheader('02 · Ile pieniędzy wpływa i ile jest wydawanych?')
-        st.caption('Dochody, wydatki i wynik sumujemy za wybrane lata. Dług jest stanem na koniec ostatniego wybranego roku.')
-        cards=[('Dochody publiczne',sums['Dochody S.13'],'#169b63','M12 19V5m-6 6 6-6 6 6','Wpływy podatkowe, składki, dotacje i inne dochody całego sektora, po wyeliminowaniu transferów wewnętrznych.','Dochody S.13'),('Wydatki publiczne',sums['Wydatki S.13'],'#db4354','M12 5v14m-6-6 6 6 6-6','Środki na świadczenia, usługi publiczne, wynagrodzenia, inwestycje i inne zadania całego sektora.','Wydatki S.13'),('Wynik finansów publicznych',sums['Saldo S.13'],'#b77920','M3 12h18M12 4v16M5 8h14','Różnica między dochodami i wydatkami. Minus oznacza deficyt, plus nadwyżkę.','Saldo S.13'),('Dług publiczny (EDP)',last['Dług EDP'],'#6554c7','M3 20h18M5 16v-4m5 4V8m5 8V5m5 11V3','Zobowiązania całego sektora według unijnej miary EDP na koniec ostatniego roku. Nie jest sumą rocznych długów.','Dług EDP')]
-        for col,(label,value,color,path,note,field) in zip(st.columns(4),cards):
-            with col:
-                st.markdown(kpi_card(label,pl(value,1)+' mld zł',f'Stan na koniec {year} r.' if field=='Dług EDP' else f'Łącznie: {period}',color,note,symbol(path),color,df[field].tolist()), unsafe_allow_html=True)
+        with pob_visual_panel():
+            st.subheader('Ile pieniędzy wpływa i ile jest wydawanych?')
+            st.caption('Dochody, wydatki i wynik sumujemy za wybrane lata. Dług jest stanem na koniec ostatniego wybranego roku.')
+            cards=[('Dochody publiczne',sums['Dochody S.13'],'#169b63','M12 19V5m-6 6 6-6 6 6','Wpływy podatkowe, składki, dotacje i inne dochody całego sektora, po wyeliminowaniu transferów wewnętrznych.','Dochody S.13'),('Wydatki publiczne',sums['Wydatki S.13'],'#db4354','M12 5v14m-6-6 6 6 6-6','Środki na świadczenia, usługi publiczne, wynagrodzenia, inwestycje i inne zadania całego sektora.','Wydatki S.13'),('Wynik finansów publicznych',sums['Saldo S.13'],'#b77920','M3 12h18M12 4v16M5 8h14','Różnica między dochodami i wydatkami. Minus oznacza deficyt, plus nadwyżkę.','Saldo S.13'),('Dług publiczny (EDP)',last['Dług EDP'],'#6554c7','M3 20h18M5 16v-4m5 4V8m5 8V5m5 11V3','Zobowiązania całego sektora według unijnej miary EDP na koniec ostatniego roku. Nie jest sumą rocznych długów.','Dług EDP')]
+            for col,(label,value,color,path,note,field) in zip(st.columns(4),cards):
+                with col:
+                    st.markdown(kpi_card(label,pl(value,1)+' mld zł',f'Stan na koniec {year} r.' if field=='Dług EDP' else f'Łącznie: {period}',color,note,symbol(path),color,df[field].tolist()), unsafe_allow_html=True)
         with pob_visual_panel():
             st.subheader('Bilans sektora · przepływy w wybranym okresie')
             incoming=float(sums['Dochody S.13']); outgoing=float(sums['Wydatki S.13']); mx=max(incoming,outgoing,1)
@@ -1178,17 +1178,18 @@ def pob_show_public_finance():
                 bars+=f'<div class="pob-public-flow-row"><div><b>{name}</b><strong>{pl(val,1)} mld zł</strong></div><div class="pob-public-track"><span style="width:{100*val/mx:.4f}%;background:{color}"></span></div></div>'
             st.html(f'<div class="pob-public-flow" role="img" aria-label="Dochody {pl(incoming,1)} i wydatki {pl(outgoing,1)} mld zł">{bars}<div class="pob-public-flow-result"><small>Saldo sektora · {escape(period)}</small><strong style="color:{P["text"]}">{pl(incoming-outgoing,1)} mld zł</strong></div></div>')
             pob_visual_note('Długość pasków odpowiada sumom dochodów i wydatków w wybranym okresie. Różnica to saldo sektora, nie stan długu. Animacja prezentuje skalę kwot, nie przepływ pieniędzy w czasie.')
-        st.subheader('03 · Jak duża jest ta skala względem gospodarki?')
-        st.caption('PKB oznacza wartość dóbr i usług wytworzonych w gospodarce. Relacje do PKB pozwalają porównywać okresy o różnej wielkości gospodarki.')
-        for col,(label,value,color,note) in zip(st.columns(3),[
-            ('Wydatki publiczne / PKB',ratio(sums['Wydatki S.13']),'#d34b60','Suma wydatków ÷ suma nominalnego PKB × 100%.'),
-            ('Wynik finansów / PKB',ratio(sums['Saldo S.13']),'#b77920','Suma sald ÷ suma nominalnego PKB × 100%; wartość ujemna oznacza deficyt.'),
-            ('Dług publiczny / PKB',last['Dług / PKB'],'#6554c7',f'Dług EDP na koniec {year} r. ÷ nominalny PKB tego roku × 100%.')]):
-            with col:
-                st.markdown(kpi_card(label,pl(value,1)+'%',f'Na koniec {year} r.' if label.startswith('Dług') else period,color,note,symbol('M5 19 19 5M7 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4M17 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4'),color), unsafe_allow_html=True)
-        st.subheader('04 · Porównanie z budżetem państwa i zmiany w czasie')
         with pob_visual_panel():
-            st.subheader('Budżet państwa a cały sektor – porównanie')
+            st.subheader('Jak duża jest ta skala względem gospodarki?')
+            st.caption('PKB oznacza wartość dóbr i usług wytworzonych w gospodarce. Relacje do PKB pozwalają porównywać okresy o różnej wielkości gospodarki.')
+            for col,(label,value,color,note) in zip(st.columns(3),[
+                ('Wydatki publiczne / PKB',ratio(sums['Wydatki S.13']),'#d34b60','Suma wydatków ÷ suma nominalnego PKB × 100%.'),
+                ('Wynik finansów / PKB',ratio(sums['Saldo S.13']),'#b77920','Suma sald ÷ suma nominalnego PKB × 100%; wartość ujemna oznacza deficyt.'),
+                ('Dług publiczny / PKB',last['Dług / PKB'],'#6554c7',f'Dług EDP na koniec {year} r. ÷ nominalny PKB tego roku × 100%.')]):
+                with col:
+                    st.markdown(kpi_card(label,pl(value,1)+'%',f'Na koniec {year} r.' if label.startswith('Dług') else period,color,note,symbol('M5 19 19 5M7 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4M17 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4'),color), unsafe_allow_html=True)
+        with pob_visual_panel():
+            st.subheader('Porównanie z budżetem państwa i zmiany w czasie')
+            st.caption('Budżet państwa a cały sektor – porównanie wybranych lat.')
             fig=go.Figure()
             for label,fields,color in [('Budżet państwa',['Dochody budżetu','Wydatki budżetu','Saldo budżetu'],'#64748b'),('Cały sektor publiczny (S.13)',['Dochody S.13','Wydatki S.13','Saldo S.13'],'#2563eb')]:
                 fig.add_bar(name=label,x=['Dochody','Wydatki','Saldo'],y=[sums[k] for k in fields],marker_color=color,hovertemplate='<b>%{x}</b><br>Kwota: %{y:,.1f} mld zł<extra>%{fullData.name}</extra>')
@@ -1207,38 +1208,40 @@ def pob_show_public_finance():
                 fig=px.line(df.rename(columns={'Saldo S.13 / PKB':'Wynik finansów / PKB','Dług / PKB':'Dług publiczny / PKB'}),x='Rok',y=['Dług publiczny / PKB','Wynik finansów / PKB'],markers=True,color_discrete_sequence=['#6554c7','#d97706'])
                 fig.update_layout(yaxis_title='% PKB',xaxis_title=None);fig.update_xaxes(dtick=1)
                 show_fig(style_fig(fig,legend_top=True,h=360),'EDP to skonsolidowany dług brutto sektora S.13 na koniec roku; B.9 to roczne saldo. Obie miary w % nominalnego PKB. Unijne wartości referencyjne: dług 60%, deficyt 3%. Źródło: GUS, ESA 2010.',card=False)
-        st.subheader('05 · Na co przeznaczamy pieniądze publiczne?')
-        st.caption('Podział według celu wydatku (COFOG) pokazuje m.in. ochronę zdrowia, edukację, obronność i ochronę socjalną. To inny podział niż instytucje i części budżetowe.')
-        if st.checkbox('Pokaż szczegółową strukturę wydatków z Eurostatu',key='public56_cofog'):
-            with st.spinner('Pobieranie wydatków według funkcji publicznych…'):
-                live,err=pob_bill_cofog()
-            available=[y for y in selected if y in live]
-            if available:
-                if available!=selected: st.warning('Niepełny zakres COFOG: dostępne lata '+opis_zakresu_lat(available)+'. Poniższe sumy dotyczą wyłącznie tych lat.')
-                values={k:sum(live[y][k] for y in available) for k in cofog_TOP}
-                total=sum(values.values())
-                with pob_visual_panel():
+        with pob_visual_panel():
+            st.subheader('Na co przeznaczamy pieniądze publiczne?')
+            st.caption('Podział według celu wydatku (COFOG) pokazuje m.in. ochronę zdrowia, edukację, obronność i ochronę socjalną. To inny podział niż instytucje i części budżetowe.')
+            if st.checkbox('Pokaż szczegółową strukturę wydatków z Eurostatu',key='public56_cofog'):
+                with st.spinner('Pobieranie wydatków według funkcji publicznych…'):
+                    live,err=pob_bill_cofog()
+                available=[y for y in selected if y in live]
+                if available:
+                    if available!=selected: st.warning('Niepełny zakres COFOG: dostępne lata '+opis_zakresu_lat(available)+'. Poniższe sumy dotyczą wyłącznie tych lat.')
+                    values={k:sum(live[y][k] for y in available) for k in cofog_TOP}
+                    total=sum(values.values())
                     st.subheader('Struktura wydatków · '+opis_zakresu_lat(available))
                     breakdown=pd.DataFrame([{'Funkcja':cofog_TOP[k],'Kwota (mld zł)':v,'Udział (%)':100*v/total,'Przykłady':POB_COF_EXAMPLES[k]} for k,v in values.items()]).sort_values('Kwota (mld zł)')
                     fig=px.bar(breakdown,y='Funkcja',x='Kwota (mld zł)',orientation='h',color='Funkcja',color_discrete_sequence=POB_CHART_COLORS,hover_data=['Udział (%)','Przykłady'])
                     fig.update_layout(showlegend=False,yaxis_title=None)
                     show_fig(style_fig(fig,h=480),'Wydatki według celu, w mld zł (Eurostat COFOG; dane źródłowe MIO_NAC przeliczono z mln zł w module Eurostatu). Każda funkcja jest odrębną kategorią klasyfikacji; udział liczony jest względem sumy dziesięciu funkcji. Dane mogą różnić się od bieżącej notyfikacji GUS wskutek rewizji.',card=False)
                     st.dataframe(breakdown.sort_values('Kwota (mld zł)',ascending=False).round(2),hide_index=True,use_container_width=True)
-            else:
-                st.info('Brak kompletnych danych COFOG dla wybranych lat. Nie zastępujemy ich wartościami szacunkowymi.')
-                if err: st.caption(str(err)[:180])
-        st.subheader('06 · Szczegółowe dane roczne')
+                else:
+                    st.info('Brak kompletnych danych COFOG dla wybranych lat. Nie zastępujemy ich wartościami szacunkowymi.')
+                    if err: st.caption(str(err)[:180])
         with pob_visual_panel():
-            st.subheader('Wynik finansów publicznych – każdy rok osobno')
+            st.subheader('Szczegółowe dane roczne')
+            st.caption('Wynik finansów publicznych – każdy rok osobno.')
             fig=go.Figure(go.Bar(x=df.Rok.astype(str),y=df['Saldo S.13'],marker_color=[P['pos'] if v>=0 else P['neg'] for v in df['Saldo S.13']],text=[pl(v,1) for v in df['Saldo S.13']],textposition='auto'))
             fig.update_yaxes(title='mld zł');show_fig(style_fig(fig,h=340),'Roczne dochody minus wydatki całego sektora. Znak ujemny wskazuje deficyt. Nie należy dodawać do niego stanu długu.',card=False)
         with pob_visual_panel():
             st.subheader('Dane roczne')
             st.dataframe(df.rename(columns={'Dochody S.13':'Dochody publiczne','Wydatki S.13':'Wydatki publiczne','Saldo S.13':'Wynik finansów publicznych','Saldo S.13 / PKB':'Wynik finansów / PKB','Dług EDP':'Dług publiczny (EDP)'}).round(2),hide_index=True,use_container_width=True)
             pob_visual_note('Kwoty w mld zł, relacje do nominalnego PKB w %. B.9 = dochody minus wydatki; EDP = stan długu na koniec roku. Budżet państwa i sektor S.13 mają różne zakresy.')
-        st.download_button('Pobierz dane finansów publicznych (CSV)',df.to_csv(index=False,sep=';',decimal=',').encode('utf-8-sig'),file_name='finanse_publiczne_ESA2010.csv',mime='text/csv',key='pob_public_csv')
-        st.caption('Źródło danych GUS: notyfikacja fiskalna z 21.10.2026, tablice 1 i 2 (2022–2025); obliczenia własne. Budżet państwa: dane MF w dotychczasowym zbiorze aplikacji.')
-        st.markdown(f'[Publikacja GUS i tablice źródłowe]({POB_GUS_FISCAL_URL}) · [Eurostat: gov_10a_main](https://ec.europa.eu/eurostat/databrowser/view/gov_10a_main/default/table?lang=pl) · [Ustawa o finansach publicznych](https://eli.gov.pl/eli/DU/2009/1240/ogl)')
+        with pob_visual_panel():
+            st.subheader('Źródła i pobieranie danych')
+            st.download_button('Pobierz dane finansów publicznych (CSV)',df.to_csv(index=False,sep=';',decimal=',').encode('utf-8-sig'),file_name='finanse_publiczne_ESA2010.csv',mime='text/csv',key='pob_public_csv')
+            st.caption('Źródło danych GUS: notyfikacja fiskalna z 21.10.2026, tablice 1 i 2 (2022–2025); obliczenia własne. Budżet państwa: dane MF w dotychczasowym zbiorze aplikacji.')
+            st.markdown(f'[Publikacja GUS i tablice źródłowe]({POB_GUS_FISCAL_URL}) · [Eurostat: gov_10a_main](https://ec.europa.eu/eurostat/databrowser/view/gov_10a_main/default/table?lang=pl) · [Ustawa o finansach publicznych](https://eli.gov.pl/eli/DU/2009/1240/ogl)')
 
 
 def pob_show_bill():
@@ -1536,31 +1539,78 @@ def pob_boundaries(level,province=''):
     return data
 
 
-def pob_geo_chart(features, values, field, key, card=True):
-    # Kształty z PRG, klikalne punkty etykiet w środku jednostek (Plotly selection).
-    fig=go.Figure(); rows=[]; xs=[];ys=[]
-    for feature in features:
-        prop=feature['properties']; code=str(prop['terc']); name=prop.get('name') or code
-        v=values.get(code,float('nan')); geometry=feature['geometry']; polygons=[geometry['coordinates']] if geometry['type']=='Polygon' else geometry['coordinates']
-        color='#94a3b8' if not np.isfinite(v) else ('#0d9488' if field=='Saldo' and v>=0 else '#dc2626' if field=='Saldo' else '#2563eb')
-        for polygon in polygons:
-            if not polygon: continue
-            ring=polygon[0]; x,y=zip(*ring); xs.extend(x);ys.extend(y)
-            fig.add_trace(go.Scatter(x=x,y=y,mode='lines',fill='toself',fillcolor=rgba(color,.16),line=dict(color=P['muted'],width=.55),hoverinfo='skip',showlegend=False))
-        lon,lat=prop.get('labelLon'),prop.get('labelLat')
-        if lon is not None and lat is not None: rows.append((code,name,lon,lat,v,color))
-    if not rows: return None
-    pts=pd.DataFrame(rows,columns=['code','name','lon','lat','value','color']); maxv=max(float(pts.value.abs().max()) if pts.value.notna().any() else 0,1)
-    pts['size']=9+20*np.sqrt(pts.value.abs().fillna(0)/maxv)
-    pts['description']=[('brak danych' if not np.isfinite(v) else pl(v/1e6,2)+' mln zł') for v in pts.value]
-    fig.add_trace(go.Scatter(x=pts.lon,y=pts.lat,mode='markers',text=pts.name,customdata=pts[['code','description']].to_numpy(),marker=dict(size=pts['size'],color=pts.color,line=dict(color=P['bg'],width=1.5)),hovertemplate='<b>%{text}</b><br>%{customdata[1]}<br>Kliknij punkt, aby wybrać jednostkę<extra></extra>',showlegend=False))
-    fig.update_xaxes(visible=False,range=[min(xs)-.1,max(xs)+.1]); fig.update_yaxes(visible=False,range=[min(ys)-.08,max(ys)+.08],scaleanchor='x',scaleratio=1.6)
-    fig.update_layout(template=P['template'],height=510,margin=dict(l=5,r=5,t=5,b=5),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',clickmode='event+select',dragmode='pan',showlegend=False)
-    event=pob_chart_with_note(fig,key=key,on_select='rerun',selection_mode='points',use_container_width=True,theme=None,config={'displayModeBar':True,'scrollZoom':True}, explanation='Kliknij punkt, aby wybrać jednostkę. Rozmiar = wartość bezwzględna miary w mln zł; saldo: zielony — nadwyżka, czerwony — deficyt, szary — brak danych. Budżety gmin, bez budżetów powiatów. BDL GUS; bieżące granice PRG.', card=card)
-    selected=event.selection.points
-    if selected and selected[-1].get('customdata'): return str(selected[-1]['customdata'][0])
-    return None
 
+def pob_map57_component():
+    # Jednoplikowa dystrybucja: statyczny komponent Streamlit powstaje lokalnie.
+    from pathlib import Path
+    from tempfile import gettempdir
+    import hashlib
+    html = '<!doctype html><html lang="pl"><meta charset="utf-8"><style>\n*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;color:var(--ink,#172033)}.mapbox{position:relative;width:100%;height:590px;overflow:hidden;border-radius:12px;background:var(--bg,#f4f6fa)}svg{display:block;width:100%;height:100%;touch-action:pan-y}.unit{cursor:pointer;stroke:var(--line,#fff);stroke-width:1;vector-effect:non-scaling-stroke;transition:fill-opacity .12s,stroke .12s;outline:none}.unit:hover,.unit:focus{fill-opacity:.82;stroke:var(--ink);stroke-width:2}.unit.active{stroke:var(--ink);stroke-width:2.5;fill-opacity:.86}.labels{pointer-events:none;fill:var(--ink);font-weight:650;font-size:12px;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}.tools{position:absolute;top:14px;left:14px;display:flex;gap:6px}.tools button{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-width:34px;height:34px;cursor:pointer;font:600 16px system-ui}.tip{position:absolute;pointer-events:none;z-index:2;max-width:270px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);box-shadow:0 6px 22px #0002;display:none;line-height:1.55}.legend{position:absolute;bottom:12px;left:14px;right:14px;background:var(--surface);border-radius:8px;padding:8px 12px;font-size:12px;pointer-events:none}.legend span{display:inline-flex;align-items:center;gap:5px;margin-right:15px}.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}@media(max-width:600px){.mapbox{height:470px}.labels{font-size:10px}.legend{font-size:10px}}\n</style><div class="mapbox" id="box"><svg id="map" viewBox="0 0 1000 560" role="group" aria-label="Interaktywna mapa Polski"><g id="shapes"></g><g id="labels" class="labels"></g></svg><div class="tools"><button id="plus" aria-label="Powiększ mapę">+</button><button id="minus" aria-label="Pomniejsz mapę">−</button><button id="reset" aria-label="Przywróć widok mapy">↺</button></div><div id="tip" class="tip" role="status"></div><div id="legend" class="legend"></div></div><script>\n(()=>{const NS=\'http://www.w3.org/2000/svg\', $=id=>document.getElementById(id),map=$(\'map\'),box=$(\'box\'),shapes=$(\'shapes\'),labels=$(\'labels\'),tip=$(\'tip\');let context=\'\',zoom=1,center=[500,280],data=null,serial=0;const send=(type,extra={})=>window.parent.postMessage({isStreamlitMessage:true,type,...extra},\'*\');const update=()=>{let w=1000/zoom,h=560/zoom;map.setAttribute(\'viewBox\',`${center[0]-w/2} ${center[1]-h/2} ${w} ${h}`)};const reset=()=>{zoom=1;center=[500,280];update()};function node(tag,attrs){const el=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));return el;}function show(e,u){tip.replaceChildren();let b=document.createElement(\'b\');b.textContent=u.name;tip.append(b,document.createElement(\'br\'),document.createTextNode(u.value),document.createElement(\'br\'),document.createTextNode(data.action));tip.style.display=\'block\';const r=box.getBoundingClientRect();tip.style.left=Math.max(4,Math.min(e.clientX-r.left+12,r.width-tip.offsetWidth-5))+\'px\';tip.style.top=Math.max(4,Math.min(e.clientY-r.top+12,r.height-tip.offsetHeight-5))+\'px\';}function select(u){tip.style.display=\'none\';send(\'streamlit:setComponentValue\',{value:{code:u.code,context:data.context,serial:++serial},dataType:\'json\'});}function render(a){data=a;if(context!==a.context){context=a.context;reset()}for(const [k,v] of Object.entries(a.colors))document.documentElement.style.setProperty(\'--\'+k,v);shapes.replaceChildren();labels.replaceChildren();a.units.forEach(u=>{const el=node(\'path\',{d:u.path,fill:u.color,\'fill-opacity\':\'.62\',\'fill-rule\':\'evenodd\',class:\'unit\'+(a.active===u.code?\' active\':\'\'),tabindex:0,role:\'button\',\'aria-label\':u.name+\', \'+u.value});el.addEventListener(\'pointermove\',e=>show(e,u));el.addEventListener(\'pointerleave\',()=>tip.style.display=\'none\');el.addEventListener(\'click\',()=>select(u));el.addEventListener(\'keydown\',e=>{if(e.key===\'Enter\'||e.key===\' \'){e.preventDefault();select(u)}});shapes.append(el);if(a.units.length<=25&&u.label){let t=node(\'text\',{x:u.label[0],y:u.label[1],\'text-anchor\':\'middle\'});t.textContent=u.name;labels.append(t)}});$(\'legend\').replaceChildren();for(const item of a.legend){const span=document.createElement(\'span\'),i=document.createElement(\'i\');i.style.background=item[0];span.append(i,document.createTextNode(item[1]));$(\'legend\').append(span)}send(\'streamlit:setFrameHeight\',{height:box.offsetHeight});}window.addEventListener(\'message\',e=>{if(e.source!==window.parent||e.data?.type!==\'streamlit:render\')return;render(e.data.args)});$(\'plus\').onclick=()=>{zoom=Math.min(5,zoom*1.35);update()};$(\'minus\').onclick=()=>{zoom=Math.max(1,zoom/1.35);if(zoom===1)reset();else update()};$(\'reset\').onclick=reset;map.addEventListener(\'wheel\',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoom=Math.max(1,Math.min(5,zoom*(e.deltaY<0?1.15:.87)));update()},{passive:false});let drag=null;map.addEventListener(\'pointerdown\',e=>{if(e.target===map&&zoom>1){drag=[e.clientX,e.clientY,...center];map.setPointerCapture(e.pointerId)}});map.addEventListener(\'pointermove\',e=>{if(drag){const r=map.getBoundingClientRect();center=[drag[2]-(e.clientX-drag[0])*1000/zoom/r.width,drag[3]-(e.clientY-drag[1])*560/zoom/r.height];update()}});map.addEventListener(\'pointerup\',()=>drag=null);map.addEventListener(\'pointercancel\',()=>drag=null);new ResizeObserver(()=>send(\'streamlit:setFrameHeight\',{height:box.offsetHeight})).observe(box);send(\'streamlit:componentReady\',{apiVersion:1});send(\'streamlit:setFrameHeight\',{height:box.offsetHeight});})();\n</script></html>'
+    folder=Path(gettempdir())/('pob_map57_'+hashlib.sha256(html.encode()).hexdigest()[:14])
+    folder.mkdir(parents=True,exist_ok=True)
+    target=folder/'index.html'
+    if not target.exists(): target.write_text(html,encoding='utf-8')
+    return components.declare_component('pob_map57',path=str(folder))
+
+
+def pob_map57_payload(features, values, field):
+    # Rzeczywiste poligony PRG, z otworami i wielopoligonami. Lokalna projekcja
+    # equirectangular z poprawką cos szerokości, proporcje zachowane.
+    import math
+    items=[]; allxy=[]
+    for f in features:
+        g=f.get('geometry') or {}; coords=g.get('coordinates') or []
+        polygons=[coords] if g.get('type')=='Polygon' else coords if g.get('type')=='MultiPolygon' else []
+        rings=[]
+        for poly in polygons:
+            for ring in poly:
+                pts=[(float(v[0]),float(v[1])) for v in ring if len(v)>=2]
+                if len(pts)>=4: rings.append(pts);allxy.extend(pts)
+        if rings: items.append((f['properties'],rings))
+    if not allxy:return []
+    lons,lats=zip(*allxy); coslat=math.cos(math.radians((min(lats)+max(lats))/2)); x0=min(lons)*coslat; y0=max(lats)
+    scale=min(870/max((max(lons)-min(lons))*coslat,.0001),460/max(max(lats)-min(lats),.0001))
+    ox=(1000-(max(lons)-min(lons))*coslat*scale)/2; oy=(560-(max(lats)-min(lats))*scale)/2
+    def project(x,y):return round(ox+(x*coslat-x0)*scale,1),round(oy+(y0-y)*scale,1)
+    vmax=max([abs(v) for v in values.values() if np.isfinite(v)]+[1.])
+    result=[]
+    for prop,rings in items:
+        code=str(prop['terc']); v=values.get(code,np.nan);path=[]
+        for ring in rings:
+            points=[project(x,y) for x,y in ring]; compact=[points[0]]
+            for pt in points[1:]:
+                if pt!=compact[-1]:compact.append(pt)
+            if len(compact)<3:continue
+            path.append('M'+'L'.join(f'{x:g},{y:g}' for x,y in compact)+'Z')
+        if not path:continue
+        if not np.isfinite(v): color='#94a3b8'; text='Brak pełnych danych'; opacity=.52
+        else:
+            color=('#0d9488' if v>=0 else '#dc5265') if field=='Saldo' else '#527bc5'
+            # Natężenie barwy pokazuje względną wielkość kwoty w widocznym obszarze.
+            opacity=.28+.55*math.sqrt(abs(v)/vmax)
+            text=pl(v/1e6,2)+' mln zł'
+        label=project(prop['labelLon'],prop['labelLat']) if prop.get('labelLon') is not None and prop.get('labelLat') is not None else None
+        result.append(dict(code=code,name=str(prop.get('name') or code),path=''.join(path),color=color,value=text,label=label,opacity=opacity))
+    return result
+
+
+def pob_geo_chart(features, values, field, key, card=True, active=None, action='Kliknij obszar, aby przejść dalej'):
+    units=pob_map57_payload(features,values,field)
+    if not units: return None
+    legend=[['#0d9488','Nadwyżka'],['#dc5265','Deficyt']] if field=='Saldo' else [['#527bc5',field]]
+    legend.append(['#94a3b8','Brak pełnych danych'])
+    dark=P['scheme']=='dark'
+    event=pob_map57_component()(units=units,context=key,active=active,action=action,legend=legend,colors={'ink':P['text'],'bg':'#101b2c' if dark else '#f0f3f8','surface':'#1c2b43' if dark else '#ffffff','line':'#52637d' if dark else '#ffffff'},key=key,default=None)
+    pob_visual_note('Kliknij dowolny obszar granic administracyjnych, aby przejść na niższy poziom lub otworzyć profil. Wartości w podpowiedziach są w mln zł. Kolor salda oznacza znak wyniku, a intensywność barwy odpowiada wielkości kwoty na tle widocznych jednostek. Szary oznacza brak pełnych danych. Granice bieżące: PRG (GUGiK) przez teryt24.pl.')
+    return event if isinstance(event,dict) and event.get('context')==key else None
+
+
+def pob_map57_next(state,level,code,name=None):
+    # Stan profilu jest niezależny od aktualnego poziomu mapy.
+    next_state=dict(state, focus_level=level,focus_code=code,focus_name=name,revision=state.get('revision',0)+1)
+    if level=='Województwo': next_state.update(level='Powiat',province=code,county='')
+    elif level=='Powiat': next_state.update(level='Gmina',province=code[:2],county=code,county_name=name)
+    return next_state
 
 def pob_geo_aggregate(data,key,metric):
     # Nie pokazujemy częściowej sumy jako pełnego wyniku.
@@ -1577,6 +1627,14 @@ def pob_municipal_period(data, group, years):
         valid=set(rows.Rok.astype(int))==set(years)
         result[str(code)]={k:float(rows[k].sum()) if valid and rows[k].notna().all() else float('nan') for k in ('Dochody','Wydatki','Saldo')}
     return annual,result
+
+
+@st.cache_data(ttl=300,show_spinner=False)
+def pob_municipal57_fetch(year):
+    try:
+        return pob_bdl_municipal(year).assign(Rok=year),None
+    except (requests.RequestException,ValueError,KeyError,TypeError) as exc:
+        return None,f'{year}: {str(exc)[:180]}'
 
 
 def pob_show_municipal():
@@ -1599,108 +1657,131 @@ def pob_show_municipal():
     frames=[]; errors=[]
     with st.spinner('Pobieranie danych wykonania budżetów gmin z BDL GUS…'):
         for year in selected:
-            try:
-                frames.append(pob_bdl_municipal(year).assign(Rok=year))
-            except (requests.RequestException,ValueError,KeyError,TypeError) as exc:
-                errors.append(f'{year}: {str(exc)[:180]}')
+            frame,error=pob_municipal57_fetch(year)
+            if frame is not None:frames.append(frame)
+            if error:errors.append(error)
     if errors:
-        st.warning('Nie udało się pobrać wszystkich lat z BDL. Nie uzupełniamy braków zerami. Sumy za pełny okres są dostępne tylko tam, gdzie mamy komplet obserwacji.')
-        with st.expander('Informacje o brakach danych i własny plik CSV'):
-            st.write('\n'.join(errors))
-            upload=st.file_uploader('CSV: TERC, Gmina, Rok, Dochody, Wydatki (zł)',type=['csv'],key='mun_upload56')
-            if upload is not None:
-                try:
-                    d=pd.read_csv(upload,sep=None,engine='python',dtype={'TERC':str});d['TERC']=d.TERC.str.zfill(7);d['Rok']=pd.to_numeric(d.Rok,errors='raise').astype(int)
-                    d=d[d.Rok.isin(selected)].copy()
-                    if d.empty or d.duplicated(['TERC','Rok']).any() or not d.TERC.str.fullmatch(r'\d{6}[123]').all(): raise ValueError('Brak rekordów, nieprawidłowe lub powielone TERC.')
-                    for k in ['Dochody','Wydatki']: d[k]=pd.to_numeric(d[k].astype(str).str.replace(',','.',regex=False),errors='raise')
-                    d['Saldo']=d.Dochody-d.Wydatki;d['Woj']=d.TERC.str[:2];d['Powiat']=d.TERC.str[:4];d['Geo']=d.TERC.str[:6]
-                    frames=[d];st.warning('Dane użytkownika: sumy dotyczą wyłącznie jednostek z pliku i nie są zweryfikowane.')
-                except Exception as exc: st.error(f'Nieprawidłowy plik: {exc}')
-    if not frames:
-        st.info('Brak danych BDL dla wybranych lat. Wybierz inny okres albo wczytaj plik CSV. Dostępne jest niezależne zestawienie regionalne 2025 poniżej.')
-        pob_mun_regions_2025()
-        return
-    d=pd.concat(frames,ignore_index=True); d['Rok']=d.Rok.astype(int)
-    period=opis_zakresu_lat(selected)
-    with st.container(key='pob_municipal_dashboard'):
-        st.html(f'<div class="pob-public-brand"><div><div class="pob-public-kicker">POLSKA · FINANSE LOKALNE</div><h2>Mapa finansów samorządowych</h2><p>{escape(period)} · wykonanie budżetów gmin · kwoty nominalne</p></div><img src="{pob_brand_uri("#0E1642" if P["scheme"]=="light" else "#FFFFFF")}" alt="Polski Obserwator Budżetowy"></div>')
         with pob_visual_panel():
-            st.subheader('01 · Wybierz jednostkę na mapie')
-            st.caption('Wybierz poziom i wskaźnik, a następnie kliknij punkt na mapie lub wybierz nazwę z listy. Zbliżenie mapy nie zmienia danych.')
-            level=st.segmented_control('Poziom administracyjny',['Województwo','Powiat','Gmina','Miasto'],default='Województwo',key='mun_level56') or 'Województwo'
-            metric=st.segmented_control('Wskaźnik na mapie',['Dochody','Wydatki','Saldo'],default='Saldo',key='mun_metric56') or 'Saldo'
-            scope=d.copy();province='';county=''
+            st.warning('Nie udało się pobrać wszystkich lat z BDL. Nie uzupełniamy braków zerami. Sumy za pełny okres są dostępne tylko tam, gdzie mamy komplet obserwacji.')
+            with st.expander('Informacje o brakach danych i własny plik CSV'):
+                st.write('\n'.join(errors))
+                upload=st.file_uploader('CSV: TERC, Gmina, Rok, Dochody, Wydatki (zł)',type=['csv'],key='mun_upload56')
+                if upload is not None:
+                    try:
+                        d=pd.read_csv(upload,sep=None,engine='python',dtype={'TERC':str});d['TERC']=d.TERC.str.zfill(7);d['Rok']=pd.to_numeric(d.Rok,errors='raise').astype(int)
+                        d=d[d.Rok.isin(selected)].copy()
+                        if d.empty or d.duplicated(['TERC','Rok']).any() or not d.TERC.str.fullmatch(r'\d{6}[123]').all(): raise ValueError('Brak rekordów, nieprawidłowe lub powielone TERC.')
+                        for k in ['Dochody','Wydatki']: d[k]=pd.to_numeric(d[k].astype(str).str.replace(',','.',regex=False),errors='raise')
+                        d['Saldo']=d.Dochody-d.Wydatki;d['Woj']=d.TERC.str[:2];d['Powiat']=d.TERC.str[:4];d['Geo']=d.TERC.str[:6]
+                        frames=[d];st.warning('Dane użytkownika: sumy dotyczą wyłącznie jednostek z pliku i nie są zweryfikowane.')
+                    except Exception as exc: st.error(f'Nieprawidłowy plik: {exc}')
+    d=pd.concat(frames,ignore_index=True) if frames else pd.DataFrame(columns=['Rok','TERC','Gmina','Dochody','Wydatki','Saldo','Woj','Powiat','Geo'])
+    if not d.empty: d['Rok']=d.Rok.astype(int)
+    period=opis_zakresu_lat(selected)
+    statekey='mun57_navigation'
+    state=st.session_state.setdefault(statekey,dict(level='Województwo',province='',county='',focus_level=None,focus_code=None,revision=0))
+    levels=['Województwo','Powiat','Gmina','Miasto']
+    def navigate(**kwargs):
+        st.session_state[statekey]=dict(state,**kwargs,revision=state.get('revision',0)+1)
+        st.rerun()
+    with st.container(key='pob_municipal_dashboard'):
+        with pob_visual_panel():
+            st.subheader('Interaktywna mapa finansów samorządowych')
+            st.caption('Kliknij województwo, następnie powiat i gminę. Profil wybranej jednostki aktualizuje się pod mapą. Możesz także zmienić poziom samodzielnie.')
+            cols=st.columns([1.25,1],gap='medium')
+            level=cols[0].segmented_control('Poziom administracyjny',levels,default=state['level'],key=f'mun57_level_{state["revision"]}') or state['level']
+            if level!=state['level']:
+                navigate(level=level,province='' if level=='Województwo' else state['province'],county=state['county'] if level in ('Gmina','Miasto') else '')
+            metric=cols[1].segmented_control('Wskaźnik na mapie',['Dochody','Wydatki','Saldo'],default='Saldo',key='mun57_metric') or 'Saldo'
+            province=state['province']; county=state['county']
+            if level in ('Gmina','Miasto') and not province:
+                province=st.selectbox('Wybierz województwo',list(POB_VOIV),format_func=lambda x:POB_VOIV[x],index=None,key=f'mun57_province_{state["revision"]}')
+                if province: navigate(province=province,county='')
+            crumb=['Polska']
+            if province:crumb.append(POB_VOIV.get(province,province))
+            if county:crumb.append(state.get('county_name') or 'powiat '+county)
+            st.markdown('**'+' › '.join(crumb)+'**')
+            nav=st.columns(3,gap='small')
+            if nav[0].button('Cała Polska',key='mun57_home',disabled=level=='Województwo',use_container_width=True): navigate(level='Województwo',province='',county='',focus_level=None,focus_code=None,focus_name=None)
+            if nav[1].button('Poziom wyżej',key='mun57_back',disabled=level=='Województwo',use_container_width=True):
+                if level in ('Gmina','Miasto'): navigate(level='Powiat',county='',focus_level='Województwo' if province else None,focus_code=province or None,focus_name=POB_VOIV.get(province))
+                else:navigate(level='Województwo',province='',county='',focus_level=None,focus_code=None,focus_name=None)
+            nav[2].caption('Okres: '+period)
             group={'Województwo':'Woj','Powiat':'Powiat','Gmina':'Geo','Miasto':'Geo'}[level]
-            if level!='Województwo':
-                province=st.selectbox('Województwo',sorted(scope.Woj.unique(),key=lambda k:POB_VOIV.get(k,k)),format_func=lambda k:POB_VOIV.get(k,k),key='mun_province56')
-                scope=scope[scope.Woj==province]
-            if level in ('Gmina','Miasto'):
-                if level=='Miasto': scope=scope[scope.TERC.str[-1]=='1']
-                if scope.empty:
-                    st.info('Brak danych dla tego poziomu i województwa w wybranym okresie.');return
-                st.caption('Miasto oznacza gminę miejską (w tym miasto na prawach powiatu). Części miejskie gmin miejsko-wiejskich nie mają odrębnego budżetu.') if level=='Miasto' else None
-                counties=sorted(scope.Powiat.unique()); names={}
-                try: names={str(f['properties']['terc'])[:4]:f['properties'].get('name') for f in pob_boundaries('counties',province)['features']}
-                except Exception: pass
-                county=st.selectbox('Powiat (opcjonalnie)',['']+counties,format_func=lambda k:'Wszystkie powiaty' if not k else names.get(k) or k,key=f'mun_county56_{province}_{level}')
-                if county: scope=scope[scope.Powiat==county]
-            if level in ('Województwo','Powiat'):
-                st.caption('Wartości są sumami budżetów gmin w danym obszarze, nie odrębnymi budżetami samorządu wojewódzkiego lub powiatowego. Transfery nie są konsolidowane.')
-            annual,totals=pob_municipal_period(scope,group,selected)
-            names=dict(POB_VOIV) if level=='Województwo' else scope.sort_values('Rok').drop_duplicates(group,keep='last').set_index(group)['Gmina'].to_dict() if level in ('Gmina','Miasto') else {}
-            features=[]; selection=None
-            geo_level={'Województwo':'regions','Powiat':'counties','Gmina':'gminas','Miasto':'gminas'}[level]
-            ctx=f'{level}_{province}_{county}_{selected[0]}_{selected[-1]}'
-            try:
-                geo=pob_boundaries(geo_level,province)
-                for f in geo['features']:
-                    prop=dict(f['properties']);code=str(prop['terc'])[:{'Woj':2,'Powiat':4,'Geo':6}[group]]
-                    if code in totals:
-                        if prop.get('name'): names[code]=prop['name']
-                        prop['terc']=code;features.append({**f,'properties':prop})
-                if features:
-                    selection=pob_geo_chart(features,{k:v[metric] for k,v in totals.items()},metric,f'mun56_map_{ctx}_{metric}',card=False)
-                else: st.info('Nie znaleziono pasujących granic. Skorzystaj z listy jednostek.')
-            except (requests.RequestException,ValueError,KeyError,TypeError) as exc:
-                st.warning('Mapa granic chwilowo niedostępna. Wszystkie dane nadal można wybrać z listy jednostek.')
-            options=sorted(totals,key=lambda k:str(names.get(k,k)))
-            if not options: st.info('Brak jednostek w wybranym obszarze.');return
-            choicekey=f'mun56_choice_{ctx}'; seenkey=f'mun56_event_{ctx}_{metric}'
-            if selection in totals and selection!=st.session_state.get(seenkey):
-                st.session_state[choicekey]=selection
-            st.session_state[seenkey]=selection
-            if st.session_state.get(choicekey) not in options: st.session_state.pop(choicekey,None)
-            choice=st.selectbox('Wybrana jednostka',options,index=None,format_func=lambda k:f'{names.get(k) or k} · {k}',key=choicekey,placeholder='Kliknij punkt na mapie lub wybierz nazwę')
-        if choice is None:
-            st.info('Wybierz jednostkę, aby otworzyć jej profil finansowy bezpośrednio pod mapą.')
+            scope=d.copy()
+            if province and level!='Województwo':scope=scope[scope.Woj==province]
+            if county and level in ('Gmina','Miasto'):scope=scope[scope.Powiat==county]
+            if level=='Miasto':
+                scope=scope[scope.TERC.str[-1]=='1'] if not scope.empty else scope
+                st.caption('Miasto oznacza gminę miejską, także miasto na prawach powiatu. Części miejskie gmin miejsko-wiejskich nie mają osobnego budżetu. Lista miast opiera się na dostępnych danych BDL.')
+            _,totals=pob_municipal_period(scope,group,selected) if not scope.empty else (None,{})
+            names=dict(POB_VOIV) if level=='Województwo' else scope.sort_values('Rok').drop_duplicates(group,keep='last').set_index(group)['Gmina'].to_dict() if level in ('Gmina','Miasto') and not scope.empty else {}
+            features=[]
+            if level in ('Województwo','Powiat') or province:
+                try:
+                    geo=pob_boundaries({'Województwo':'regions','Powiat':'counties','Gmina':'gminas','Miasto':'gminas'}[level],province if level!='Województwo' else '')
+                    for f in geo['features']:
+                        prop=dict(f['properties']);code=str(prop['terc'])[:{'Woj':2,'Powiat':4,'Geo':6}[group]]
+                        if province and level!='Województwo' and not code.startswith(province):continue
+                        if county and level in ('Gmina','Miasto') and not code.startswith(county):continue
+                        if level=='Miasto' and code not in totals:continue
+                        if prop.get('name'):names[code]=prop['name']
+                        prop['terc']=code; features.append({**f,'properties':prop})
+                    if features:
+                        ctx=f'mun57_map_{state["revision"]}_{level}_{province}_{county}_{metric}_{period}'
+                        event=pob_geo_chart(features,{k:v[metric] for k,v in totals.items()},metric,ctx,card=False,active=state.get('focus_code'),action='Kliknij, aby przejść niżej' if level in ('Województwo','Powiat') else 'Kliknij, aby otworzyć profil')
+                        if event and event.get('code') in {f['properties']['terc'] for f in features} and st.session_state.get('mun57_last_event')!=(ctx,event.get('serial')):
+                            st.session_state['mun57_last_event']=(ctx,event.get('serial'))
+                            st.session_state[statekey]=pob_map57_next(state,level,event['code'],names.get(event['code']));st.rerun()
+                    else:st.info('Brak granic dla wybranego obszaru lub poziomu. Wybierz inny poziom albo jednostkę z listy.')
+                except (requests.RequestException,ValueError,KeyError,TypeError) as exc:
+                    st.warning('Nie udało się pobrać granic administracyjnych. Wybór jednostki z listy pozostaje dostępny.')
+            else: st.info('Wybierz województwo, aby wyświetlić granice gmin lub miast.')
+            options=sorted(set(totals)|{f['properties']['terc'] for f in features}|(set(POB_VOIV) if level=='Województwo' else set()),key=lambda k:str(names.get(k,k)))
+            if options:
+                choice=st.selectbox('Alternatywnie: wyszukaj jednostkę',options,index=None,format_func=lambda k:f'{names.get(k) or k} · {k}',key=f'mun57_search_{state["revision"]}_{level}',placeholder='Wybierz jednostkę')
+                if choice and st.button('Otwórz jednostkę',key='mun57_open',use_container_width=True):
+                    st.session_state[statekey]=pob_map57_next(state,level,choice,names.get(choice));st.rerun()
+            st.markdown('[Dane: GUS TERYT, punkty adresowe PRG (GUGiK), kody pocztowe GeoNames — przez teryt24.pl](https://teryt24.pl/usage-policy) · [Dane finansowe: BDL GUS](https://bdl.stat.gov.pl/)')
+        focus_level=state.get('focus_level'); choice=state.get('focus_code')
+        if not choice:
+            with pob_visual_panel():st.info('Wybierz jednostkę na mapie, aby zobaczyć jej profil finansowy.')
         else:
-            label=names.get(choice) or choice; values=totals[choice]; history=annual[annual[group]==choice].sort_values('Rok');rows=scope[scope[group]==choice]
-            st.html(f'<div class="pob-mun-selection"><small>02 · PROFIL FINANSOWY · {escape(level.upper())}</small><h2>{escape(str(label))}</h2><small>TERYT {escape(str(choice))} · {escape(period)} · {"sumy budżetów gmin" if level in ("Powiat","Województwo") else "budżet gminy"}</small></div>')
-            def amount(v):return pl(v/1e6,2)+' mln zł' if np.isfinite(v) else 'Brak pełnych danych'
-            ri,ex,bal=(values[k] for k in ['Dochody','Wydatki','Saldo'])
-            pct=lambda v: pl(v,2)+'%' if np.isfinite(v) else '—'
-            metrics=[('Dochody',amount(ri),'#169b63','↑','Wpływy z podatków, udziałów w podatkach, dotacji, subwencji i pozostałych źródeł.'),('Wydatki',amount(ex),'#d34b60','↓','Środki na bieżące usługi i zadania inwestycyjne.'),('Wynik budżetu',amount(bal),'#b77920','±','Dochody minus wydatki, nie poziom długu.'),('Saldo / dochody',pct(100*bal/ri if np.isfinite(ri) and ri else np.nan),'#6554c7','%','Wynik odniesiony do dochodów. Ujemny wynik nie oznacza automatycznie niewypłacalności.')]
-            for col,(title,val,color,icon,note) in zip(st.columns(4),metrics):
-                col.markdown(kpi_card(title,val,period,color,note,icon,color),unsafe_allow_html=True)
+            group={'Województwo':'Woj','Powiat':'Powiat','Gmina':'Geo','Miasto':'Geo'}[focus_level]
+            rows=d[d[group]==choice].copy()
+            if focus_level=='Miasto' and not rows.empty:rows=rows[rows.TERC.str[-1]=='1']
+            label=POB_VOIV.get(choice,choice) if focus_level=='Województwo' else str(rows.sort_values('Rok').iloc[-1].Gmina) if focus_level in ('Gmina','Miasto') and not rows.empty else choice
+            if state.get('focus_name'):label=state['focus_name']
+            elif focus_level=='Powiat':
+                try:label=next((f['properties'].get('name') or choice for f in pob_boundaries('counties',choice[:2])['features'] if str(f['properties']['terc'])==choice),choice)
+                except (requests.RequestException,ValueError,KeyError,TypeError):pass
             with pob_visual_panel():
-                st.subheader('03 · Zmiany w kolejnych latach')
-                hist=history.set_index('Rok').reindex(selected).rename_axis('Rok').reset_index()
-                fig=go.Figure()
-                for k,color in [('Dochody','#169b63'),('Wydatki','#d34b60'),('Saldo','#b77920')]:
-                    fig.add_bar(name=k,x=hist.Rok.astype(str),y=hist[k]/1e6,marker_color=color)
-                fig.update_layout(barmode='group',yaxis_title='mln zł');show_fig(style_fig(fig,legend_top=True,h=380),'Kwoty nominalne w mln zł. Brak słupka oznacza brak obserwacji. Porównanie lat może odzwierciedlać zmiany granic administracyjnych i zakresu jednostek.',card=False)
-            with pob_visual_panel():
-                st.subheader('04 · Szczegółowe dane i wskaźniki')
-                table=history[['Rok','Dochody','Wydatki','Saldo']].copy();table['Saldo / dochody (%)']=100*table.Saldo/table.Dochody.replace(0,np.nan);table['Dochody / wydatki (%)']=100*table.Dochody/table.Wydatki.replace(0,np.nan)
-                st.dataframe(table.round(2),hide_index=True,use_container_width=True)
-                pob_visual_note('Dochody, wydatki i saldo w zł. Wskaźniki procentowe pokazują równowagę budżetową. Zmiany nie uwzględniają inflacji. Źródło: BDL GUS lub plik użytkownika.')
-                st.download_button('Pobierz dane jednostki (CSV)',table.to_csv(index=False,sep=';',decimal=',').encode('utf-8-sig'),file_name=f'finanse_{choice}_{selected[0]}_{selected[-1]}.csv',mime='text/csv',key='mun56_export')
-            with st.expander('Dane jednostkowe w wybranym obszarze'):
-                st.dataframe(rows[['Rok','TERC','Gmina','Dochody','Wydatki','Saldo']].sort_values(['Rok','Gmina']),hide_index=True,use_container_width=True)
+                st.subheader('Profil finansowy · '+str(label))
+                st.caption(f'{focus_level} · TERYT {choice} · {period}')
+                if focus_level in ('Powiat','Województwo'):st.caption('Sumy budżetów gmin w obszarze, nie odrębny budżet starostwa lub urzędu marszałkowskiego. Transfery nie są konsolidowane.')
+                if rows.empty:st.info('Brak danych finansowych dla tej jednostki i wybranego okresu. Granice oraz nawigacja pozostają dostępne.')
+                else:
+                    annual,totals=pob_municipal_period(rows,group,selected); values=totals[choice]; history=annual.sort_values('Rok')
+                    def amount(v):return pl(v/1e6,2)+' mln zł' if np.isfinite(v) else 'Brak pełnych danych'
+                    ri,ex,bal=(values[k] for k in ['Dochody','Wydatki','Saldo'])
+                    pct=lambda v:pl(v,2)+'%' if np.isfinite(v) else '—'
+                    metrics=[('Dochody',amount(ri),'#169b63','↑','Wpływy z podatków, udziałów w podatkach, dotacji, subwencji i pozostałych źródeł.'),('Wydatki',amount(ex),'#d34b60','↓','Środki na bieżące usługi i zadania inwestycyjne.'),('Wynik budżetu',amount(bal),'#b77920','±','Dochody minus wydatki, nie poziom długu.'),('Saldo / dochody',pct(100*bal/ri if np.isfinite(ri) and ri else np.nan),'#6554c7','%','Wynik odniesiony do dochodów. Ujemny wynik nie oznacza automatycznie niewypłacalności.')]
+                    for col,(title,val,color,icon,note) in zip(st.columns(4),metrics):
+                        col.markdown(kpi_card(title,val,period,color,note,icon,color),unsafe_allow_html=True)
+            if not rows.empty:
+                with pob_visual_panel():
+                    st.subheader('Zmiany w kolejnych latach')
+                    hist=history.set_index('Rok').reindex(selected).rename_axis('Rok').reset_index();fig=go.Figure()
+                    for k,color in [('Dochody','#169b63'),('Wydatki','#d34b60'),('Saldo','#b77920')]:fig.add_bar(name=k,x=hist.Rok.astype(str),y=hist[k]/1e6,marker_color=color)
+                    fig.update_layout(barmode='group',yaxis_title='mln zł');show_fig(style_fig(fig,legend_top=True,h=380),'Kwoty nominalne w mln zł. Brak słupka oznacza brak obserwacji. Porównanie lat może odzwierciedlać zmiany granic i zakresu jednostek.',card=False)
+                with pob_visual_panel():
+                    st.subheader('Szczegółowe dane i wskaźniki')
+                    table=history[['Rok','Dochody','Wydatki','Saldo']].copy();table['Saldo / dochody (%)']=100*table.Saldo/table.Dochody.replace(0,np.nan);table['Dochody / wydatki (%)']=100*table.Dochody/table.Wydatki.replace(0,np.nan)
+                    st.dataframe(table.round(2),hide_index=True,use_container_width=True);pob_visual_note('Kwoty w zł. Wskaźniki procentowe pokazują równowagę budżetową. Źródło: BDL GUS lub plik użytkownika.')
+                    st.download_button('Pobierz dane jednostki (CSV)',table.to_csv(index=False,sep=';',decimal=',').encode('utf-8-sig'),file_name=f'finanse_{choice}_{selected[0]}_{selected[-1]}.csv',mime='text/csv',key='mun57_export')
+                    with st.expander('Dane jednostkowe w wybranym obszarze'):
+                        st.dataframe(rows[['Rok','TERC','Gmina','Dochody','Wydatki','Saldo']].sort_values(['Rok','Gmina']),hide_index=True,use_container_width=True)
         pob_mun_regions_2025()
-        st.caption('Źródła: BDL GUS (wykonanie dochodów i wydatków budżetów gmin), granice PRG przez teryt24.pl. Agregaty obejmują obserwowane jednostki; historyczne granice mogą różnić się od bieżących. Nie prezentujemy fikcyjnych danych o długu, ludności ani strukturze wydatków.')
-
 
 def pob_mun_regions_2025():
     with st.expander('Dodatkowe dane · wszystkie JST w regionach (2025)',expanded=False):
@@ -3859,7 +3940,7 @@ _banner_palette = {'light': {
     '__BANNER_CONTROL__': '#ffffffb8',
     '__BANNER_HOVER__': '#ffffffed',
     '__BANNER_TAB_HOVER__': 'linear-gradient(0deg,#ad93dc22,transparent 88%)',
-    '__BANNER_TAB_ACTIVE__': 'linear-gradient(0deg,#ad64942e 0%,#9b83c315 46%,transparent 91%)',
+    '__BANNER_TAB_ACTIVE__': 'linear-gradient(0deg,rgba(173,100,148,.105) 0%,rgba(155,131,195,.035) 28%,transparent 58%)',
     '__BANNER_LOGO__': 'transparent',
     '__BANNER_STEP__': '#ffffffd9',
     '__BANNER_WIDGET__': '#ffffffe3',
@@ -3895,7 +3976,7 @@ if P['scheme'] == 'light':
         '__BANNER_SELECTED__': '#b4172d',
         '__BANNER_UNDERLINE__': 'linear-gradient(90deg,#b93b69 0%,#bc79a7 48%,#7466c5 100%)',
         '__BANNER_TAB_HOVER__': 'linear-gradient(0deg,#ad93dc22,transparent 88%)',
-        '__BANNER_TAB_ACTIVE__': 'linear-gradient(0deg,#ad64942e 0%,#9b83c315 46%,transparent 91%)',
+        '__BANNER_TAB_ACTIVE__': 'linear-gradient(0deg,rgba(173,100,148,.105) 0%,rgba(155,131,195,.035) 28%,transparent 58%)',
         '__BANNER_RANGE__': 'linear-gradient(135deg,#fffffff2,#edf0f4 62%,#f7e7e8 100%)',
     })
 for _key, _val in _banner_palette.items():
@@ -3947,6 +4028,13 @@ st.html('<style>/* V55: one discreet hover toolbar for every supported visual, k
 st.html('<style>\n.stApp .st-key-pob_public_dashboard .kpi-icon img.pob-public-icon,.stApp .pob-sector-icon img.pob-public-icon{display:block!important;width:26px!important;height:26px!important;object-fit:contain!important;opacity:1!important;filter:none!important;visibility:visible!important;margin:0!important;}\n.stApp .pob-sector-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#7666ac;margin-bottom:12px;}\n.stApp :is(.st-key-pob_public_dashboard,.st-key-pob_municipal_dashboard) [data-testid="stHorizontalBlock"]:has(.kpi-card){align-items:stretch!important;gap:24px!important;}\n.stApp :is(.st-key-pob_public_dashboard,.st-key-pob_municipal_dashboard) [data-testid="stColumn"]:has(.kpi-card){display:flex!important;flex-direction:column!important;align-self:stretch!important;}\n.stApp :is(.st-key-pob_public_dashboard,.st-key-pob_municipal_dashboard) [data-testid="stColumn"]:has(.kpi-card) :is([data-testid="stVerticalBlock"],[data-testid="stElementContainer"],[data-testid="stMarkdown"],[data-testid="stMarkdownContainer"]):has(.kpi-card){flex:1 1 auto!important;display:flex!important;flex-direction:column!important;min-width:0!important;}\n.stApp :is(.st-key-pob_public_dashboard,.st-key-pob_municipal_dashboard) .kpi-card{flex:1 1 auto!important;height:100%!important;box-sizing:border-box!important;}\n.stApp .st-key-pob_public_dashboard .kpi-icon,.stApp .st-key-pob_municipal_dashboard .kpi-icon{color:white!important;}\n.stApp .pob-mun-selection{padding:18px 22px;border-radius:14px;background:var(--pob-surface);border:1px solid var(--pob-border);}\n.stApp .pob-mun-selection h2{margin:0 0 6px;font-size:1.55rem;}\n.stApp .pob-mun-selection small{color:var(--pob-muted);}\n</style>')
 
 st.html('<style>\n.stApp .pob-public-sector{grid-template-columns:44px minmax(0,1fr)!important;gap:6px 12px!important;align-content:start!important;box-sizing:border-box!important;}\n.stApp .pob-public-sector .pob-sector-icon{grid-row:1/3;align-self:center;margin:0!important;}\n.stApp .pob-public-sector small,.stApp .pob-public-sector b{grid-column:2;}\n.stApp .pob-public-sector p{grid-column:1/-1;margin-top:8px!important;}\n.stApp .pob-public-icon{display:block!important;max-width:none!important;width:26px!important;height:26px!important;}\n.stApp .st-key-pob_municipal_dashboard .pob-public-brand{display:flex;align-items:center;justify-content:space-between;gap:18px;}\n.stApp .st-key-pob_municipal_dashboard .kpi-value{font-size:clamp(18px,1.5vw,28px)!important;}\n.stApp .st-key-pob_municipal_dashboard [data-testid="stHorizontalBlock"]:has(.kpi-card){align-items:stretch!important;}\n</style>')
+
+st.html("""<style>
+/* V57: section headings live inside cards; map component is the focal visual. */
+.stApp .st-key-pob_public_dashboard .st-key-pob_visual_ {min-width:0!important;}
+.stApp .st-key-pob_municipal_dashboard iframe[title*="pob_map57"]{width:100%!important;border:0!important;border-radius:12px!important;display:block!important;}
+.stApp .st-key-pob_public_dashboard h2,.stApp .st-key-pob_public_dashboard h3{margin-top:0!important;}
+</style>""")
 
 PAGE_INTROS = {
     TAB_1: ('Stan Budżetu', 'Budżet państwa to roczny plan dochodów i wydatków Rzeczypospolitej Polskiej. Określa, skąd państwo pozyskuje środki i na co je przeznacza – od bezpieczeństwa i administracji po świadczenia oraz inwestycje. Ma znaczenie dla jakości usług publicznych, rozwoju kraju i stabilności finansów. Na tej zakładce sprawdzisz wykonanie budżetu, dochody, wydatki, saldo oraz strukturę i zmiany w czasie w wybranych latach.'),
