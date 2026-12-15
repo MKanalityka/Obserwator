@@ -868,7 +868,10 @@ def sim65_objectives(mission, result, programs, constraint):
         checks.append(('Wybrany limit pogorszenia salda',improved>=-allow-1e-6,1 if improved>=-allow-1e-6 else 0))
     return checks
 
-def sim65_load_params(params):
+def sim65_load_params(params, record=True):
+    old=st.session_state.get('game5_memory',sim_game_defaults()).copy()
+    if record and old!=params:
+        st.session_state.setdefault('game66_undo',[]).append(old)
     st.session_state['game5_memory']=dict(params)
     for key in list(st.session_state):
         if key.startswith('game65_ui_'):
@@ -880,7 +883,29 @@ def sim65_preset(changes):
     sim65_load_params(params)
 
 def sim65_sync(key):
-    st.session_state['game5_memory'][key] = st.session_state['game65_ui_'+key]
+    before=st.session_state['game5_memory'].copy()
+    value=st.session_state['game65_ui_'+key]
+    if before[key]!=value:
+        st.session_state.setdefault('game66_undo',[]).append(before)
+        st.session_state['game5_memory'][key]=value
+
+SIM66_STAGES=['Rodziny i świadczenia','Usługi i bezpieczeństwo','Podatki','Raport i scenariusze']
+
+def sim66_undo():
+    stack=st.session_state.setdefault('game66_undo',[])
+    if stack:sim65_load_params(stack.pop(),record=False)
+
+def sim66_checkpoint(stage, result, mission, constraint):
+    journal=st.session_state.setdefault('game66_journal',[])
+    journal.append({'Etap':stage,'Misja':mission,'Limit':constraint,'Saldo (mld zł)':round(result['wynik'],2),'Zmiana salda (mld zł)':round(result['delta_wyniku'],2),'params':st.session_state['game5_memory'].copy()})
+    st.session_state['game66_stage']=SIM66_STAGES[min(SIM66_STAGES.index(stage)+1,3)]
+
+def sim66_reset():
+    sim65_load_params(sim_game_defaults())
+    st.session_state['game66_journal']=[]
+    st.session_state['game66_stage']=SIM66_STAGES[0]
+
+
 
 def sim65_store(slot, mission, constraint, result):
     st.session_state.setdefault('game65_saves',{})[slot] = {'params':st.session_state['game5_memory'].copy(),'mission':mission,'constraint':constraint,'result':dict(result)}
@@ -895,7 +920,7 @@ def sim65_lever(key,label,limits,row,unit,helptext):
         st.slider(unit,lo,hi,int(sim_game_value(param)),step,key='game65_ui_'+param,on_change=sim65_sync,args=(param,),help=helptext)
 
 def sim65_payload(mission,constraint,result,programs,revenues):
-    return {'rok_bazowy':2025,'cel':mission,'ograniczenie':constraint,'saldo':result,'pozycje':programs+revenues,'parametry_uzytkownika':st.session_state['game5_memory'].copy(),'metodologia':'Model statyczny V65, 14 parametrów. Nie prognozuje zachowań gospodarczych.'}
+    return {'rok_bazowy':2025,'cel':mission,'ograniczenie':constraint,'saldo':result,'pozycje':programs+revenues,'parametry_uzytkownika':st.session_state['game5_memory'].copy(),'metodologia':'Model statyczny V66, 14 parametrów. Nie prognozuje zachowań gospodarczych.'}
 
 # Fragment ogranicza ponowne renderowanie do gry, jeśli wersja Streamlit go obsługuje.
 @getattr(st, 'fragment', lambda fn: fn)
@@ -907,15 +932,22 @@ def sim65_console(palette, annual, spending_parts, incomes, mission, constraint)
     changed=sum(abs(x['delta'])>1e-6 for x in programs+revenues)
     delta=result['delta_wyniku']; outcome=result['wynik']; tone='#72e4c2' if delta>1e-6 else '#ff9dad' if delta<-1e-6 else '#c5cced'
     maximum=max(result['dochody'],result['wydatki'],1)
+    coverage=100*result['dochody']/result['wydatki'] if result['wydatki']>0 else 0
     bar=lambda v,c: f'<div class="game65-track"><span style="--w:{max(0,min(100,100*v/maximum)):.3f}%;--c:{c}"></span></div>'
     with st.container(key='pob65_game'):
-        st.html(f'''<section class="game65-hero"><div class="game65-top"><span>◈ BUDGET STUDIO / 2025</span><span>● MODEL SCENARIUSZOWY</span></div><div class="game65-hero-grid"><div><small>TWÓJ WYNIK BUDŻETU</small><div class="game65-total">{sim_fmt(outcome,1)} <em>mld zł</em></div><p>{'Deficyt' if outcome<0 else 'Nadwyżka' if outcome>0 else 'Budżet zrównoważony'} · baza {sim_fmt(result['wynik_baza'],1)} mld zł</p><div class="game65-delta" style="color:{tone}">{'+' if delta>0 else ''}{sim_fmt(delta,2)} mld zł zmiany salda</div></div><div class="game65-bars"><div><b>Dochody</b><strong>{sim_fmt(result['dochody'],1)} mld zł</strong></div>{bar(result['dochody'],'#35bc9e')}<div><b>Wydatki</b><strong>{sim_fmt(result['wydatki'],1)} mld zł</strong></div>{bar(result['wydatki'],'#a992f2')}<small>{changed} z 13 pozycji zmienionych · 14 parametrów</small></div></div></section>''')
+        st.html(f'''<section class="game65-hero"><div class="game65-top"><span>◈ BUDŻET 2025 / CENTRUM DECYZJI</span><span>● SYMULACJA STATYCZNA</span></div><div class="game65-hero-grid"><div><small>TWÓJ WYNIK BUDŻETU</small><div class="game65-total">{sim_fmt(outcome,1)} <em>mld zł</em></div><p>{'Deficyt' if outcome<0 else 'Nadwyżka' if outcome>0 else 'Budżet zrównoważony'} · baza {sim_fmt(result['wynik_baza'],1)} mld zł</p><div class="game65-delta" style="color:{tone}">{'+' if delta>0 else ''}{sim_fmt(delta,2)} mld zł zmiany salda</div></div><div class="game65-bars"><div><b>Dochody</b><strong>{sim_fmt(result['dochody'],1)} mld zł</strong></div>{bar(result['dochody'],'#35bc9e')}<div><b>Wydatki</b><strong>{sim_fmt(result['wydatki'],1)} mld zł</strong></div>{bar(result['wydatki'],'#a992f2')}<small>{changed} z 13 pozycji zmienionych · 14 parametrów</small><div class="game66-coverage"><div class="game66-ring" style="--coverage:{max(0,min(100,coverage)):.3f}%"><span>{sim_fmt(coverage,1)}%</span></div><p><b>Pokrycie wydatków dochodami</b><br>100% oznacza równowagę, powyżej 100% – nadwyżkę.</p></div></div></div><div class="game66-dash"><div><small>DOCHODY · ZMIANA</small><b>{sim_fmt(result['dochody']-annual['income_actual'],2)} mld zł</b></div><div><small>WYDATKI · ZMIANA</small><b>{sim_fmt(result['wydatki']-annual['spend_actual'],2)} mld zł</b></div><div><small>POSTĘP MISJI</small><b>{str(achieved)+' / '+str(len(checks)) if checks else 'Tryb swobodny'}</b></div></div></section>''')
         with st.container(key='game65_mission'):
             st.html(f'<div class="game65-section"><span>CEL SCENARIUSZA</span><h2>{escape(mission)}</h2><p>{escape(SIM65_MISSIONS[mission][0])}</p></div>')
             if checks:
                 st.html('<div class="game65-checks">'+''.join(f'<div class="game65-check {"met" if ok else ""}"><b>{"✓" if ok else "○"} {escape(label)}</b><small>{"Osiągnięty" if ok else "Do realizacji"}</small><div class="game65-track"><span style="--w:{max(0,min(100,progress*100)):.2f}%;--c:{"#35bc9e" if ok else "#a992f2"}"></span></div></div>' for label,ok,progress in checks)+'</div>')
                 st.caption(f'{achieved} / {len(checks)} warunków spełnionych. To wynik zadania, nie ocena jakości polityki publicznej.')
             if checks and achieved==len(checks): st.success('Wszystkie warunki tej misji są spełnione w modelu. Możesz zapisać projekt lub przetestować inny wariant.')
+        impacts=sorted((x for x in programs+revenues if abs(x['delta'])>1e-6),key=lambda x:abs(x['wplyw_na_wynik']),reverse=True)
+        if impacts:
+            biggest=impacts[0]
+            pob65_insight('Najsilniejsza decyzja w Twoim projekcie',f'{biggest["pozycja"]}: wpływ na saldo {sim_fmt(biggest["wplyw_na_wynik"],2)} mld zł. Dotyczy: {biggest["interesariusze"]}. Zmiana finansowania nie oznacza automatycznie takiej samej zmiany jakości usług.')
+        else:
+            pob65_insight('Punkt startowy', 'Nie zmieniłeś jeszcze wykonania 2025 r. Wybierz decyzję, obserwuj zmianę salda i porównuj możliwe warianty bez obietnic dotyczących gospodarki.')
         st.html('<div class="game65-section"><span>LABORATORIUM DECYZJI</span><h2>Wybierz, co zmienić</h2><p>Zmieniaj finansowanie i parametry podatków. Wynik powyżej reaguje po zatwierdzeniu suwaka; każdą decyzję możesz cofnąć.</p></div>')
         with st.expander('Scenariusze startowe · wypróbuj gotową kombinację',expanded=False):
             st.caption('Wybór zastępuje bieżące decyzje. Możesz je dowolnie zmienić; zapisane sloty pozostają bez zmian.')
@@ -924,8 +956,12 @@ def sim65_console(palette, annual, spending_parts, incomes, mission, constraint)
                 with col:
                     st.button(label,key='game65_quick_'+label,on_click=sim65_preset,args=(changes,),use_container_width=True)
                     st.caption(description)
-        t1,t2,t3,t4=st.tabs(['01 · Rodziny i świadczenia','02 · Usługi i bezpieczeństwo','03 · Podatki','04 · Raport i scenariusze'])
-        with t1:
+        st.html('<div class="game66-step-caption">Twoja ścieżka · przejdź kolejno lub wybierz dowolny etap</div>')
+        stage=st.segmented_control('Etap gry',SIM66_STAGES,default=SIM66_STAGES[0],key='game66_stage',label_visibility='collapsed') or SIM66_STAGES[0]
+        stage_index=SIM66_STAGES.index(stage)
+        saved_stages={x['Etap'] for x in st.session_state.get('game66_journal',[])}
+        st.html('<div class="game66-steps">'+''.join(f'<div class="{"current" if i==stage_index else "visited" if name in saved_stages else ""}"><span>{i+1:02d} {"· zapisano punkt kontrolny" if name in saved_stages else ""}</span><b>{escape(name)}</b></div>' for i,name in enumerate(SIM66_STAGES))+'</div>')
+        if stage==SIM66_STAGES[0]:
             st.caption('Wydatki na cztery programy w części 73. Zmiany nie obejmują pozostałych zadań tej części.')
             a,b=st.columns(2,gap='medium')
             with a:
@@ -937,19 +973,19 @@ def sim65_console(palette, annual, spending_parts, incomes, mission, constraint)
             for ix,(k,label) in enumerate([('senior','13. i 14. emerytura oraz Mama+ (ZUS)'),('disability','Świadczenie wspierające'),('active_parent','Aktywny rodzic')]):
                 with social_cols[ix%2]:
                     sim65_lever(k,label,(60,150,5),rows[k],'Finansowanie względem 2025 (%)',rows[k]['objaśnienia'])
-        with t2:
+        elif stage==SIM66_STAGES[1]:
             st.caption('Zmiany dotyczą konkretnych części budżetu państwa, nie całego sektora ani pełnej funkcji COFOG.')
             service_cols=st.columns(2,gap='medium')
             for ix,(k,label) in enumerate([('defence','Obrona narodowa · 29'),('health','Zdrowie · 46'),('local','Subwencje JST · 82'),('internal','Sprawy wewnętrzne · 42'),('province','Budżety wojewodów · 85')]):
                 with service_cols[ix%2]:
                     sim65_lever(k,label,(60,150,5),rows[k],'Finansowanie względem 2025 (%)',rows[k]['objaśnienia'])
-        with t3:
+        elif stage==SIM66_STAGES[2]:
             st.caption('Model liniowy, bez reakcji podatników. Udziały reagujących wpływów są założeniami gry, nie danymi MF.')
             tax_cols=st.columns(2,gap='medium')
             for ix,(k,label,lims,unit) in enumerate([('VAT','VAT · stawka podstawowa',(18,28,1),'Stawka (%)'),('PIT','PIT · pierwszy próg',(8,18,1),'Stawka (%)'),('CIT','CIT · stawka podstawowa',(14,26,1),'Stawka (%)'),('Akcyza','Akcyza · zmiana taryf',(-25,40,1),'Zmiana względem taryf bazowych (%)')]):
                 with tax_cols[ix%2]:
                     sim65_lever(k,label,lims,rows[k],unit,rows[k]['objaśnienia'])
-        with t4:
+        elif stage==SIM66_STAGES[3]:
             st.html('<div class="game65-section"><span>RAPORT DECYZJI</span><h2>Co zmieniło się w Twoim budżecie?</h2></div>')
             pob_chart_with_note(pob_chart_hover(sim_waterfall(result,palette)),use_container_width=True,theme=None,config={'displayModeBar':False,'responsive':True},key='game65_waterfall',explanation='Saldo bazowe, zmiana dochodów, zmiana wydatków ze znakiem minus i saldo scenariusza (mld zł).',card=True)
             modified=[x for x in programs+revenues if abs(x['delta'])>1e-6]
@@ -978,7 +1014,20 @@ def sim65_console(palette, annual, spending_parts, incomes, mission, constraint)
             left,right=st.columns(2)
             left.download_button('Eksport wszystkich 13 pozycji · CSV',pd.DataFrame(programs+revenues).to_csv(index=False).encode('utf-8-sig'),file_name='projekt_budzetu_2025.csv',mime='text/csv',key='game65_csv',use_container_width=True)
             right.download_button('Eksport projektu · JSON',json.dumps(sim65_payload(mission,constraint,result,programs,revenues),ensure_ascii=False,indent=2),file_name='projekt_budzetu_2025.json',mime='application/json',key='game65_json',use_container_width=True)
-        st.button('Przywróć wykonanie 2025 · reset decyzji',key='game65_reset',on_click=sim65_load_params,args=(sim_game_defaults(),),use_container_width=True)
+        with st.container(key='game66_actions'):
+            a,b,c=st.columns([1.5,1,1],gap='small')
+            a.button('Zatwierdź i przejdź dalej →' if stage_index<3 else 'Zapisz wynik rundy',key='game66_commit',on_click=sim66_checkpoint,args=(stage,result,mission,constraint),use_container_width=True,type='primary')
+            b.button('Cofnij zmianę',key='game66_undo_btn',on_click=sim66_undo,disabled=not st.session_state.get('game66_undo'),use_container_width=True)
+            c.button('Zacznij od nowa',key='game65_reset',on_click=sim66_reset,use_container_width=True)
+        journal=st.session_state.get('game66_journal',[])
+        if journal:
+            with st.expander('Dziennik rund · '+str(len(journal))+' zapisów',expanded=stage_index==3):
+                st.caption('Każdy zapis to osobny punkt kontrolny tego samego roku, nie kolejny rok ani prognoza.')
+                st.dataframe(pd.DataFrame([{k:v for k,v in item.items() if k!='params'} for item in journal]),hide_index=True,use_container_width=True)
+                j=st.selectbox('Przywróć decyzje z rundy',range(len(journal)),format_func=lambda i:f'{i+1}. {journal[i]["Etap"]}',key='game66_journal_choice')
+                st.button('Wczytaj punkt kontrolny',key='game66_restore',on_click=sim65_load_params,args=(journal[j]['params'],),use_container_width=True)
+        if stage_index==3 and checks:
+            st.html(f'<div class="game66-result"><strong>{"Misja wykonana" if achieved==len(checks) else "Misja jeszcze nieukończona"}</strong><p>{achieved} / {len(checks)} warunków spełnionych. Wróć do dowolnego etapu lub zapisz projekt do porównania.</p></div>')
         with st.expander('Jak działa symulacja? · metodologia i źródła',expanded=False):
             st.markdown('**Baza:** wykonanie budżetu państwa w 2025 r. 14 parametrów, 13 pozycji. Dodajemy wyłącznie różnice do bazy. 800+ i trzy programy społeczne są podpozycjami części 73, która nie ma własnego suwaka. Pozostałe pozycje pozostają bez zmian. Kwoty programów mają różną szczegółowość źródłową.')
             st.markdown('**Podatki:** VAT 60%, PIT 55%, CIT 75%, akcyza 80% — założone udziały wpływów reagujących liniowo. Wpływy = baza × (1 + udział × względna zmiana stawki); akcyza dotyczy koszyka stawek. Inne stawki, ulgi i bazy pozostają bez zmian.')
@@ -1099,7 +1148,8 @@ def cofog_show_cofog(palette: dict):
         with pob_visual_panel():
             st.warning('Nie udało się pobrać danych Eurostatu. Sprawdź połączenie lub wczytaj wcześniej wyeksportowany plik CSV. Nie pokazujemy wartości zastępczych.')
             if error: st.caption(error)
-            uploaded=st.file_uploader('Wczytaj dane COFOG (CSV)',type='csv',key='cofog_upload')
+            with pob_header.container(key='top_filters_cofog_import'):
+                uploaded=st.file_uploader('Wczytaj dane COFOG (CSV)',type='csv',key='cofog_upload')
             if uploaded is None:
                 st.link_button('Otwórz zbiór Eurostatu',cofog_BROWSER_URL)
                 return
@@ -1150,7 +1200,7 @@ def cofog_show_cofog(palette: dict):
             ca,cb=st.columns([1.5,1],gap='medium')
             labels=list(this.Kod)
             codes=ca.multiselect('Funkcje do porównania w czasie',labels,default=labels[:min(4,len(labels))],format_func=lambda k:cofog_TOP[k],key='cofog58_trend_'+str(year)+'_'+unit)
-            code=cb.selectbox('Funkcja do analizy szczegółowej',list(cofog_TOP),format_func=lambda k:cofog_TOP[k],index=list(cofog_TOP).index(this.iloc[0].Kod),key='cofog58_detail')
+            detail_code=cb.selectbox('Funkcja do analizy szczegółowej',list(cofog_TOP),format_func=lambda k:cofog_TOP[k],index=list(cofog_TOP).index(this.iloc[0].Kod),key='cofog58_detail')
     with st.container(key='pob_cofog58_dashboard'):
         with pob_visual_panel():
             pob65_anchor('cofog-scale')
@@ -1202,6 +1252,7 @@ def cofog_show_cofog(palette: dict):
             pob65_anchor('cofog-detail')
             st.subheader('Co kryje się wewnątrz poszczególnych funkcji?')
             st.caption('Przejdź od głównych funkcji do grup szczegółowych. To rozwinięcie tej samej kwoty, nie dodatkowe wydatki.')
+            code=detail_code
             st.markdown('**Przykłady zadań:** '+POB_COF_EXAMPLES.get(code,''))
             detail=d[(d.Rok==year)&d.Kod.str.startswith(code)&d.Kod.str.len().eq(6)].sort_values('Wartość',ascending=False)
             if not detail.empty:
@@ -1952,6 +2003,7 @@ def pob_show_municipal():
                         st.session_state[statekey]=pob_map57_next(state,level,choice,names.get(choice));st.rerun()
                 st.markdown('[Dane: GUS TERYT, punkty adresowe PRG (GUGiK), kody pocztowe GeoNames — przez teryt24.pl](https://teryt24.pl/usage-policy) · [Dane finansowe: BDL GUS](https://bdl.stat.gov.pl/)')
         with profile_col.container(key='pob_mun59_profile'):
+            pob65_anchor('municipal-profile')
             focus_level=state.get('focus_level'); choice=state.get('focus_code')
             if not choice:
                 with pob_visual_panel():
@@ -2126,17 +2178,22 @@ def pob64_ink(c,bg,dark):
         c=pob64_mix(c,target,.14)
     return c
 
-_pob64_idx=int(st.session_state.get('pob64_palette',0))
-_pob64_idx=max(0,min(29,_pob64_idx))
+POB_PORTAL_PALETTES.append({'id':'03 • Portal','name':'Twoje życie, wspólne pieniądze','colors':['#3157b8','#209b86','#3157b8','#f0b548','#d05a7a']})
+# Nowy styl jest domyślny również w świeżej sesji. Pozostałe palety pozostają opcjonalne.
+_pob64_idx=int(st.session_state.get('pob64_palette',30))
+_pob64_idx=max(0,min(30,_pob64_idx))
 _pob64_entry=POB_PORTAL_PALETTES[_pob64_idx]
 _pob64_raw=_pob64_entry['colors']
 _pob64_dark=st.session_state.theme=='dark'
 _pob64_base='#141d2e' if _pob64_dark else '#ffffff'
 _pob64_bg=pob64_mix('#101827' if _pob64_dark else '#f7f8fb',_pob64_raw[0],.065 if _pob64_dark else .055)
 _pob64_surface=pob64_mix(_pob64_base,_pob64_raw[0],.035 if _pob64_dark else .012)
+if _pob64_idx==30:
+    _pob64_bg='#141c2b' if _pob64_dark else '#f0f4fb'
+    _pob64_surface='#222d40' if _pob64_dark else '#ffffff'
 _pob64_colors=[pob64_ink(c,_pob64_surface,_pob64_dark) for c in _pob64_raw]
 P = dict(PALETTES[st.session_state.theme])
-P.update(bg=_pob64_bg,card=_pob64_surface,panel=_pob64_surface,accent=_pob64_colors[0],
+P.update(bg=_pob64_bg,card=_pob64_surface,panel=_pob64_surface,accent=(pob64_ink('#9478bd',_pob64_surface,_pob64_dark) if _pob64_idx==30 else _pob64_colors[0]),
     border=pob64_mix(_pob64_surface,_pob64_colors[0],.19 if _pob64_dark else .14),
     inp=pob64_mix(_pob64_surface,_pob64_colors[0],.09 if _pob64_dark else .04),
     th=pob64_mix(_pob64_surface,_pob64_colors[0],.10 if _pob64_dark else .05),
@@ -3336,12 +3393,27 @@ select(-1);
     components.html(html, height=max(340, len(data)*74 + 160), scrolling=True)
 
 
+# V66 — portal obywatelski, koncepcja 03. Kafle to nawigacja po rzeczywistych danych.
 def pob_page_shell(title, lead, kicker="OBSZAR ANALITYCZNY"):
-    kicker = kicker or "OBSZAR ANALITYCZNY"
-    st.markdown(
-        f"<section class='pob-page-shell'><div class='pob-page-line'></div><div class='pob-page-kicker'>{escape(kicker)}</div><div class='pob-page-title'>{escape(title)}</div><div class='pob-page-desc'>{escape(lead)}</div></section>",
-        unsafe_allow_html=True,
-    )
+    tab=st.session_state.current_tab
+    topics={
+      TAB_1:[('budget-balance','Bilans','Dochody, wydatki i saldo','scale'),('budget-income','Źródła dochodów','Podatki i pozostałe wpływy','wallet'),('budget-spend','Wydatki','Części budżetowe','layers'),('budget-trend','Zmiany w czasie','Historia wykonania','trend')],
+      TAB_6:[('public-balance','Bilans sektora','Dochody i wydatki publiczne','scale'),('public-gdp','Relacja do PKB','Skala wobec gospodarki','percent'),('public-compare','Budżet a sektor','Porównanie zakresów','layers'),('public-structure','Cele wydatków','Funkcje publiczne','grid')],
+      TAB_5:[('cofog-scale','Skala wydatków','Kwoty i udziały','scale'),('cofog-ranking','Cele wydatków','Dziesięć funkcji COFOG','grid'),('cofog-trend','Historia','Zmiany priorytetów','trend'),('cofog-detail','Szczegóły','Grupy klasyfikacji','layers')],
+      TAB_3:[('municipal-map','Mapa Polski','Wybierz obszar','map'),('municipal-profile','Profil finansowy','Wyniki wybranej jednostki','grid')],
+      TAB_7:[('bill-total','Rachunek','Kwota na mieszkańca','wallet'),('bill-funding','Finansowanie','Dochody a wydatki','scale'),('bill-structure','Cele wydatków','Struktura COFOG','grid')],
+      TAB_8:[], TAB_4:[]}
+    paths={'scale':'M12 3v18M5 7h14M5 7l-4 8h8L5 7m14 0-4 8h8l-4-8M7 21h10', 'wallet':'M3 6h18v13H3zM3 6l14-4v4M16 11h5v4h-5z', 'layers':'M12 3 2 9l10 6 10-6-10-6M2 13l10 6 10-6M2 17l10 6 10-6','trend':'M3 20V4m0 16h18M5 15l5-5 4 3 7-8m-5 0h5v5','percent':'M5 19 19 5M7 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4M17 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4','grid':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','map':'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17M15 5v17'}
+    tiles=[]
+    for i,(anchor,heading,detail,icon) in enumerate(topics.get(tab,[])):
+        vector=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{paths[icon]}"/></svg>'
+        import base64
+        # Kolor ikony jest jawny w SVG; nie zależy od sanitizacji HTML.
+        vector=vector.replace('currentColor', (['#9cb7ff','#f4a8ba','#f7cf80','#80dec9'] if st.session_state.get('theme')=='dark' else ['#3157b8','#d05a7a','#b37b17','#209b86'])[i%4])
+        uri='data:image/svg+xml;base64,'+base64.b64encode(vector.encode()).decode()
+        tiles.append(f'<a class="pob66-topic pob66-t{i}" href="#pob65-{anchor}"><img src="{uri}" alt=""><div><strong>{escape(heading)}</strong><small>{escape(detail)}</small></div><span aria-hidden="true">↗</span></a>')
+    art='<div class="pob66-topics">'+''.join(tiles)+'</div>' if tiles else ''
+    st.html(f'<section class="pob66-hero {"pob66-compact" if not tiles else ""}"><div class="pob66-intro"><div class="pob-page-kicker">{escape(kicker)}</div><h1 class="pob-page-title">{escape(title)}</h1><p class="pob-page-desc">{escape(lead)}</p></div>{art}</section>')
 
 
 def pob_filter_header(text, label="Ustawienia analizy"):
@@ -3901,9 +3973,9 @@ with pob_banner.container(key="site_nav"):
                 'alt="Polski Obserwator Budżetowy" width="220" height="66" loading="eager"></div>', unsafe_allow_html=True
             )
         with c_palette:
-            st.selectbox('Paleta projektu', list(range(30)), index=_pob64_idx, key='pob64_palette',
+            st.selectbox('Paleta projektu', list(range(31)), index=_pob64_idx, key='pob64_palette',
                 format_func=lambda i: POB_PORTAL_PALETTES[i]['id']+' · '+POB_PORTAL_PALETTES[i]['name'],
-                label_visibility='collapsed',help='Wybierz jeden z 30 projektów kolorystycznych. Dane pozostają bez zmian.')
+                label_visibility='collapsed',help='Styl 03 z galerii portali lub jedna z 30 dodatkowych palet. Dane pozostają bez zmian.')
         with c_theme:
             st.button("☾  Ciemny" if st.session_state.theme == "light" else "☀  Jasny",
                       key="nav_theme", use_container_width=True,
@@ -4398,15 +4470,17 @@ _pob64_css_vars = {'__BG__':P['bg'],'__PAPER__':P['card'],'__LINE__':P['border']
     '__ACTIVE__':active_key,'__ONACCENT__':'#101827' if _pob64_dark else '#ffffff'}
 for _k,_v in _pob64_css_vars.items():_pob64_css=_pob64_css.replace(_k,_v)
 st.html(_pob64_css)
+st.html("<style>\n/* V66 — styl 03: życie i wspólne pieniądze, pełnowymiarowy portal danych */\n.stApp .st-key-pob_banner.st-key-pob_banner{background:var(--v64-bg)!important;padding:14px clamp(16px,3vw,64px) 18px!important;}\n.stApp .st-key-pob_banner.st-key-pob_banner .st-key-pob_header{background:transparent!important;}\n.stApp .st-key-pob_banner.st-key-pob_banner .st-key-pob64_hero{background:var(--v64-paper)!important;border-radius:26px!important;padding:clamp(20px,3.2vw,48px)!important;}\n.stApp .st-key-pob_banner.st-key-pob_banner .st-key-pob64_hero:after{display:none!important;}\n.stApp .pob66-hero{display:grid;grid-template-columns:1.04fr 1fr;gap:clamp(20px,3.2vw,54px);align-items:center;}\n.stApp .pob66-hero.pob66-compact{display:block;}\n.stApp .pob66-hero .pob-page-title{font-size:clamp(30px,3.65vw,58px)!important;line-height:1.08!important;letter-spacing:-.05em!important;margin:12px 0 14px!important;font-weight:780!important;}\n.stApp .pob66-hero .pob-page-desc{font-size:clamp(14px,1.2vw,18px)!important;line-height:1.65!important;margin:0!important;}\n.stApp .pob66-topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:0 0 14px;}\n.stApp .pob66-topic{display:flex;flex-direction:column;justify-content:space-between;gap:10px;position:relative;min-height:132px;border-radius:20px;padding:18px 22px;text-decoration:none!important;color:var(--v64-ink)!important;background:color-mix(in srgb,var(--tile) 15%,var(--v64-paper));border:1px solid color-mix(in srgb,var(--tile) 22%,var(--v64-paper));transition:box-shadow .16s ease,filter .16s ease;}\n.stApp .pob66-topic:hover{filter:brightness(.98);box-shadow:0 6px 18px #17243a12;}\n.stApp .pob66-topic:nth-child(even){transform:translateY(14px);}\n.stApp .pob66-topic img{width:26px;height:26px;object-fit:contain;}\n.stApp .pob66-topic strong{display:block;font-size:clamp(16px,1.5vw,22px);line-height:1.2;letter-spacing:-.025em;}\n.stApp .pob66-topic small{display:block;font-size:12px;line-height:1.4;margin-top:6px;color:var(--v64-muted);}\n.stApp .pob66-topic>span{position:absolute;right:15px;top:15px;color:var(--v64-muted);font-size:19px;}\n.stApp .pob66-t0{--tile:#3157b8}.stApp .pob66-t1{--tile:#d05a7a}.stApp .pob66-t2{--tile:#f0b548}.stApp .pob66-t3{--tile:#209b86}\n.stApp .pob65-outline{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:12px 18px;border-radius:18px;}\n.stApp .pob65-outline h3{margin:0 12px 0 0!important;font-size:14px!important;}\n.stApp .pob65-outline .pob65-overline,.stApp .pob65-outline .pob65-outline-foot{display:none;}\n.stApp .pob65-outline a{border:0!important;border-radius:10px;background:var(--v64-soft);padding:8px 12px;}\n.stApp .pob65-insight{border-radius:16px;border:1px solid var(--v64-line);border-left:4px solid var(--v64-b);padding:15px 18px;}\n.stApp :is([class*='st-key-pob_visual_'],.kpi-card,[class*='st-key-panel_']){border-radius:22px!important;}\n.stApp:has(.st-key-pob65_full_debt) .st-key-pob64_hero{padding:10px 24px!important;}\n.stApp:has(.st-key-pob65_full_debt) .pob66-hero .pob-page-title{font-size:clamp(25px,2.4vw,36px)!important;margin:4px 0!important;}\n.stApp:has(.st-key-pob65_full_debt) .pob66-hero .pob-page-desc{font-size:14px!important;}\n/* Game surface: animated command center, visual stages, no CSS on other charts */\n.stApp .game65-hero{background:radial-gradient(ellipse at 85% 0%,#3157b8a0,transparent 58%),radial-gradient(ellipse at 0% 100%,#209b8650,transparent 55%),#17243a;border-color:#51648c;border-radius:28px;padding:clamp(20px,3vw,42px);}\n.stApp .game66-dash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid #ffffff25;padding-top:18px;margin-top:20px;}\n.stApp .game66-dash>div{background:#ffffff0b;border:1px solid #ffffff20;border-radius:15px;padding:14px;}\n.stApp .game66-dash small{display:block;font-size:10px;letter-spacing:.08em;color:#d4dcee;font-weight:700;}\n.stApp .game66-dash b{display:block;font-size:clamp(15px,2vw,24px);color:#fff;margin-top:6px;font-variant-numeric:tabular-nums;}\n.stApp .game66-step-caption{font-size:13px;color:var(--v64-muted);font-weight:650;}\n.stApp .game66-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}\n.stApp .game66-steps>div{padding:14px;border:1px solid var(--v64-line);border-radius:16px;background:var(--v64-paper);color:var(--v64-muted);display:flex;flex-direction:column;gap:5px;min-width:0;}\n.stApp .game66-steps>div span{font-size:11px;font-weight:800;letter-spacing:.11em;}\n.stApp .game66-steps>div b{font-size:14px;line-height:1.25;overflow-wrap:anywhere;}\n.stApp .game66-steps>div.current{background:var(--v64-soft);border-color:var(--v64-a);color:var(--v64-ink);box-shadow:inset 0 3px var(--v64-a);animation:game65-in .22s ease-out;}\n.stApp .game66-steps>div.visited{background:var(--v64-soft2);}\n.stApp [class*='st-key-game65_lever_']{border-radius:20px!important;padding:20px!important;border-top:3px solid var(--v64-b)!important;}\n.stApp .st-key-game66_actions{border:1px solid var(--v64-line);background:var(--v64-paper);padding:14px;border-radius:16px;}\n.stApp .game66-result{padding:20px;border-radius:20px;background:var(--v64-soft2);border:1px solid var(--v64-line);animation:game65-in .3s ease-out;}\n.stApp .game66-result strong{font-size:22px;color:var(--v64-ink);}.stApp .game66-result p{font-size:14px;color:var(--v64-muted);margin:5px 0 0;}\n@media(max-width:900px){.stApp .pob66-hero{grid-template-columns:1fr;gap:18px;}.stApp .pob66-topic:nth-child(even){transform:none;}.stApp .pob66-topics{padding:0;}}\n@media(max-width:560px){.stApp .pob66-topic{min-height:105px;padding:12px;gap:6px;border-radius:14px;}.stApp .pob66-topic>span{display:none;}.stApp .pob66-topic small{font-size:11px;}.stApp .game66-dash,.stApp .game66-steps{grid-template-columns:repeat(2,minmax(0,1fr));}.stApp .game66-dash>div:last-child{grid-column:1/-1;}}\n@media(prefers-reduced-motion:reduce){.stApp .game66-steps>div.current,.stApp .game66-result{animation:none!important;}.stApp .pob66-topic{transition:none!important;}}\n</style>")
+st.html("<style>.stApp .game65-bars .game66-coverage{display:flex!important;align-items:center;justify-content:flex-start!important;gap:14px;margin-top:16px;}.stApp .game66-ring{flex:0 0 86px;width:86px;height:86px;border-radius:50%;background:conic-gradient(#63d6b7 var(--coverage),#ffffff22 0);display:grid;place-items:center;position:relative;}.stApp .game66-ring:before{content:'';position:absolute;inset:8px;background:#1a2c46;border-radius:50%;}.stApp .game66-ring span{position:relative;font-size:15px;font-weight:800;color:#fff;}.stApp .game66-coverage p{max-width:250px;line-height:1.45;}.stApp .game66-coverage p b{color:#f5f7ff;}</style>")
 
 PAGE_INTROS = {
-    TAB_1: ('Stan Budżetu', 'Budżet państwa to roczny plan dochodów i wydatków Rzeczypospolitej Polskiej. Określa, skąd państwo pozyskuje środki i na co je przeznacza – od bezpieczeństwa i administracji po świadczenia oraz inwestycje. Ma znaczenie dla jakości usług publicznych, rozwoju kraju i stabilności finansów. Na tej zakładce sprawdzisz wykonanie budżetu, dochody, wydatki, saldo oraz strukturę i zmiany w czasie w wybranych latach.'),
-    TAB_3: ('Finanse samorządów', 'Samorządy finansują lokalne usługi, szkoły, drogi i inwestycje. Wybierz lata, a następnie poziom mapy: województwo, powiat, gminę lub miasto. Kliknij jednostkę, aby poznać jej dochody, wydatki i wynik budżetu obok mapy. Na poziomie powiatu i województwa mapa pokazuje sumy budżetów gmin, nie budżety starostw ani urzędów marszałkowskich.'),
-    TAB_4: ('Zaprojektuj budżet', 'Decyzje o podatkach i wydatkach wpływają na wynik budżetu państwa. Wybierz misję, testuj decyzje o dochodach i wydatkach, obserwuj wynik i porównuj własne projekty. Model pokazuje roczne skutki finansowe względem wykonania 2025 r., a nie prognozę gospodarki.'),
-    TAB_5: ('Eurostat COFOG', 'Na co przeznaczane są środki publiczne w Polsce? COFOG dzieli wydatki całego sektora instytucji rządowych i samorządowych na dziesięć funkcji. Najpierw poznasz ich skalę i strukturę, następnie zmiany w czasie, a na końcu szczegóły wybranego obszaru. Dane Eurostatu pozwalają spojrzeć na kwoty, udział w wydatkach oraz relację do PKB.'),
-    TAB_6: ('Finanse Publiczne', 'Finanse publiczne obejmują szerszy zakres niż sam budżet państwa. Na tej zakładce zobaczysz dochody, wydatki, saldo oraz dług sektora instytucji rządowych i samorządowych (S.13) według ESA 2010. Porównasz je z budżetem państwa i nominalnym PKB, aby lepiej zrozumieć skalę finansów publicznych oraz ich zmiany w czasie.'),
-    TAB_7: ('Twój rachunek od Państwa', 'Wydatki publiczne finansują m.in. usługi, świadczenia i inwestycje. Ta zakładka przelicza ich wartość na mieszkańca lub gospodarstwo domowe, dzięki czemu łatwiej zrozumieć skalę poszczególnych zadań państwa. Wybierz rok, liczbę osób i okres prezentacji. To średnia statystyczna, a nie indywidualny podatek lub rachunek.'),
-    TAB_8: ('Licznik długu', 'Szacowane zadłużenie Polski oraz koszt jego obsługi. Liczniki bazują na danych urzędowych i nie są pomiarem w czasie rzeczywistym.'),
+    TAB_1: ('Jak państwo finansuje swoje zadania?', 'Najpierw zobacz bilans budżetu państwa: ile wpłynęło, ile wydano i jaka jest różnica. Następnie odkryj źródła dochodów, części budżetowe, wykonanie planu i zmiany w czasie. Kwoty pokazujemy w mld zł, bez sprowadzania ich do domowego budżetu.'),
+    TAB_6: ('Budżet państwa to nie wszystkie finanse publiczne.', 'Samorządy, instytucje rządowe i fundusze ubezpieczeń społecznych tworzą szerszy sektor (S.13). Porównaj ich łączne dochody, wydatki, saldo oraz dług EDP z budżetem państwa i wielkością gospodarki.'),
+    TAB_5: ('Na co przeznaczamy publiczne pieniądze?', 'COFOG pokazuje cel wydatku, niezależnie od instytucji, która go ponosi. Zobacz skalę dziesięciu funkcji publicznych, ich historię i szczegółowy podział. Struktura dotyczy ostatniego wybranego roku, trendy całego zakresu.'),
+    TAB_3: ('Finanse publiczne mają także lokalny wymiar.', 'Wybierz okres i wskaźnik, a następnie kliknij obszar mapy. Przejdź od województwa do powiatu i gminy lub miasta. Sumy gmin na poziomie powiatu i województwa nie oznaczają odrębnych budżetów tych jednostek.'),
+    TAB_7: ('Ile wydatków publicznych przypada na mieszkańca?', 'Przelicz wydatki sektora na osobę, wybraną liczbę osób lub okres. Porównaj źródła finansowania i cele wydatków. To statystyczna średnia, a nie osobisty podatek ani rachunek do zapłaty.'),
+    TAB_8: ('Dług publiczny i koszt odsetek', 'Szacunek oparty na danych urzędowych. Liczniki nie są pomiarem w czasie rzeczywistym.'),
+    TAB_4: ('Podejmij decyzje. Zobacz ich konsekwencje.', 'Zaprojektuj własny budżet państwa na bazie wykonania 2025 r. Wybierz misję i przejdź przez trzy obszary decyzji. Model pokazuje statyczne skutki finansowe, nie prognozę gospodarki.'),
 }
 
 # V64: kolejność dokumentu: nawigacja → główne filtry → baner narracyjny → dane.
@@ -4420,7 +4494,7 @@ with pob_banner.container(key="pob64_hero"):
         TAB_7: 'Finanse publiczne · Rachunek', TAB_8: 'Finanse publiczne · Zadłużenie',
     }
     _pob64_titles = {TAB_1:'Jak wygląda budżet państwa?', TAB_6:'Jak wyglądają finanse całego sektora publicznego?', TAB_5:'Na jakie cele przeznaczamy środki publiczne?', TAB_3:'Jak wyglądają finanse samorządów?', TAB_7:'Co oznaczają wydatki publiczne dla mieszkańca?', TAB_8:'Ile wynosi dług publiczny?', TAB_4:'Jak decyzje zmieniają budżet państwa?'}
-    pob_page_shell(_pob64_titles[st.session_state.current_tab], PAGE_INTROS[st.session_state.current_tab][1], kicker=_page_kickers[st.session_state.current_tab])
+    pob_page_shell(PAGE_INTROS[st.session_state.current_tab][0], PAGE_INTROS[st.session_state.current_tab][1], kicker=_page_kickers[st.session_state.current_tab])
 
 if st.session_state.current_tab == TAB_1:
     wybrany_typ = "Wszystkie"
@@ -4741,13 +4815,10 @@ def pob65_render_page():
 _tab65=st.session_state.current_tab
 if _tab65 in POB65_OUTLINE:
     with st.container(key='pob65_guide_layout'):
-        _rail65,_content65=st.columns([.95,5.25],gap='medium',vertical_alignment='top')
-        with _rail65:
-            with st.container(key='pob65_outline_col'):
-                pob65_outline(_tab65)
-        with _content65:
-            with st.container(key='pob65_content'):
-                pob65_render_page()
+        with st.container(key='pob65_outline_col'):
+            pob65_outline(_tab65)
+        with st.container(key='pob65_content'):
+            pob65_render_page()
 else:
     with st.container(key='pob65_full_'+('debt' if _tab65==TAB_8 else 'game' if _tab65==TAB_4 else 'map')):
         pob65_render_page()
