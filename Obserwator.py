@@ -4533,7 +4533,9 @@ PAGE_INTROS = {
 # V64: kolejność dokumentu: nawigacja → główne filtry → baner narracyjny → dane.
 pob_header = pob_banner.container(key="pob_header")
 _overview_filter_col = pob_header
-with pob_banner.container(key="pob64_hero") as _pob68_hero_slot:
+# Zachowaj DeltaGenerator, nie wartość zwracaną przez __enter__().
+_pob68_hero_slot = pob_banner.container(key="pob64_hero")
+with _pob68_hero_slot:
     _page_kickers = {
         TAB_SUMMARY: 'Polska · najważniejsze liczby',
         TAB_1: 'Budżet państwa · Polska',
