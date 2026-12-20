@@ -937,6 +937,21 @@ svg{display:block;width:100%;overflow:visible}
 #slider{width:100%;accent-color:var(--accent);margin:8px 0}
 @media(max-width:720px){main{grid-template-columns:100%;gap:7px;padding:14px}h1{font-size:min(7.8vw,48px);margin:5px 0}footer{padding-top:9px}footer small{font-size:11px}footer b{font-size:clamp(12px,3.8vw,18px)}#history{height:88px}#dial svg{max-height:120px}.flowPanel svg{height:106px}header{font-size:16px}button{padding:6px 9px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+body.counter77 main{gap:10px 4%;padding:clamp(16px,2vw,32px);grid-template-rows:auto 1fr auto}
+.counter77 footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border:0;padding:0}
+.counter77 footer>div,.counter77 footer>div:first-child{padding:16px;display:flex;align-items:center;justify-content:space-between;gap:4px;box-shadow:0 3px 6px #16375b06,inset 0 1px #ffffff18;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--t) 5%,var(--paper));min-height:110px}
+.counter77 footer svg{width:24%;max-width:106px;flex-shrink:0;color:var(--t)}
+.counter77 footer b{font-size:clamp(16px,1.58vw,30px);margin-top:5px;line-height:1.15;overflow-wrap:anywhere}
+.counter77 footer small{font-weight:550}
+.counter77 .hand{transform-origin:56px 39px;animation:rotate77 12s linear infinite}
+.counter77 .sun{animation:rise77 5s ease-in-out infinite alternate}
+.counter77 #focus{animation:pulse77 2.4s ease-in-out infinite}
+.counter77.freeze *{animation-play-state:paused!important}
+@keyframes rotate77{to{transform:rotate(360deg)}}
+@keyframes rise77{from{transform:translateY(12px)}to{transform:translateY(-3px)}}
+@keyframes pulse77{50%{stroke-width:5}}
+@media(max-width:980px){.counter77 footer>div,.counter77 footer>div:first-child{padding:10px}.counter77 footer{gap:6px}.counter77 footer svg{width:20%}}
+@media(max-width:720px){body.counter77 main{grid-template-rows:auto auto 1fr auto;padding:12px;gap:7px}.counter77 footer{grid-template-columns:1fr}.counter77 footer>div,.counter77 footer>div:first-child{padding:5px 12px;min-height:58px;border-radius:13px;flex-direction:row-reverse}.counter77 footer section{flex:1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 6px}.counter77 footer svg{width:46px}.counter77 footer b{margin:0}.counter77 footer small{font-size:12px}.counter77 h1{font-size:min(7.7vw,46px)}}
 </style><main><header><span id="title"></span><button id="action"></button></header>
 <section><label id="tag"></label><h1 id="total"></h1><p id="note"></p></section><section id="plot"></section><footer id="stats"></footer></main>
 <script>
@@ -961,20 +976,32 @@ plot.innerHTML='<div class="flowPanel"><div><small>Dochody</small><b>'+f(a)+'</b
 $('stats').innerHTML=stat('Pokrycie wydatków',fmt(100*a/b,1)+'%')+stat('Zmienione pozycje',d.changed+' / 13')+stat('Warunki misji',d.score);
 }btn.onclick=()=>{unit=!unit;refresh()};refresh()
 }else{
+document.body.classList.add('counter77');
 const debt=d.kind==='debt',rate=debt?d.rate:d.amount/31536000;
 $('title').textContent=debt?'Dług publiczny':'Odsetki od długu';
 $('tag').textContent=debt?'Szacunek • miara unijna EDP':'Plan 2026 • narastająco';
 let paused=false;
+const people=d.people,period=d.period,unit=['sekundę','minutę','godzinę'][period],factor=[1,60,3600][period];
+const svg=body=>'<svg aria-hidden="true" viewBox="0 0 112 78" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>';
+const disc='<circle cx="56" cy="39" r="36" fill="currentColor" opacity=".07" stroke="none"/>';
+const human=(x,y,k)=>'<g transform="translate('+x+' '+y+') scale('+k+')"><circle cy="-12" r="7" fill="var(--paper)"/><path d="M-13 18v-6a13 13 0 0 1 26 0v6Z" fill="var(--paper)"/></g>';
+const group=svg(disc+Array.from({length:people},(_,i)=>human(56+(i-(people-1)/2)*Math.min(28,85/people),41,Math.min(1.34,3.8/people))).join(''));
+const time=svg(disc+'<circle cx="56" cy="39" r="27"/>'+Array.from({length:12},(_,i)=>'<path d="M56 16v3" transform="rotate('+30*i+' 56 39)"/>').join('')+'<path d="M45 32l11 7 11 4"/><path class="hand" d="M56 39V21"/><circle cx="56" cy="39" r="2" fill="currentColor"/>');
+const city=svg('<circle class="sun" cx="77" cy="28" r="16" stroke="none" fill="#ecaa46"/><path fill="currentColor" opacity=".14" stroke="none" d="M6 64V42H22V27H33V51H45V20H61V41H80V33H98V64Z"/><path d="M5 65H107M13 64V47H31V64M36 64V33H42V23H47V13H53V23H58V33H64V64M50 13V5M72 64V44L90 38V64M96 64V51H103V64M45 39V58M55 39V58M80 49V58M21 53V58"/>');
+function card(id,caption,art,c){return '<div style="--t:'+c+'"><section><small>'+caption+'</small><b id="'+id+'"></b></section>'+art+'</div>'}
+$('stats').innerHTML=card('group',(debt?'':'Rocznie · ')+(people===1?'Na mieszkańca':'Na '+people+' os.'),group,teal)+card('pace',(debt?'Zmiana':'Średnio')+' na '+unit,time,accent)+card('daily',debt?'Zmiana na dobę':'Średnio na dobę',city,blue);
 function tick(){
 if(paused)return;
 let now=Date.now(),elapsed=Math.max(0,(now-d.start)/1000),cap=180*86400,frac=Math.max(0,Math.min(1,elapsed/31536000)),value=debt?Math.max(0,d.amount+rate*Math.min(cap,elapsed)):d.amount*frac;
 amount(fmt(value),'zł');
-$('note').textContent=debt?(elapsed>=cap?'Szacunek zatrzymany po 180 dniach. ':'Tempo z ostatniego kwartału. ')+'Ostatni odczyt z '+d.date+' wynosił '+fmt(d.amount/1e9,1)+' mld zł.':(frac===1?'Pełna kwota rocznego planu.':'Roczny koszt rozłożony równomiernie od 1 stycznia. Faktyczne płatności są nieregularne.');
-$('stats').innerHTML=stat(debt?'Na mieszkańca':'Rocznie / os.',fmt((debt?value:d.amount)/d.pop)+' zł')+stat(debt?'Zmiana / s':'Średnio / s',fmt(rate)+' zł')+stat(debt?'Zmiana / dobę':'Średnio / dobę',fmt(rate*86400)+' zł');
+$('note').textContent=debt?((elapsed>=cap?'Limit 180 dni · ':'')+'EDP · '+d.date+' · '+fmt(d.amount/1e9,1)+' mld zł'):'Od 1 stycznia 2026 · D.41';
+$('group').textContent=fmt((debt?value:d.amount)*people/d.pop)+' zł';
+$('pace').textContent=fmt(rate*factor)+' zł';
+$('daily').textContent=fmt(rate*86400)+' zł';
 if(!debt){$('arc').setAttribute('stroke-dasharray',frac+' 1');$('percent').textContent=fmt(100*frac,1)+'%'}
-if(elapsed>=(debt?cap:31536000)){btn.hidden=true}
+
 }
-btn.textContent='Ⅱ  Pauza';btn.onclick=()=>{paused=!paused;btn.textContent=paused?'▶  Wznów':'Ⅱ  Pauza';btn.setAttribute('aria-pressed',paused);tick()};
+btn.textContent='Ⅱ  Pauza';btn.onclick=()=>{paused=!paused;document.body.classList.toggle('freeze',paused);btn.textContent=paused?'▶  Wznów':'Ⅱ  Pauza';btn.setAttribute('aria-pressed',paused);tick()};
 if(debt){
 let a=d.series,N=a.length-1,lo=Math.min(...a.map(r=>r[1])),hi=Math.max(...a.map(r=>r[1])),x=i=>6+388*(a[i][2]-a[0][2])/(a[N][2]-a[0][2]),y=i=>106-96*(a[i][1]-lo)/(hi-lo||1),path=a.map((r,i)=>(i?'L':'M')+x(i)+' '+y(i)).join(' ');
 plot.innerHTML='<div class="row"><small id="period"></small><b id="read"></b></div><svg id="history" viewBox="0 0 400 120" preserveAspectRatio="none" role="img" aria-label="Historia długu EDP"><defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="'+red+'" stop-opacity=".18"/><stop offset="1" stop-color="'+red+'" stop-opacity="0"/></linearGradient></defs><path d="M6 10H394 M6 58H394 M6 106H394" stroke="var(--line)" stroke-dasharray="3 4"/><path d="'+path+'V120H6Z" fill="url(#wash)"/><path class="draw" pathLength="1" d="'+path+'" stroke="'+red+'" stroke-width="3" vector-effect="non-scaling-stroke" fill="none"/>'+a.map((r,i)=>'<circle cx="'+x(i)+'" cy="'+y(i)+'" r="3" fill="'+red+'"/>').join('')+'<circle id="focus" r="6" stroke="var(--paper)" stroke-width="2" fill="'+red+'"/></svg><div class="row"><small>'+a[0][0]+'</small><small>'+a[N][0]+'</small></div>';
@@ -1723,40 +1750,59 @@ def pob_show_debt():
     historical={str(y)+'-Q4':v[2]/1000 for y,v in POB_FISCAL.items()}
     historical.update(quarters)
     series76=[[k,v,pob_quarter_end(k).timestamp()] for k,v in sorted(historical.items())]
-    with st.container(key='debt76'):
-        render76(P,kind='debt',amount=quarters[last]*1e9,rate=rate,start=anchor.timestamp()*1000,
-                 date=anchor.strftime('%d.%m.%Y'),pop=pop,series=series76)
-        st.caption(f"Źródło odczytu EDP · {source}   |   PDP na 30.06.2026 · 2 147,8 mld zł   |   EDP / PKB w 2025 r. · {pl(100*POB_FISCAL[2025][2]/POB_FISCAL[2025][3],1)}%")
-        with st.expander('Jak czytać licznik · objaśnienia',expanded=False):
-            pob_visual_note(f'Podstawa: {source}, {anchor:%d.%m.%Y}. Zmiana między {prev} i {last} rozłożona równomiernie na sekundy; ekstrapolacja zatrzymuje się po 180 dniach. Na mieszkańca = dług ÷ ludność na koniec 2025. To szacunek, nie pomiar na żywo ani osobiste zobowiązanie.')
-            pob_visual_note('EDP (Excessive Deficit Procedure) — unijna miara skonsolidowanego długu brutto sektora instytucji rządowych i samorządowych (S.13): depozyty, papiery dłużne, kredyty i pożyczki według wartości nominalnej. Bez zobowiązań wewnątrz sektora i bez odliczania aktywów. Wartość referencyjna UE: 60% PKB.')
-            pob_visual_note('PDP (państwowy dług publiczny) — krajowa miara zobowiązań sektora finansów publicznych, zgodnie z art. 72–73 ustawy o finansach publicznych. Obejmuje m.in. papiery dłużne, pożyczki, depozyty i wymagalne zobowiązania. Konstytucyjny limit: 60% PKB. EDP ma inny zakres, m.in. obejmuje odpowiednio klasyfikowane fundusze BGK i operacje PFR. Nie sumuje się obu miar.')
-        with st.expander('Historia długu i dodatkowe dane',expanded=False):
-            historical={str(y)+'-Q4':v[2]/1000 for y,v in POB_FISCAL.items()}; historical.update(quarters)
+
+    y=2026
+    amount=POB_INTEREST_MLD[y]
+    with pob_header:
+        st.html('<div class="pob71-filter-heading"><b>Przeliczniki</b></div>')
+        left,right=st.columns(2)
+        people=left.selectbox('Liczba osób',list(range(1,7)),format_func=lambda n:f'{n} os.',key='people77')
+        period=right.selectbox('Tempo zmian',['Na sekundę','Na minutę','Na godzinę'],key='time77')
+    def counter(kind,**values):
+        with st.container(key='display77_'+kind):
+            st.html("""<style>
+            .stApp [class*="st-key-display77_"]{container-type:inline-size}
+            .stApp [class*="st-key-display77_"] iframe{height:426px!important;border:none!important}
+            @container (max-width:720px){.stApp [class*="st-key-display77_"] iframe{height:554px!important}}
+            </style>""")
+            components.html(studio76(P,dict(kind=kind,people=people,period=['Na sekundę','Na minutę','Na godzinę'].index(period),pop=pop,**values)),height=554,scrolling=False)
+    counter('debt',amount=quarters[last]*1e9,rate=rate,start=anchor.timestamp()*1000,date=anchor.strftime('%d.%m.%Y'),series=series76)
+    counter('interest',amount=amount*1e9,start=datetime(y,1,1,tzinfo=timezone.utc).timestamp()*1000)
+    with pob_visual_panel():
+        st.subheader('Dług i odsetki w liczbach')
+        a,b,c,d=st.columns(4)
+        a.metric('PDP · 30.06.2026','2 147,8 mld zł')
+        b.metric('EDP / PKB · 2025',pl(100*POB_FISCAL[2025][2]/POB_FISCAL[2025][3],1)+'%')
+        c.metric('Odsetki / PKB · plan 2026',pl(100*amount/4154.807,2)+'%')
+        d.metric('Odsetki na osobę · miesiąc',pl(amount*1e9/12/pop,0)+' zł')
+        a,b=st.columns(2)
+        with a:
+            st.markdown('**Dług EDP · mld zł**')
             series=pd.DataFrame(sorted(historical.items()),columns=['Okres','Dług EDP (mld zł)'])
             series['Data']=[pob_quarter_end(p).date() for p in series.Okres]
             fig=px.line(series,x='Data',y='Dług EDP (mld zł)',markers=True,color_discrete_sequence=['#dc4056'],hover_data=['Okres'])
-            show_fig(style_fig(fig,h=300),'Stan długu EDP na koniec roku lub kwartału. Na zmianę wpływają deficyt, operacje finansowe i wycena walut. Kwoty nominalne. GUS, MF, Eurostat.',card=False)
-            pob_visual_note('Porównanie na 30.06.2026: EDP 2 598,3 mld zł, PDP 2 147,8 mld zł; różnica 450,5 mld zł wynika z zakresu jednostek, instrumentów i zasad wyceny. MF.')
-            st.markdown('**Uprawnienia emerytalno-rentowe ZUS (ADL)** · 6 783,5 mld zł na 31.12.2021 ('+pl(6783.5e9/(POB_POP[2021]*1000),0)+' zł na mieszkańca w 2021). Wartość bieżąca nabytych uprawnień, zależna m.in. od dyskonta i demografii. Nie jest długiem EDP/PDP i nie jest z nim sumowana.')
-        with st.expander('Źródła danych',expanded=False):
-            st.caption(f'[MF]({POB_DEBT_MF}) · [Eurostat]({POB_DEBT_EU}) · [GUS – emerytury]({POB_PENSION_GUS}) · [Ustawa o finansach publicznych](https://eli.gov.pl/eli/DU/2009/1240/ogl) · [Rozporządzenie 479/2009](https://eur-lex.europa.eu/legal-content/PL/TXT/?uri=CELEX:32009R0479) · [FOR]({POB_DEBT_FOR})')
-
-    with st.container(key='interest76'):
-        y=2026
-        amount=POB_INTEREST_MLD[y]
-        render76(P,kind='interest',amount=amount*1e9,start=datetime(y,1,1,tzinfo=timezone.utc).timestamp()*1000,pop=pop)
-        st.caption(f"Odsetki w 2025 r. · {pl(POB_INTEREST_MLD[2025],3)} mld zł   |   Plan 2026 · {pl(100*amount/4154.807,2)}% PKB   |   Miesięcznie na osobę · {pl(amount*1e9/12/pop,0)} zł")
-        with st.expander('Jak czytać licznik · objaśnienia',expanded=False):
-            st.caption('Dla porównania: wykonanie odsetek w 2025 r. — '+pl(POB_INTEREST_MLD[2025],3)+' mld zł. Pełny szereg znajduje się w historii poniżej.')
-            pob_visual_note('Odsetki (D.41) to koszt korzystania z pożyczonego kapitału, bez jego spłaty. Dane obejmują cały sektor S.13, po wyłączeniu odsetek wewnątrz sektora, w ujęciu memoriałowym. Koszty zależą od wielkości długu, oprocentowania i refinansowania.')
-            pob_visual_note('2025 to wykonanie, 2026 plan. Licznik planu narastającego rozkłada roczną kwotę równomiernie w czasie; rzeczywiste płatności są nierównomierne. Koszt na mieszkańca opiera się na ludności na koniec 2025, a relacja do PKB na danych tego samego roku.')
-        with st.expander('Historia kosztów odsetkowych',expanded=False):
+            st.plotly_chart(style_fig(fig,h=310),use_container_width=True,theme=None,key='hist77')
+        with b:
+            st.markdown('**Odsetki · mld zł**')
             hist=pd.DataFrame([{'Rok':str(vy),'Odsetki (mld zł)':v,'Status':'Plan' if vy==2026 else 'Wykonanie'} for vy,v in POB_INTEREST_MLD.items()])
             fig=px.bar(hist,x='Rok',y='Odsetki (mld zł)',color='Status',text_auto='.1f',color_discrete_map={'Wykonanie':'#c4152f','Plan':'#d97706'})
-            show_fig(style_fig(fig,legend_top=True,h=300),'Roczne odsetki D.41 sektora S.13. Czerwony = wykonanie, pomarańczowy = plan. Odsetki są już częścią wydatków sektora. Eurostat.',card=False)
+            st.plotly_chart(style_fig(fig,legend_top=True,h=310),use_container_width=True,theme=None,key='cost77')
+    with st.container(key='notes77'):
+        st.subheader('Objaśnienia i źródła')
+        with st.expander('Dług i przeliczniki'):
+            pob_visual_note('Dla grupy osób mnożymy kwotę na mieszkańca przez wybraną liczbę osób. Tempo zmian dotyczy całej Polski. Pauza zatrzymuje widok, a wznowienie przywraca bieżący szacunek.')
+            pob_visual_note(f'Podstawa: {source}, {anchor:%d.%m.%Y}. Zmiana między {prev} i {last} rozłożona równomiernie na sekundy; ekstrapolacja zatrzymuje się po 180 dniach. Na mieszkańca = dług ÷ ludność na koniec 2025. To szacunek, nie pomiar na żywo ani osobiste zobowiązanie.')
+            pob_visual_note('EDP (Excessive Deficit Procedure) — unijna miara skonsolidowanego długu brutto sektora instytucji rządowych i samorządowych (S.13): depozyty, papiery dłużne, kredyty i pożyczki według wartości nominalnej. Bez zobowiązań wewnątrz sektora i bez odliczania aktywów. Wartość referencyjna UE: 60% PKB.')
+            pob_visual_note('PDP (państwowy dług publiczny) — krajowa miara zobowiązań sektora finansów publicznych, zgodnie z art. 72–73 ustawy o finansach publicznych. Obejmuje m.in. papiery dłużne, pożyczki, depozyty i wymagalne zobowiązania. Konstytucyjny limit: 60% PKB. EDP ma inny zakres, m.in. obejmuje odpowiednio klasyfikowane fundusze BGK i operacje PFR. Nie sumuje się obu miar.')
+            pob_visual_note('Porównanie na 30.06.2026: EDP 2 598,3 mld zł, PDP 2 147,8 mld zł; różnica 450,5 mld zł wynika z zakresu jednostek, instrumentów i zasad wyceny. MF.')
+            st.markdown('**Uprawnienia emerytalno-rentowe ZUS (ADL)** · 6 783,5 mld zł na 31.12.2021 ('+pl(6783.5e9/(POB_POP[2021]*1000),0)+' zł na mieszkańca w 2021). Wartość bieżąca nabytych uprawnień, zależna m.in. od dyskonta i demografii. Nie jest długiem EDP/PDP i nie jest z nim sumowana.')
+        with st.expander('Odsetki i plan roczny'):
+            st.caption('Dla porównania: wykonanie odsetek w 2025 r. — '+pl(POB_INTEREST_MLD[2025],3)+' mld zł. Pełny szereg pokazuje wykres powyżej.')
+            pob_visual_note('Odsetki (D.41) to koszt korzystania z pożyczonego kapitału, bez jego spłaty. Dane obejmują cały sektor S.13, po wyłączeniu odsetek wewnątrz sektora, w ujęciu memoriałowym. Koszty zależą od wielkości długu, oprocentowania i refinansowania.')
+            pob_visual_note('2025 to wykonanie, 2026 plan. Licznik planu narastającego rozkłada roczną kwotę równomiernie w czasie; rzeczywiste płatności są nierównomierne. Koszt na mieszkańca opiera się na ludności na koniec 2025, a relacja do PKB na danych tego samego roku.')
             pob_visual_note('Średnio na minutę: '+pl(amount*1e9/((datetime(y+1,1,1)-datetime(y,1,1)).total_seconds()/60),0)+' zł; na godzinę: '+pl(amount*1e9/((datetime(y+1,1,1)-datetime(y,1,1)).total_seconds()/3600),0)+' zł.')
         with st.expander('Źródła danych',expanded=False):
+            st.caption(f'[MF]({POB_DEBT_MF}) · [Eurostat]({POB_DEBT_EU}) · [GUS – emerytury]({POB_PENSION_GUS}) · [Ustawa o finansach publicznych](https://eli.gov.pl/eli/DU/2009/1240/ogl) · [Rozporządzenie 479/2009](https://eur-lex.europa.eu/legal-content/PL/TXT/?uri=CELEX:32009R0479) · [FOR]({POB_DEBT_FOR})')
             st.caption(f'[Eurostat · notyfikacja EDP, tabela 1 (D.41), 07.10.2026]({POB_INTEREST_SOURCE})')
 
 
@@ -4622,7 +4668,7 @@ PAGE_INTROS = {
     TAB_5: ('Na co przeznaczamy publiczne pieniądze?', 'COFOG pokazuje cel wydatku, niezależnie od instytucji, która go ponosi. Zobacz skalę dziesięciu funkcji publicznych, ich historię i szczegółowy podział. Struktura dotyczy ostatniego wybranego roku, trendy całego zakresu.'),
     TAB_3: ('Finanse publiczne mają także lokalny wymiar.', 'Wybierz okres i wskaźnik, a następnie kliknij obszar mapy. Przejdź od województwa do powiatu i gminy lub miasta. Sumy gmin na poziomie powiatu i województwa nie oznaczają odrębnych budżetów tych jednostek.'),
     TAB_7: ('Ile wydatków publicznych przypada na mieszkańca?', 'Przelicz wydatki sektora na osobę, wybraną liczbę osób lub okres. Porównaj źródła finansowania i cele wydatków. To statystyczna średnia, a nie osobisty podatek ani rachunek do zapłaty.'),
-    TAB_8: ('Dług publiczny i koszt odsetek', 'Szacunek oparty na danych urzędowych. Liczniki nie są pomiarem w czasie rzeczywistym.'),
+    TAB_8: ('Licznik długu', 'Ile wynosi dług Polski i ile kosztują odsetki? Porównaj szacunek zadłużenia z ostatnim odczytem i sprawdź, jaka kwota przypada na wybraną liczbę osób.'),
     TAB_4: ('Podejmij decyzje. Zobacz ich konsekwencje.', 'Zaprojektuj własny budżet państwa na bazie wykonania 2025 r. Wybierz misję i przejdź przez trzy obszary decyzji. Model pokazuje statyczne skutki finansowe, nie prognozę gospodarki.'),
 }
 
@@ -4637,9 +4683,6 @@ with _pob71_banner:
                 _pob68_hero_slot=st.container(key="pob64_hero")
                 pob_header=st.container(key="pob_header")
             _pob72_metrics_slot=_pob72_right.container(key="pob71_summary_metrics")
-    elif _pob71_tab == TAB_8:
-        _pob68_hero_slot=None
-        pob_header=st.container(key="pob_header")
     else:
         _pob71_left,_pob71_right=st.columns([1.08,1],gap="large",vertical_alignment="top")
         _pob68_hero_slot=_pob71_left.container(key="pob64_hero")
@@ -5237,14 +5280,11 @@ elif _tab65 in POB65_OUTLINE:
         with st.container(key='pob65_content'):
             pob65_render_page()
 else:
-    with st.container(key='pob65_full_'+('debt' if _tab65==TAB_8 else 'game' if _tab65==TAB_4 else 'map')):
-        if _tab65==TAB_8:
-            with pob_visual_panel():
-                _debt_title,_debt_desc=PAGE_INTROS[TAB_8]
-                st.html(f'<section class="pob73-debt-intro"><div class="pob-page-kicker">Finanse publiczne · Zadłużenie</div><h1 class="pob-page-title">{escape(_debt_title)}</h1><p class="pob-page-desc">{escape(_debt_desc)}</p></section>')
+    with st.container(key='pob65_full_'+('clock77' if _tab65==TAB_8 else 'game' if _tab65==TAB_4 else 'map')):
         pob65_render_page()
 
 # Znacznik gotowości raportu: film może zacząć wcześniej, lecz raport odsłania się dopiero po zakończeniu filmu i gotowości strony.
 if _pob_intro_emitted:
     st.markdown('<span id="pob-sync-report-ready" hidden></span>', unsafe_allow_html=True)
+
 
