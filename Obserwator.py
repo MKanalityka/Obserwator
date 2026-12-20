@@ -910,13 +910,107 @@ def sim66_reset():
 def sim65_store(slot, mission, constraint, result):
     st.session_state.setdefault('game65_saves',{})[slot] = {'params':st.session_state['game5_memory'].copy(),'mission':mission,'constraint':constraint,'result':dict(result)}
 
+def studio76(palette, data):
+    return r"""<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:14px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:1.04fr 1fr;align-items:center;gap:12px 4%;padding:clamp(12px,2.4vw,36px);border:1px solid var(--line);border-radius:24px;background:radial-gradient(ellipse at 90% 30%,#548eb010,transparent 58%),var(--paper);height:calc(100vh - 6px);box-shadow:0 4px 5px #14294709}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header,footer{grid-column:1/-1}header{font-weight:730;font-size:clamp(16px,2vw,24px);letter-spacing:-.04em}
+button{color:inherit;background:transparent;border:1px solid var(--line);font:600 12px system-ui;padding:7px 12px;border-radius:20px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#8197af22}
+small,p{color:var(--sub);font-size:clamp(12px,1.15vw,15px);line-height:1.42;margin:0}
+label{display:block;color:var(--accent);font-size:11px;letter-spacing:.13em;font-weight:750;text-transform:uppercase}
+h1{font-size:clamp(22px,4.05vw,78px);letter-spacing:-.058em;line-height:1.1;margin:10px 0 12px;white-space:nowrap}
+em{font-style:normal;font-size:.48em;letter-spacing:-.02em;color:var(--sub)}
+b{font-size:clamp(15px,1.55vw,26px);display:block;letter-spacing:-.035em}
+footer{padding-top:14px;border-top:1px solid var(--line)}footer>div{flex:1;padding-left:3%;border-left:1px solid var(--line)}footer>div:first-child{padding:0;border:0}
+svg{display:block;width:100%;overflow:visible}
+#history{height:122px;margin:10px 0;cursor:crosshair;touch-action:pan-y}
+.draw{stroke-dasharray:1;animation:draw .85s ease-out}
+@keyframes draw{from{stroke-dashoffset:1}}
+.flow{animation:move 3s linear infinite}
+@keyframes move{to{stroke-dashoffset:-48}}
+#plot{min-width:0}#dial{display:flex;align-items:center;gap:7%}#dial svg{width:44%;max-height:172px}
+#dial b{margin:6px 0}.flowPanel{display:grid;align-items:center;grid-template-columns:24% 1fr 25%;gap:3%}
+.flowPanel svg{height:140px}.flowPanel b{font-size:clamp(15px,1.55vw,26px)}.flowPanel>div:last-child{text-align:right}
+#slider{width:100%;accent-color:var(--accent);margin:8px 0}
+@media(max-width:720px){main{grid-template-columns:100%;gap:7px;padding:14px}h1{font-size:min(7.8vw,48px);margin:5px 0}footer{padding-top:9px}footer small{font-size:11px}footer b{font-size:clamp(12px,3.8vw,18px)}#history{height:88px}#dial svg{max-height:120px}.flowPanel svg{height:106px}header{font-size:16px}button{padding:6px 9px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style><main><header><span id="title"></span><button id="action"></button></header>
+<section><label id="tag"></label><h1 id="total"></h1><p id="note"></p></section><section id="plot"></section><footer id="stats"></footer></main>
+<script>
+const d=__DATA__, $=id=>document.getElementById(id), fmt=(v,n=0)=>v.toLocaleString('pl-PL',{minimumFractionDigits:n,maximumFractionDigits:n}),
+red=d.dark?'#ff8999':'#bb2348',teal=d.dark?'#52d7c6':'#007f76',blue=d.dark?'#8fbefe':'#3767b7',accent=d.kind==='interest'?blue:d.kind==='game'?teal:red;
+for(let [k,v] of Object.entries({ink:d.text,sub:d.muted,line:d.border,paper:d.card,accent}))document.body.style.setProperty('--'+k,v);
+function stat(t,v){return '<div><small>'+t+'</small><b>'+v+'</b></div>'}
+function amount(v,u){$('total').innerHTML=v+' <em>'+u+'</em>'}
+const btn=$('action'),plot=$('plot');
+if(d.kind==='game'){
+let a=d.income,b=d.spend,s=a-b,delta=d.delta,ratio=Math.min(a,b)/Math.max(a,b),h=125*ratio;
+$('title').textContent='Zaprojektuj budżet';$('tag').textContent=s<0?'Twój deficyt':s>0?'Twoja nadwyżka':'Budżet w równowadze';
+$('tag').style.color=s<0?red:teal;
+let unit=false;
+function refresh(){
+let scale=unit?1e9/d.pop:1,n=unit?0:2,f=v=>fmt(v*scale,n);
+btn.textContent=unit?'Pokaż w mld zł':'Na mieszkańca';
+amount(f(Math.abs(s)),unit?'zł / os.':'mld zł');
+$('note').textContent=Math.abs(delta)<.000001?'Punkt wyjścia to wykonanie z 2025 r. Zmień suwak i obserwuj saldo.':'Względem 2025 r. saldo '+(delta>0?'poprawiło się':'pogorszyło się')+' o '+f(Math.abs(delta))+(unit?' zł na osobę.':' mld zł.');
+const band=(y,z,height,c)=>'<path d="M0 '+y+' C100 '+y+' 100 '+z+' 200 '+z+' v'+height+' C100 '+(z+height)+' 100 '+(y+height)+' 0 '+(y+height)+'Z" fill="'+c+'" opacity=".22"/><path class="flow" d="M0 '+(y+height/2)+' C100 '+(y+height/2)+' 100 '+(z+height/2)+' 200 '+(z+height/2)+'" fill="none" stroke="'+c+'" stroke-width="1.6" stroke-dasharray="4 8"/><path d="M0 '+y+'v'+height+' M200 '+z+'v'+height+'" stroke="'+c+'" stroke-width="6"/>';
+plot.innerHTML='<div class="flowPanel"><div><small>Dochody</small><b>'+f(a)+'</b></div><svg viewBox="0 0 200 160" preserveAspectRatio="none" role="img" aria-label="Dochody i wydatki. Grubość pasma odpowiada kwocie.">'+band(6,6,h,teal)+(s?band(s<0?h+30:h+6,s<0?h+6:h+30,125-h,s<0?red:blue):'')+'</svg><div><small>Wydatki</small><b>'+f(b)+'</b></div></div><p style="text-align:center;color:'+(s<0?red:blue)+'">'+(s<0?'Brakujące finansowanie':s>0?'Nadwyżka':'Saldo')+' · '+f(Math.abs(s))+(unit?' zł / os.':' mld zł')+'</p>';
+$('stats').innerHTML=stat('Pokrycie wydatków',fmt(100*a/b,1)+'%')+stat('Zmienione pozycje',d.changed+' / 13')+stat('Warunki misji',d.score);
+}btn.onclick=()=>{unit=!unit;refresh()};refresh()
+}else{
+const debt=d.kind==='debt',rate=debt?d.rate:d.amount/31536000;
+$('title').textContent=debt?'Dług publiczny':'Odsetki od długu';
+$('tag').textContent=debt?'Szacunek • miara unijna EDP':'Plan 2026 • narastająco';
+let paused=false;
+function tick(){
+if(paused)return;
+let now=Date.now(),elapsed=Math.max(0,(now-d.start)/1000),cap=180*86400,frac=Math.max(0,Math.min(1,elapsed/31536000)),value=debt?Math.max(0,d.amount+rate*Math.min(cap,elapsed)):d.amount*frac;
+amount(fmt(value),'zł');
+$('note').textContent=debt?(elapsed>=cap?'Szacunek zatrzymany po 180 dniach. ':'Tempo z ostatniego kwartału. ')+'Ostatni odczyt z '+d.date+' wynosił '+fmt(d.amount/1e9,1)+' mld zł.':(frac===1?'Pełna kwota rocznego planu.':'Roczny koszt rozłożony równomiernie od 1 stycznia. Faktyczne płatności są nieregularne.');
+$('stats').innerHTML=stat(debt?'Na mieszkańca':'Rocznie / os.',fmt((debt?value:d.amount)/d.pop)+' zł')+stat(debt?'Zmiana / s':'Średnio / s',fmt(rate)+' zł')+stat(debt?'Zmiana / dobę':'Średnio / dobę',fmt(rate*86400)+' zł');
+if(!debt){$('arc').setAttribute('stroke-dasharray',frac+' 1');$('percent').textContent=fmt(100*frac,1)+'%'}
+if(elapsed>=(debt?cap:31536000)){btn.hidden=true}
+}
+btn.textContent='Ⅱ  Pauza';btn.onclick=()=>{paused=!paused;btn.textContent=paused?'▶  Wznów':'Ⅱ  Pauza';btn.setAttribute('aria-pressed',paused);tick()};
+if(debt){
+let a=d.series,N=a.length-1,lo=Math.min(...a.map(r=>r[1])),hi=Math.max(...a.map(r=>r[1])),x=i=>6+388*(a[i][2]-a[0][2])/(a[N][2]-a[0][2]),y=i=>106-96*(a[i][1]-lo)/(hi-lo||1),path=a.map((r,i)=>(i?'L':'M')+x(i)+' '+y(i)).join(' ');
+plot.innerHTML='<div class="row"><small id="period"></small><b id="read"></b></div><svg id="history" viewBox="0 0 400 120" preserveAspectRatio="none" role="img" aria-label="Historia długu EDP"><defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="'+red+'" stop-opacity=".18"/><stop offset="1" stop-color="'+red+'" stop-opacity="0"/></linearGradient></defs><path d="M6 10H394 M6 58H394 M6 106H394" stroke="var(--line)" stroke-dasharray="3 4"/><path d="'+path+'V120H6Z" fill="url(#wash)"/><path class="draw" pathLength="1" d="'+path+'" stroke="'+red+'" stroke-width="3" vector-effect="non-scaling-stroke" fill="none"/>'+a.map((r,i)=>'<circle cx="'+x(i)+'" cy="'+y(i)+'" r="3" fill="'+red+'"/>').join('')+'<circle id="focus" r="6" stroke="var(--paper)" stroke-width="2" fill="'+red+'"/></svg><div class="row"><small>'+a[0][0]+'</small><small>'+a[N][0]+'</small></div>';
+let chart=$('history');chart.setAttribute('tabindex','0');let index=N;
+function read(i){index=i;$('period').textContent='EDP · '+a[i][0];$('read').textContent=fmt(a[i][1],1)+' mld zł';$('focus').setAttribute('cx',x(i));$('focus').setAttribute('cy',y(i))}
+chart.onpointermove=chart.onpointerdown=e=>{let r=chart.getBoundingClientRect(),at=400*(e.clientX-r.left)/r.width;read(a.reduce((best,_,i)=>Math.abs(x(i)-at)<Math.abs(x(best)-at)?i:best,0))};
+chart.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();read(Math.max(0,Math.min(N,index+(e.key==='ArrowRight'?1:-1))))}};read(N)
+}else{
+plot.innerHTML='<div id="dial"><svg viewBox="0 0 160 160"><g fill="none" stroke-width="13" transform="rotate(-90 80 80)"><circle cx="80" cy="80" r="67" stroke="var(--line)"/><circle id="arc" class="draw" cx="80" cy="80" r="67" stroke="'+blue+'" pathLength="1" stroke-linecap="round"/></g><text id="percent" x="80" y="87" font-size="24" font-weight="700" fill="currentColor" text-anchor="middle"/></svg><div><small>Plan na cały rok</small><b>'+fmt(d.amount/1e9,3)+' mld zł</b><small>Upływ roku 2026</small></div></div>'
+}
+tick();setInterval(tick,1000)
+}
+</script></html>""".replace('__DATA__',json.dumps(dict(data, dark=palette['scheme']=='dark', **{k:palette[k] for k in ('text','muted','border','card')}),ensure_ascii=False))
+
+def render76(palette,**data):
+    with st.container(key='studio76_'+data['kind']):
+        st.html("""<style>
+        .stApp [class*="st-key-studio76_"]{container-type:inline-size}
+        .stApp [class*="st-key-studio76_"] iframe{height:368px!important;border:none!important}
+        @container (max-width:720px){.stApp [class*="st-key-studio76_"] iframe{height:430px!important}}
+        .stApp .st-key-pob65_game [class*="st-key-game65_lever_"]{border-radius:18px!important;box-shadow:0 3px 8px #18364608!important}
+        .stApp .st-key-pob65_game .game65-lever-head{align-items:flex-start;flex-wrap:wrap}
+        .m76{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 0}
+        .m76>div{flex:1 1 165px;font-size:13px;font-weight:600}
+        .m76 i{display:block;height:5px;border-radius:4px;background:#899bab28;margin-top:8px;overflow:hidden}
+        .m76 i:after{content:'';display:block;width:var(--pct);height:100%;background:var(--tone)}
+        </style>""")
+        components.html(studio76(palette,data),height=430,scrolling=False)
+
 def sim65_lever(key,label,limits,row,unit,helptext):
     lo,hi,step = limits
     param='game5_'+key
     with st.container(key='game65_lever_'+key):
-        color='#0d9488' if row['typ']=='Dochody' else '#8264c2'
+        color='#0d9488' if row['typ']=='Dochody' else ('#91c1ff' if P['scheme']=='dark' else '#3767b7')
         sign = '+' if row['delta']>0 else ''
-        st.html(f'<div class="game65-lever-head"><div><b>{escape(label)}</b><small>{escape(row["interesariusze"])}</small></div><div style="color:{color}"><strong>{sim_fmt(row["scenariusz"],2)} mld zł</strong><small>Baza {sim_fmt(row["baza"],2)} · Δ {sign}{sim_fmt(row["delta"],2)}</small></div></div>')
+        st.html(f'<div class="game65-lever-head"><div><b>{escape(label)}</b><small>{escape(row["interesariusze"])}</small></div><div style="color:{color}"><strong>{sim_fmt(row["scenariusz"],2)} mld zł</strong><small>Baza {sim_fmt(row["baza"],2)} · Wpływ na saldo {sim_fmt(row["wplyw_na_wynik"],2)}</small></div></div>')
         st.slider(unit,lo,hi,int(sim_game_value(param)),step,key='game65_ui_'+param,on_change=sim65_sync,args=(param,),help=helptext)
 
 def sim65_payload(mission,constraint,result,programs,revenues):
@@ -930,25 +1024,27 @@ def sim65_console(palette, annual, spending_parts, incomes, mission, constraint)
     checks=sim65_objectives(mission,result,programs,constraint)
     achieved=sum(ok for _,ok,_ in checks)
     changed=sum(abs(x['delta'])>1e-6 for x in programs+revenues)
-    delta=result['delta_wyniku']; outcome=result['wynik']; tone='#72e4c2' if delta>1e-6 else '#ff9dad' if delta<-1e-6 else '#c5cced'
-    maximum=max(result['dochody'],result['wydatki'],1)
-    coverage=100*result['dochody']/result['wydatki'] if result['wydatki']>0 else 0
-    bar=lambda v,c: f'<div class="game65-track"><span style="--w:{max(0,min(100,100*v/maximum)):.3f}%;--c:{c}"></span></div>'
+
     with st.container(key='pob65_game'):
-        st.html(f'''<section class="game65-hero"><div class="game65-top"><span>◈ BUDŻET 2025 / CENTRUM DECYZJI</span><span>● SYMULACJA STATYCZNA</span></div><div class="game65-hero-grid"><div><small>TWÓJ WYNIK BUDŻETU</small><div class="game65-total">{sim_fmt(outcome,1)} <em>mld zł</em></div><p>{'Deficyt' if outcome<0 else 'Nadwyżka' if outcome>0 else 'Budżet zrównoważony'} · baza {sim_fmt(result['wynik_baza'],1)} mld zł</p><div class="game65-delta" style="color:{tone}">{'+' if delta>0 else ''}{sim_fmt(delta,2)} mld zł zmiany salda</div></div><div class="game65-bars"><div><b>Dochody</b><strong>{sim_fmt(result['dochody'],1)} mld zł</strong></div>{bar(result['dochody'],'#35bc9e')}<div><b>Wydatki</b><strong>{sim_fmt(result['wydatki'],1)} mld zł</strong></div>{bar(result['wydatki'],'#a992f2')}<small>{changed} z 13 pozycji zmienionych · 14 parametrów</small><div class="game66-coverage"><div class="game66-ring" style="--coverage:{max(0,min(100,coverage)):.3f}%"><span>{sim_fmt(coverage,1)}%</span></div><p><b>Pokrycie wydatków dochodami</b><br>100% oznacza równowagę, powyżej 100% – nadwyżkę.</p></div></div></div><div class="game66-dash"><div><small>DOCHODY · ZMIANA</small><b>{sim_fmt(result['dochody']-annual['income_actual'],2)} mld zł</b></div><div><small>WYDATKI · ZMIANA</small><b>{sim_fmt(result['wydatki']-annual['spend_actual'],2)} mld zł</b></div><div><small>POSTĘP MISJI</small><b>{str(achieved)+' / '+str(len(checks)) if checks else 'Tryb swobodny'}</b></div></div></section>''')
-        with st.container(key='game65_mission'):
-            st.html(f'<div class="game65-section"><span>CEL SCENARIUSZA</span><h2>{escape(mission)}</h2><p>{escape(SIM65_MISSIONS[mission][0])}</p></div>')
-            if checks:
-                st.html('<div class="game65-checks">'+''.join(f'<div class="game65-check {"met" if ok else ""}"><b>{"✓" if ok else "○"} {escape(label)}</b><small>{"Osiągnięty" if ok else "Do realizacji"}</small><div class="game65-track"><span style="--w:{max(0,min(100,progress*100)):.2f}%;--c:{"#35bc9e" if ok else "#a992f2"}"></span></div></div>' for label,ok,progress in checks)+'</div>')
-                st.caption(f'{achieved} / {len(checks)} warunków spełnionych. To wynik zadania, nie ocena jakości polityki publicznej.')
-            if checks and achieved==len(checks): st.success('Wszystkie warunki tej misji są spełnione w modelu. Możesz zapisać projekt lub przetestować inny wariant.')
-        impacts=sorted((x for x in programs+revenues if abs(x['delta'])>1e-6),key=lambda x:abs(x['wplyw_na_wynik']),reverse=True)
-        if impacts:
-            biggest=impacts[0]
-            pob65_insight('Najsilniejsza decyzja w Twoim projekcie',f'{biggest["pozycja"]}: wpływ na saldo {sim_fmt(biggest["wplyw_na_wynik"],2)} mld zł. Dotyczy: {biggest["interesariusze"]}. Zmiana finansowania nie oznacza automatycznie takiej samej zmiany jakości usług.')
-        else:
-            pob65_insight('Punkt startowy', 'Nie zmieniłeś jeszcze wykonania 2025 r. Wybierz decyzję, obserwuj zmianę salda i porównuj możliwe warianty bez obietnic dotyczących gospodarki.')
-        st.html('<div class="game65-section"><span>LABORATORIUM DECYZJI</span><h2>Wybierz, co zmienić</h2><p>Zmieniaj finansowanie i parametry podatków. Wynik powyżej reaguje po zatwierdzeniu suwaka; każdą decyzję możesz cofnąć.</p></div>')
+        render76(palette,kind='game',income=float(result['dochody']),spend=float(result['wydatki']),
+                 delta=float(result['delta_wyniku']),changed=int(changed),pop=POB_POP[2025]*1000,
+                 score=f'{achieved} / {len(checks)}' if checks else 'Bez celu')
+        if checks:
+            meters=[]
+            for name,ok,progress in checks:
+                tone=palette['pos'] if ok else palette['accent']
+                meters.append(f'<div>{"✓" if ok else "○"} {escape(name)}<i style="--pct:{min(100,max(0,100*progress))}%;--tone:{tone}"></i></div>')
+            st.html('<div class="m76"><strong>'+escape(mission)+'</strong>'+''.join(meters)+'</div>')
+            if achieved==len(checks): st.success('Cel osiągnięty. Zapisz swój projekt w raporcie lub przetestuj inny wariant.')
+        with st.expander('Bilans decyzji względem 2025 r.'):
+            st.write(f"Saldo bazowe {sim_fmt(result['wynik_baza'])} mld zł · zmiana dochodów {sim_fmt(result['dochody']-annual['income_actual'])} mld zł · zmiana wydatków {sim_fmt(result['wydatki']-annual['spend_actual'])} mld zł.")
+            st.caption('Wykres pokazuje, ile wydatków pokrywają dochody. Przeliczenie na osobę wykorzystuje ludność z końca 2025 r.')
+            impacts=sorted((x for x in programs+revenues if abs(x['delta'])>1e-6),key=lambda x:abs(x['wplyw_na_wynik']),reverse=True)
+            if impacts:
+                biggest=impacts[0]
+                pob65_insight('Najsilniejsza decyzja w Twoim projekcie',f'{biggest["pozycja"]}: wpływ na saldo {sim_fmt(biggest["wplyw_na_wynik"],2)} mld zł. Dotyczy: {biggest["interesariusze"]}. Zmiana finansowania nie oznacza automatycznie takiej samej zmiany jakości usług.')
+            else:
+                pob65_insight('Punkt startowy', 'Nie zmieniłeś jeszcze wykonania 2025 r. Wybierz decyzję, obserwuj zmianę salda i porównuj możliwe warianty bez obietnic dotyczących gospodarki.')
         with st.expander('Scenariusze startowe · wypróbuj gotową kombinację',expanded=False):
             st.caption('Wybór zastępuje bieżące decyzje. Możesz je dowolnie zmienić; zapisane sloty pozostają bez zmian.')
             quick=st.columns(3,gap='small')
@@ -956,11 +1052,9 @@ def sim65_console(palette, annual, spending_parts, incomes, mission, constraint)
                 with col:
                     st.button(label,key='game65_quick_'+label,on_click=sim65_preset,args=(changes,),use_container_width=True)
                     st.caption(description)
-        st.html('<div class="game66-step-caption">Twoja ścieżka · przejdź kolejno lub wybierz dowolny etap</div>')
-        stage=st.segmented_control('Etap gry',SIM66_STAGES,default=SIM66_STAGES[0],key='game66_stage',label_visibility='collapsed') or SIM66_STAGES[0]
+
+        stage=st.segmented_control('Etap gry',SIM66_STAGES,format_func=lambda x:['1 · Rodzina','2 · Usługi','3 · Podatki','4 · Raport'][SIM66_STAGES.index(x)],default=SIM66_STAGES[0],key='game66_stage',label_visibility='collapsed') or SIM66_STAGES[0]
         stage_index=SIM66_STAGES.index(stage)
-        saved_stages={x['Etap'] for x in st.session_state.get('game66_journal',[])}
-        st.html('<div class="game66-steps">'+''.join(f'<div class="{"current" if i==stage_index else "visited" if name in saved_stages else ""}"><span>{i+1:02d} {"· zapisano punkt kontrolny" if name in saved_stages else ""}</span><b>{escape(name)}</b></div>' for i,name in enumerate(SIM66_STAGES))+'</div>')
         if stage==SIM66_STAGES[0]:
             st.caption('Wydatki na cztery programy w części 73. Zmiany nie obejmują pozostałych zadań tej części.')
             a,b=st.columns(2,gap='medium')
@@ -1612,64 +1706,11 @@ def pob_quarter_end(period):
     return datetime(year,month,calendar.monthrange(year,month)[1],23,59,59,tzinfo=timezone.utc)
 
 
-def pob_counter_html(config, label, cells, script, palette, accent):
-    # V61: neutral background, roomy counter, no internal scrolling.
-    style = ("*{box-sizing:border-box}html,body{margin:0;width:100%;font:14px system-ui;color:"+palette['text']+";}"
-             ".counter{position:relative;text-align:center;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:8px 12px; background:transparent;}"
-             ".label{font-size:clamp(12px,1.8vw,15px);font-weight:680;letter-spacing:.025em;color:"+palette['muted']+";}"
-             ".number{font-size:clamp(23px,6.1vw,76px);font-weight:790;letter-spacing:-.045em;line-height:1.16;"
-             "font-variant-numeric:tabular-nums;color:"+accent+";margin:8px 0 5px;overflow-wrap:anywhere;animation:pobAppear .55s ease-out both;}"
-             ".status{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12px;color:"+palette['muted']+";min-height:20px;}"
-             ".status::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:"+accent+";}"
-             ".metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:1080px;margin:12px auto 0;}"
-             ".metric{min-width:0;padding:9px 5px;border:1px solid "+palette['border']+";border-radius:12px;background:"+palette['card']+";box-shadow:inset 0 1px 0 #ffffff20,0 2px 6px #10182715;}"
-             ".metric small{display:block;color:"+palette['muted']+";font-size:12px;line-height:1.3;}"
-             ".metric b{display:block;margin-top:6px;color:"+accent+";font-size:clamp(13px,2.1vw,26px);font-weight:720;"
-             "font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}"
-             "@keyframes pobAppear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}"
-             "@media(max-width:480px){.counter{padding:14px 2px 6px}.metrics{gap:5px;margin-top:14px}.metric{padding:10px 3px}.metric small{font-size:10px}.number{font-size:clamp(22px,6.1vw,35px)}.status{font-size:11px}}"
-             "@media(prefers-reduced-motion:reduce){.number{animation:none}}")
-    items=''.join('<div class="metric"><small>'+escape(name)+'</small><b id="'+ident+'"></b></div>' for ident,name in cells)
-    return ('<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<style>'+style+'</style><div class="counter"><div class="label">'+escape(label)+'</div>'
-            '<div class="number" id="total"></div><div class="status" id="status"></div>'
-            '<div class="metrics">'+items+'</div></div><script>const c='+json.dumps(config)+';'
-            "const f=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:0});"
-            "const put=(id,t)=>document.getElementById(id).textContent=t;"+script+"</script></html>")
-
-
-def pob_clock_markup(base, rate, anchor, pop, palette):
-    config={'base':base,'rate':rate,'anchor':anchor.timestamp()*1000,'pop':pop}
-    script="""function tick(){const elapsed=Math.max(0,(Date.now()-c.anchor)/1000),cap=180*86400;
-    const v=Math.max(0,c.base+c.rate*Math.min(elapsed,cap));put('total',f.format(v)+' zł');
-    put('person',f.format(v/c.pop)+' zł');put('sec',f.format(c.rate)+' zł');put('day',f.format(c.rate*86400)+' zł');
-    put('status',elapsed>cap?'Szacunek zatrzymany po 180 dniach.':'Szacunek na podstawie ostatniego kwartału · co sekundę');}tick();setInterval(tick,1000);"""
-    return pob_counter_html(config,'Szacowany dług publiczny EDP',[('person','Na mieszkańca'),('sec','Zmiana / sekundę'),('day','Zmiana / dobę')],script,palette,('#ff747d' if palette['scheme']=='dark' else '#c4152f'))
-
-
 POB_INTEREST_SOURCE = 'https://ec.europa.eu/eurostat/documents/1015035/24347494/PL-2026-10.pdf/5c06d570-0192-bcd3-69de-7d57f749edab?t=1792503679973'
 POB_INTEREST_MLD = {2022:47.357,2023:70.754,2024:80.583,2025:98.134,2026:111.833}
 POB_EDP_EXPLAIN = ('EDP (Excessive Deficit Procedure, procedura nadmiernego deficytu) — skonsolidowany dług brutto sektora instytucji rządowych i samorządowych S.13, według wartości nominalnej na dany dzień. Obejmuje gotówkę i depozyty (AF.2), dłużne papiery wartościowe (AF.3) oraz kredyty i pożyczki (AF.4). Konsolidacja usuwa zobowiązania między jednostkami tego sektora; dług brutto nie odejmuje pozostałych aktywów finansowych. Zakres S.13 wynika z reguł ESA 2010 (m.in. kontrola publiczna i charakter działalności), a nie tylko z formy prawnej jednostki. Umożliwia porównania w UE; wartość referencyjna długu to 60% PKB.')
 POB_PDP_EXPLAIN = ('PDP (państwowy dług publiczny) — krajowa miara określona w art. 72–73 ustawy o finansach publicznych. Obejmuje skonsolidowane zobowiązania jednostek sektora finansów publicznych, m.in. z wyemitowanych papierów wartościowych, kredytów i pożyczek, przyjętych depozytów oraz wymagalnych zobowiązań. Zakres sektora określa art. 9 ustawy. Do tej krajowej miary odnosi się konstytucyjny limit 3/5 rocznego PKB; progi i sposób obliczeń określają przepisy krajowe.')
 POB_DIFF_EXPLAIN = ('EDP i PDP różnią się zakresem jednostek, instrumentów i zasadami wyceny. Przykładowo zobowiązania związane z funduszami BGK (m.in. Fundusz Przeciwdziałania COVID-19, Fundusz Wsparcia Sił Zbrojnych) oraz odpowiednio klasyfikowanymi operacjami PFR mogą wchodzić do EDP, mimo że nie są ujmowane w PDP. Sama różnica nie jest wyłącznie sumą tych funduszy ani miarą rocznych wydatków. Nie należy dodawać PDP do EDP.')
-
-
-def pob_interest_markup(year, amount, pop):
-    start=datetime(year,1,1,tzinfo=timezone.utc); end=datetime(year+1,1,1,tzinfo=timezone.utc)
-    config={'start':start.timestamp()*1000,'end':end.timestamp()*1000,'amount':amount*1e9,'pop':pop,'planned':year==2026}
-    script="""const rate=c.amount/((c.end-c.start)/1000);function tick(){
-    const frac=Math.max(0,Math.min(1,(Date.now()-c.start)/(c.end-c.start)));
-    put('total',f.format(c.amount*(c.planned?frac:1))+' zł');
-    put('status',c.planned?'Szacunek narastająco od 1 stycznia · plan roczny':'Wykonanie za cały rok · dane roczne');
-    for(const [id,v] of Object.entries({person:c.amount/c.pop,sec:rate,day:rate*86400}))put(id,f.format(v)+' zł');}tick();setInterval(tick,1000);"""
-    accent='#ff747d' if P['scheme']=='dark' else '#c4152f'
-    return pob_counter_html(config,'Koszt odsetek sektora publicznego (D.41)',[('person','Rocznie na mieszkańca'),('sec','Średnio / sekundę'),('day','Średnio / dobę')],script,P,accent)
-
-
-def pob_debt_inline_metrics(items):
-    # No extra Streamlit cards: one row of compact values inside the parent panel.
-    html=''.join(f'<div><small>{escape(label)}</small><b>{escape(value)}</b></div>' for label,value in items)
-    st.markdown('<div class="pob-debt-inline">'+html+'</div>',unsafe_allow_html=True)
 
 
 def pob_show_debt():
@@ -1678,21 +1719,14 @@ def pob_show_debt():
     quarters,source=pob_debt_quarters(); periods=sorted(quarters); prev,last=periods[-2:]; anchor=pob_quarter_end(last)
     rate=(quarters[last]-quarters[prev])*1e9/(anchor-pob_quarter_end(prev)).total_seconds()
     pop=POB_POP[2025]*1000
-    st.markdown(f"""<style>
-    .stApp .st-key-pob_debt_copy .pob-page-shell {{text-align:center!important;}}
-    .stApp .st-key-pob_debt_copy .pob-page-desc {{max-width:850px!important;margin:0 auto!important;}}
-    .stApp .pob-debt-heading {{text-align:center;font-size:clamp(19px,2vw,27px);font-weight:760;color:{P['text']};margin:4px 0 0;}}
-    .pob-debt-inline {{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 0 4px;text-align:center;max-width:1080px;margin:auto;}}
-    .pob-debt-inline>div {{min-width:0;padding:7px 5px;background:transparent;border-top:1px solid {P['border']};}}
-    .pob-debt-inline small {{display:block;font-size:.78rem;color:{P['muted']};}}
-    .pob-debt-inline b {{display:block;font-size:clamp(.85rem,1.65vw,1.25rem);font-weight:720;color:{'#ff747d' if P['scheme']=='dark' else '#c4152f'};font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin-top:5px;}}
-    @media(max-width:480px) {{.pob-debt-inline {{gap:6px;}}}}
-    </style>""",unsafe_allow_html=True)
-    # Two main cards; all long explanations and source links are collapsed.
-    with pob_visual_panel():
-        st.markdown('<div class="pob-debt-heading">Dług publiczny</div>',unsafe_allow_html=True)
-        components.html(pob_clock_markup(quarters[last]*1e9,rate,anchor,pop,P),height=275,scrolling=False)
-        pob_debt_inline_metrics([('EDP · '+anchor.strftime('%d.%m.%Y'),pl(quarters[last],1)+' mld zł'),('PDP · 30.06.2026','2 147,8 mld zł'),('EDP / PKB · 2025',pl(100*POB_FISCAL[2025][2]/POB_FISCAL[2025][3],1)+'%')])
+
+    historical={str(y)+'-Q4':v[2]/1000 for y,v in POB_FISCAL.items()}
+    historical.update(quarters)
+    series76=[[k,v,pob_quarter_end(k).timestamp()] for k,v in sorted(historical.items())]
+    with st.container(key='debt76'):
+        render76(P,kind='debt',amount=quarters[last]*1e9,rate=rate,start=anchor.timestamp()*1000,
+                 date=anchor.strftime('%d.%m.%Y'),pop=pop,series=series76)
+        st.caption(f"Źródło odczytu EDP · {source}   |   PDP na 30.06.2026 · 2 147,8 mld zł   |   EDP / PKB w 2025 r. · {pl(100*POB_FISCAL[2025][2]/POB_FISCAL[2025][3],1)}%")
         with st.expander('Jak czytać licznik · objaśnienia',expanded=False):
             pob_visual_note(f'Podstawa: {source}, {anchor:%d.%m.%Y}. Zmiana między {prev} i {last} rozłożona równomiernie na sekundy; ekstrapolacja zatrzymuje się po 180 dniach. Na mieszkańca = dług ÷ ludność na koniec 2025. To szacunek, nie pomiar na żywo ani osobiste zobowiązanie.')
             pob_visual_note('EDP (Excessive Deficit Procedure) — unijna miara skonsolidowanego długu brutto sektora instytucji rządowych i samorządowych (S.13): depozyty, papiery dłużne, kredyty i pożyczki według wartości nominalnej. Bez zobowiązań wewnątrz sektora i bez odliczania aktywów. Wartość referencyjna UE: 60% PKB.')
@@ -1707,12 +1741,12 @@ def pob_show_debt():
             st.markdown('**Uprawnienia emerytalno-rentowe ZUS (ADL)** · 6 783,5 mld zł na 31.12.2021 ('+pl(6783.5e9/(POB_POP[2021]*1000),0)+' zł na mieszkańca w 2021). Wartość bieżąca nabytych uprawnień, zależna m.in. od dyskonta i demografii. Nie jest długiem EDP/PDP i nie jest z nim sumowana.')
         with st.expander('Źródła danych',expanded=False):
             st.caption(f'[MF]({POB_DEBT_MF}) · [Eurostat]({POB_DEBT_EU}) · [GUS – emerytury]({POB_PENSION_GUS}) · [Ustawa o finansach publicznych](https://eli.gov.pl/eli/DU/2009/1240/ogl) · [Rozporządzenie 479/2009](https://eur-lex.europa.eu/legal-content/PL/TXT/?uri=CELEX:32009R0479) · [FOR]({POB_DEBT_FOR})')
-    with pob_visual_panel():
-        st.markdown('<div class="pob-debt-heading">Odsetki od długu publicznego</div>',unsafe_allow_html=True)
-        y=int(year[:4]); amount=POB_INTEREST_MLD[y]
-        components.html(pob_interest_markup(y,amount,pop),height=275,scrolling=False)
-        gdp=4154.807 if y==2026 else POB_FISCAL[2025][3]/1000
-        pob_debt_inline_metrics([('Pełny rok · '+str(y),pl(amount,3)+' mld zł'),('Odsetki / PKB',pl(100*amount/gdp,2)+'%'),('Miesięcznie / os.',pl(amount*1e9/12/pop,0)+' zł')])
+
+    with st.container(key='interest76'):
+        y=2026
+        amount=POB_INTEREST_MLD[y]
+        render76(P,kind='interest',amount=amount*1e9,start=datetime(y,1,1,tzinfo=timezone.utc).timestamp()*1000,pop=pop)
+        st.caption(f"Odsetki w 2025 r. · {pl(POB_INTEREST_MLD[2025],3)} mld zł   |   Plan 2026 · {pl(100*amount/4154.807,2)}% PKB   |   Miesięcznie na osobę · {pl(amount*1e9/12/pop,0)} zł")
         with st.expander('Jak czytać licznik · objaśnienia',expanded=False):
             st.caption('Dla porównania: wykonanie odsetek w 2025 r. — '+pl(POB_INTEREST_MLD[2025],3)+' mld zł. Pełny szereg znajduje się w historii poniżej.')
             pob_visual_note('Odsetki (D.41) to koszt korzystania z pożyczonego kapitału, bez jego spłaty. Dane obejmują cały sektor S.13, po wyłączeniu odsetek wewnątrz sektora, w ujęciu memoriałowym. Koszty zależą od wielkości długu, oprocentowania i refinansowania.')
@@ -5213,3 +5247,4 @@ else:
 # Znacznik gotowości raportu: film może zacząć wcześniej, lecz raport odsłania się dopiero po zakończeniu filmu i gotowości strony.
 if _pob_intro_emitted:
     st.markdown('<span id="pob-sync-report-ready" hidden></span>', unsafe_allow_html=True)
+
