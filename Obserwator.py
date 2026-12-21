@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-# Polski Obserwator Budżetowy — V80 — Civic Spectrum.
-# Uruchom: streamlit run Obserwator_V80.py
+# Polski Obserwator Budżetowy — V53 — nowa identyfikacja wizualna.
+# Uruchom: streamlit run Obserwator_V56_Finanse.py
 # Biblioteki (instalacja jednorazowa):
 # pip install "streamlit>=1.49,<2" "pandas>=2.2,<3" "numpy>=1.26,<3" "plotly>=5.23,<7" "requests>=2.31,<3" "openpyxl>=3.1,<4"
 # Nie potrzeba dodatkowych plików .py, .mp4, .csv ani .json.
@@ -301,7 +301,7 @@ def sim__control(entry_id: str, label: str, base: float, stakeholder: str, sourc
     return {'id': entry_id, 'pozycja': label, 'baza': base, 'scenariusz': new, 'delta': new - base, 'interesariusze': stakeholder, 'źródło': source, 'objaśnienia': details, 'zmiana_proc': factor}
 
 def sim_waterfall(p: dict, palette: dict):
-    fig = go.Figure(go.Waterfall(x=['Wynik budżetu 2025', 'Zmiana dochodów', 'Zmiana wydatków (minus)', 'Wynik scenariusza'], measure=['absolute', 'relative', 'relative', 'total'], y=[p['wynik_baza'], p['delta_dochodow'], -p['delta_wydatkow'], 0], text=[sim_fmt(p['wynik_baza']), sim_fmt(p['delta_dochodow']), sim_fmt(-p['delta_wydatkow']), sim_fmt(p['wynik'])], textposition='outside', connector={'line': {'color': palette['muted']}}, increasing={'marker': {'color': palette['pos']}}, decreasing={'marker': {'color': palette['neg']}}, totals={'marker': {'color': palette['neutral']}}))
+    fig = go.Figure(go.Waterfall(x=['Wynik budżetu 2025', 'Zmiana dochodów', 'Zmiana wydatków (minus)', 'Wynik scenariusza'], measure=['absolute', 'relative', 'relative', 'total'], y=[p['wynik_baza'], p['delta_dochodow'], -p['delta_wydatkow'], 0], text=[sim_fmt(p['wynik_baza']), sim_fmt(p['delta_dochodow']), sim_fmt(-p['delta_wydatkow']), sim_fmt(p['wynik'])], textposition='outside', connector={'line': {'color': palette['muted']}}, increasing={'marker': {'color': '#10B981'}}, decreasing={'marker': {'color': '#FB7185'}}, totals={'marker': {'color': '#6478EF'}}))
     fig.update_layout(template=palette['template'], height=440, showlegend=False, margin=dict(l=6, r=9, t=25, b=15), yaxis_title='mld zł', paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)')
     return fig
 
@@ -935,8 +935,6 @@ svg{display:block;width:100%;overflow:visible}
 #dial b{margin:6px 0}.flowPanel{display:grid;align-items:center;grid-template-columns:24% 1fr 25%;gap:3%}
 .flowPanel svg{height:140px}.flowPanel b{font-size:clamp(15px,1.55vw,26px)}.flowPanel>div:last-child{text-align:right}
 #slider{width:100%;accent-color:var(--accent);margin:8px 0}
-.flowPanel svg path{filter:drop-shadow(0 1px 1px #11182716)}
-#dial svg #arc{filter:drop-shadow(0 2px 1px #11182722)}
 @media(max-width:720px){main{grid-template-columns:100%;gap:7px;padding:14px}h1{font-size:min(7.8vw,48px);margin:5px 0}footer{padding-top:9px}footer small{font-size:11px}footer b{font-size:clamp(12px,3.8vw,18px)}#history{height:88px}#dial svg{max-height:120px}.flowPanel svg{height:106px}header{font-size:16px}button{padding:6px 9px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 body.counter77 main{gap:5px 4%;padding:clamp(12px,1.3vw,22px);grid-template-rows:auto 1fr auto}
@@ -964,23 +962,23 @@ body.counter77 main{gap:5px 4%;padding:clamp(12px,1.3vw,22px);grid-template-rows
 <section><label id="tag"></label><h1 id="total"></h1><p id="note"></p></section><section id="plot"></section><footer id="stats"></footer></main>
 <script>
 const d=__DATA__, $=id=>document.getElementById(id), fmt=(v,n=0)=>v.toLocaleString('pl-PL',{minimumFractionDigits:n,maximumFractionDigits:n}),
-red=d.neg,teal=d.pos,blue=red,accent=d.kind==='game'?(d.income>=d.spend?teal:red):red;
-for(let [k,v] of Object.entries({ink:d.text,sub:d.muted,line:d.border,paper:d.card,accent,income:teal,spend:red}))document.body.style.setProperty('--'+k,v);
+red=d.dark?'#ff8999':'#bb2348',teal=d.dark?'#52d7c6':'#007f76',blue=d.dark?'#8fbefe':'#3767b7',accent=d.kind==='interest'?blue:d.kind==='game'?teal:red;
+for(let [k,v] of Object.entries({ink:d.text,sub:d.muted,line:d.border,paper:d.card,accent}))document.body.style.setProperty('--'+k,v);
 function stat(t,v){return '<div><small>'+t+'</small><b>'+v+'</b></div>'}
 function amount(v,u){$('total').innerHTML=v+' <em>'+u+'</em>'}
 const btn=$('action'),plot=$('plot');
 if(d.kind==='game'){
 let a=d.income,b=d.spend,s=a-b,delta=d.delta,ratio=Math.min(a,b)/Math.max(a,b),h=125*ratio;
 $('title').textContent='Zaprojektuj budżet';$('tag').textContent=s<0?'Twój deficyt':s>0?'Twoja nadwyżka':'Budżet w równowadze';
-$('tag').style.color=s<0?red:teal;$('total').style.color=s<0?red:teal;
+$('tag').style.color=s<0?red:teal;
 let unit=false;
 function refresh(){
 let scale=unit?1e9/d.pop:1,n=unit?0:2,f=v=>fmt(v*scale,n);
 btn.textContent=unit?'Pokaż w mld zł':'Na mieszkańca';
 amount(f(Math.abs(s)),unit?'zł / os.':'mld zł');
 $('note').textContent=Math.abs(delta)<.000001?'Punkt wyjścia to wykonanie z 2025 r. Zmień suwak i obserwuj saldo.':'Względem 2025 r. saldo '+(delta>0?'poprawiło się':'pogorszyło się')+' o '+f(Math.abs(delta))+(unit?' zł na osobę.':' mld zł.');
-const band=(y,z,height,c)=>'<path d="M0 '+y+' C100 '+y+' 100 '+z+' 200 '+z+' v'+height+' C100 '+(z+height)+' 100 '+(y+height)+' 0 '+(y+height)+'Z" fill="'+c+'" opacity=".25"/><path class="flow" d="M0 '+(y+height/2)+' C100 '+(y+height/2)+' 100 '+(z+height/2)+' 200 '+(z+height/2)+'" fill="none" stroke="'+c+'" stroke-width="1.6" stroke-dasharray="4 8"/><path d="M0 '+y+'v'+height+' M200 '+z+'v'+height+'" stroke="'+c+'" stroke-width="6"/>';
-plot.innerHTML='<div class="flowPanel"><div><small>Dochody</small><b style="color:var(--income)">'+f(a)+'</b></div><svg viewBox="0 0 200 160" preserveAspectRatio="none" role="img" aria-label="Dochody i wydatki. Grubość pasma odpowiada kwocie.">'+band(6,6,h,teal)+(s?band(s<0?h+30:h+6,s<0?h+6:h+30,125-h,s<0?red:teal):'')+'</svg><div><small>Wydatki</small><b style="color:var(--spend)">'+f(b)+'</b></div></div><p style="text-align:center;color:'+(s<0?red:teal)+'">'+(s<0?'Brakujące finansowanie':s>0?'Nadwyżka':'Saldo')+' · '+f(Math.abs(s))+(unit?' zł / os.':' mld zł')+'</p>';
+const band=(y,z,height,c)=>'<path d="M0 '+y+' C100 '+y+' 100 '+z+' 200 '+z+' v'+height+' C100 '+(z+height)+' 100 '+(y+height)+' 0 '+(y+height)+'Z" fill="'+c+'" opacity=".22"/><path class="flow" d="M0 '+(y+height/2)+' C100 '+(y+height/2)+' 100 '+(z+height/2)+' 200 '+(z+height/2)+'" fill="none" stroke="'+c+'" stroke-width="1.6" stroke-dasharray="4 8"/><path d="M0 '+y+'v'+height+' M200 '+z+'v'+height+'" stroke="'+c+'" stroke-width="6"/>';
+plot.innerHTML='<div class="flowPanel"><div><small>Dochody</small><b>'+f(a)+'</b></div><svg viewBox="0 0 200 160" preserveAspectRatio="none" role="img" aria-label="Dochody i wydatki. Grubość pasma odpowiada kwocie.">'+band(6,6,h,teal)+(s?band(s<0?h+30:h+6,s<0?h+6:h+30,125-h,s<0?red:blue):'')+'</svg><div><small>Wydatki</small><b>'+f(b)+'</b></div></div><p style="text-align:center;color:'+(s<0?red:blue)+'">'+(s<0?'Brakujące finansowanie':s>0?'Nadwyżka':'Saldo')+' · '+f(Math.abs(s))+(unit?' zł / os.':' mld zł')+'</p>';
 $('stats').innerHTML=stat('Pokrycie wydatków',fmt(100*a/b,1)+'%')+stat('Zmienione pozycje',d.changed+' / 13')+stat('Warunki misji',d.score);
 }btn.onclick=()=>{unit=!unit;refresh()};refresh()
 }else{
@@ -989,16 +987,16 @@ const debt=d.kind==='debt',rate=debt?d.rate:d.amount/31536000;
 $('title').textContent=debt?'Dług publiczny':'Odsetki od długu';
 $('tag').textContent=debt?'Szacunek • miara unijna EDP':'Plan 2026 • narastająco';
 let paused=false;
-$('total').style.color=red;
+if(debt){$('total').style.color=red;}
 const people=d.people,unit='sekundę',factor=1;
 const svg=body=>'<svg aria-hidden="true" viewBox="0 0 112 78" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>';
 const disc='<circle cx="56" cy="39" r="36" fill="currentColor" opacity=".07" stroke="none"/>';
 const human=(x,y,k)=>'<g transform="translate('+x+' '+y+') scale('+k+')"><circle cy="-12" r="7" fill="var(--paper)"/><path d="M-13 18v-6a13 13 0 0 1 26 0v6Z" fill="var(--paper)"/></g>';
 const group=svg(disc+Array.from({length:people},(_,i)=>human(56+(i-(people-1)/2)*Math.min(28,85/people),41,Math.min(1.34,3.8/people))).join(''));
 const time=svg(disc+'<circle cx="56" cy="39" r="27"/>'+Array.from({length:12},(_,i)=>'<path d="M56 16v3" transform="rotate('+30*i+' 56 39)"/>').join('')+'<path d="M45 32l11 7 11 4"/><path class="hand" d="M56 39V21"/><circle cx="56" cy="39" r="2" fill="currentColor"/>');
-const city=svg('<circle class="sun" cx="77" cy="28" r="16" stroke="none" fill="currentColor" opacity=".25"/><path fill="currentColor" opacity=".14" stroke="none" d="M6 64V42H22V27H33V51H45V20H61V41H80V33H98V64Z"/><path d="M5 65H107M13 64V47H31V64M36 64V33H42V23H47V13H53V23H58V33H64V64M50 13V5M72 64V44L90 38V64M96 64V51H103V64M45 39V58M55 39V58M80 49V58M21 53V58"/>');
+const city=svg('<circle class="sun" cx="77" cy="28" r="16" stroke="none" fill="#ecaa46"/><path fill="currentColor" opacity=".14" stroke="none" d="M6 64V42H22V27H33V51H45V20H61V41H80V33H98V64Z"/><path d="M5 65H107M13 64V47H31V64M36 64V33H42V23H47V13H53V23H58V33H64V64M50 13V5M72 64V44L90 38V64M96 64V51H103V64M45 39V58M55 39V58M80 49V58M21 53V58"/>');
 function card(id,caption,art,c){return '<div style="--t:'+c+'"><section><small>'+caption+'</small><b id="'+id+'"></b></section>'+art+'</div>'}
-$('stats').innerHTML=card('group',(debt?'':'Rocznie · ')+(people===1?'Na mieszkańca':'Na '+people+' os.'),group,red)+card('pace',(debt?'Zmiana':'Średnio')+' na '+unit,time,accent)+card('daily',debt?'Zmiana na dobę':'Średnio na dobę',city,blue);
+$('stats').innerHTML=card('group',(debt?'':'Rocznie · ')+(people===1?'Na mieszkańca':'Na '+people+' os.'),group,teal)+card('pace',(debt?'Zmiana':'Średnio')+' na '+unit,time,accent)+card('daily',debt?'Zmiana na dobę':'Średnio na dobę',city,blue);
 function tick(){
 if(paused)return;
 let now=Date.now(),elapsed=Math.max(0,(now-d.start)/1000),cap=180*86400,frac=Math.max(0,Math.min(1,elapsed/31536000)),value=debt?Math.max(0,d.amount+rate*Math.min(cap,elapsed)):d.amount*frac;
@@ -1023,7 +1021,7 @@ plot.innerHTML='<div id="dial"><svg viewBox="0 0 160 160"><g fill="none" stroke-
 }
 tick();setInterval(tick,1000)
 }
-</script></html>""".replace('__DATA__',json.dumps(dict(data, dark=palette['scheme']=='dark', **{k:palette[k] for k in ('text','muted','border','card','pos','neg')}),ensure_ascii=False))
+</script></html>""".replace('__DATA__',json.dumps(dict(data, dark=palette['scheme']=='dark', **{k:palette[k] for k in ('text','muted','border','card')}),ensure_ascii=False))
 
 def render76(palette,**data):
     with st.container(key='studio76_'+data['kind']):
@@ -1044,7 +1042,7 @@ def sim65_lever(key,label,limits,row,unit,helptext):
     lo,hi,step = limits
     param='game5_'+key
     with st.container(key='game65_lever_'+key):
-        color=P['pos'] if row['typ']=='Dochody' else P['neg']
+        color='#0d9488' if row['typ']=='Dochody' else ('#91c1ff' if P['scheme']=='dark' else '#3767b7')
         sign = '+' if row['delta']>0 else ''
         st.html(f'<div class="game65-lever-head"><div><b>{escape(label)}</b><small>{escape(row["interesariusze"])}</small></div><div style="color:{color}"><strong>{sim_fmt(row["scenariusz"],2)} mld zł</strong><small>Baza {sim_fmt(row["baza"],2)} · Wpływ na saldo {sim_fmt(row["wplyw_na_wynik"],2)}</small></div></div>')
         st.slider(unit,lo,hi,int(sim_game_value(param)),step,key='game65_ui_'+param,on_change=sim65_sync,args=(param,),help=helptext)
@@ -1065,7 +1063,6 @@ def sim65_console(palette, annual, spending_parts, incomes, mission, constraint)
         render76(palette,kind='game',income=float(result['dochody']),spend=float(result['wydatki']),
                  delta=float(result['delta_wyniku']),changed=int(changed),pop=POB_POP[2025]*1000,
                  score=f'{achieved} / {len(checks)}' if checks else 'Bez celu')
-        st.html(pob80_coverage(result['dochody'],result['wydatki']))
         if checks:
             meters=[]
             for name,ok,progress in checks:
@@ -1118,7 +1115,7 @@ def sim65_console(palette, annual, spending_parts, incomes, mission, constraint)
                     sim65_lever(k,label,lims,rows[k],unit,rows[k]['objaśnienia'])
         elif stage==SIM66_STAGES[3]:
             st.html('<div class="game65-section"><span>RAPORT DECYZJI</span><h2>Co zmieniło się w Twoim budżecie?</h2></div>')
-            pob_chart_with_note(pob_chart_hover(sim_waterfall(result,palette)),use_container_width=True,theme=None,config={'displayModeBar':False,'responsive':True},key='game65_waterfall',explanation='Saldo bazowe, zmiana dochodów, zmiana wydatków ze znakiem minus i saldo scenariusza (mld zł). Tutaj zieleń i czerwień oznaczają kierunek wpływu decyzji na saldo, a nie rodzaj kwoty.',card=True)
+            pob_chart_with_note(pob_chart_hover(sim_waterfall(result,palette)),use_container_width=True,theme=None,config={'displayModeBar':False,'responsive':True},key='game65_waterfall',explanation='Saldo bazowe, zmiana dochodów, zmiana wydatków ze znakiem minus i saldo scenariusza (mld zł).',card=True)
             modified=[x for x in programs+revenues if abs(x['delta'])>1e-6]
             if modified:
                 for x in sorted(modified,key=lambda z:abs(z['wplyw_na_wynik']),reverse=True):
@@ -1138,7 +1135,7 @@ def sim65_console(palette, annual, spending_parts, incomes, mission, constraint)
                         st.button('Wczytaj decyzje '+slot,key='game65_load_'+slot,on_click=sim65_load_params,args=(saves[slot]['params'],),use_container_width=True)
             if saves:
                 comparison=[{'Scenariusz':'Wykonanie 2025','Dochody':annual['income_actual'],'Wydatki':annual['spend_actual'],'Wynik':result['wynik_baza']},{'Scenariusz':'Aktualny', 'Dochody':result['dochody'],'Wydatki':result['wydatki'],'Wynik':result['wynik']}]+[{'Scenariusz':slot+' · '+v['mission'],'Dochody':v['result']['dochody'],'Wydatki':v['result']['wydatki'],'Wynik':v['result']['wynik']} for slot,v in sorted(saves.items())]
-                fig=px.bar(pd.DataFrame(comparison),x='Scenariusz',y='Wynik',color='Scenariusz',color_discrete_map={r['Scenariusz']:pob80_sign(r['Wynik']) for r in comparison},labels={'Wynik':'Saldo (mld zł)'})
+                fig=px.bar(pd.DataFrame(comparison),x='Scenariusz',y='Wynik',color='Scenariusz',color_discrete_sequence=['#64748b','#8264c2','#0d9488','#d97706','#2563eb'],labels={'Wynik':'Saldo (mld zł)'})
                 fig.update_layout(showlegend=False);show_fig(style_fig(fig,h=340),'Porównanie rocznych sald przy tej samej bazie 2025. Sloty pozostają w bieżącej sesji.',card=True)
                 st.dataframe(pd.DataFrame(comparison).round(2),hide_index=True,use_container_width=True)
                 st.caption('Wczytanie przywraca parametry decyzji, nie zmienia misji ani limitu w górnym filtrze.')
@@ -1322,7 +1319,7 @@ def cofog_show_cofog(palette: dict):
     main=d[d.Kod.isin(cofog_TOP)].copy()
     main['Funkcja']=main.Kod.map(cofog_TOP)
     this=main[main.Rok==year].sort_values('Wartość',ascending=False)
-    colors=dict(zip(cofog_TOP,P["spend_tones"]))
+    colors=dict(zip(cofog_TOP,POB_CHART_COLORS))
     unit_label=cofog_UNITS[unit]
     suffix='mld zł' if unit=='MIO_NAC' else '%'
     fmt=lambda x:cofog_fmt_pl(float(x),1)+' '+suffix
@@ -1375,7 +1372,7 @@ def cofog_show_cofog(palette: dict):
                 fig=go.Figure()
                 for code in codes:
                     hist=main[main.Kod==code].drop_duplicates('Rok').set_index('Rok').reindex(selected)
-                    fig.add_scatter(x=[str(y) for y in selected],y=hist.Wartość,mode='lines+markers',name=cofog_TOP[code],line=dict(color=colors[code],width=3,dash=["solid","dash","dot","dashdot","longdash"][list(cofog_TOP).index(code)%5]),marker=dict(size=8,symbol=["circle","diamond","square","triangle-up","cross"][list(cofog_TOP).index(code)%5]),connectgaps=False,hovertemplate='%{y:.1f} '+unit_label+'<extra>%{fullData.name}</extra>')
+                    fig.add_scatter(x=[str(y) for y in selected],y=hist.Wartość,mode='lines+markers',name=cofog_TOP[code],line=dict(color=colors[code],width=3),marker=dict(size=8),connectgaps=False,hovertemplate='%{y:.1f} '+unit_label+'<extra>%{fullData.name}</extra>')
                 fig.update_layout(yaxis_title=unit_label);fig=style_fig(fig,legend_top=True,h=460)
                 fig.update_xaxes(type='category',categoryorder='array',categoryarray=[str(y) for y in selected]);fig.update_yaxes(automargin=True)
                 show_fig(fig,'Porównanie rocznych wartości wybranych funkcji. Brak obserwacji nie oznacza zera. Wzrost kwot nominalnych może wynikać zarówno z cen, jak i zmiany zakresu świadczeń lub usług. '+source+'.',card=False)
@@ -1537,10 +1534,9 @@ def pob_show_public_finance():
             st.subheader('Bilans sektora · przepływy w wybranym okresie')
             incoming=float(sums['Dochody S.13']); outgoing=float(sums['Wydatki S.13']); mx=max(incoming,outgoing,1)
             bars=''
-            for name,val,color in [('Dochody',incoming,P['pos']),('Wydatki',outgoing,P['neg'])]:
-                bars+=f'<div class="pob-public-flow-row"><div><b>{name}</b><strong style="color:{color}">{pl(val,1)} mld zł</strong></div><div class="pob-public-track"><span style="width:{100*val/mx:.4f}%;background:{color}"></span></div></div>'
+            for name,val,color in [('Dochody',incoming,'#169b63'),('Wydatki',outgoing,'#db4354')]:
+                bars+=f'<div class="pob-public-flow-row"><div><b>{name}</b><strong>{pl(val,1)} mld zł</strong></div><div class="pob-public-track"><span style="width:{100*val/mx:.4f}%;background:{color}"></span></div></div>'
             st.html(f'<div class="pob-public-flow" role="img" aria-label="Dochody {pl(incoming,1)} i wydatki {pl(outgoing,1)} mld zł">{bars}<div class="pob-public-flow-result"><small>Saldo sektora · {escape(period)}</small><strong style="color:{P["text"]}">{pl(incoming-outgoing,1)} mld zł</strong></div></div>')
-            st.html(pob80_coverage(incoming,outgoing))
             pob65_insight('Co mówi bilans?', f'W okresie {period} wydatki były '+('większe' if outgoing>incoming else 'mniejsze' if outgoing<incoming else 'równe')+(' od dochodów o '+pl(abs(outgoing-incoming),1)+' mld zł.' if outgoing!=incoming else ' dochodom.')+' To wynik przepływów w okresie, nie stan zadłużenia.')
             pob_visual_note('Długość pasków odpowiada sumom dochodów i wydatków w wybranym okresie. Różnica to saldo sektora, nie stan długu. Animacja prezentuje skalę kwot, nie przepływ pieniędzy w czasie.')
         with pob_visual_panel():
@@ -1559,22 +1555,21 @@ def pob_show_public_finance():
             st.subheader('Porównanie z budżetem państwa i zmiany w czasie')
             st.caption('Budżet państwa a cały sektor – porównanie wybranych lat.')
             fig=go.Figure()
-            for label,fields,color in [('Dochody',['Dochody budżetu','Dochody S.13'],P['pos']),('Wydatki',['Wydatki budżetu','Wydatki S.13'],P['neg']),('Saldo',['Saldo budżetu','Saldo S.13'],P['neutral'])]:
-                vals=[sums[k] for k in fields]
-                fig.add_bar(name=label,x=['Budżet państwa','Cały sektor (S.13)'],y=vals,marker_color=[pob80_sign(v) for v in vals] if label=='Saldo' else color,marker_pattern_shape='/' if label=='Saldo' else '',hovertemplate='<b>%{x}</b><br>Kwota: %{y:,.1f} mld zł<extra>%{fullData.name}</extra>')
+            for label,fields,color in [('Budżet państwa',['Dochody budżetu','Wydatki budżetu','Saldo budżetu'],'#64748b'),('Cały sektor publiczny (S.13)',['Dochody S.13','Wydatki S.13','Saldo S.13'],'#2563eb')]:
+                fig.add_bar(name=label,x=['Dochody','Wydatki','Saldo'],y=[sums[k] for k in fields],marker_color=color,hovertemplate='<b>%{x}</b><br>Kwota: %{y:,.1f} mld zł<extra>%{fullData.name}</extra>')
             fig.update_layout(barmode='group',yaxis_title='mld zł')
-            show_fig(style_fig(fig,legend_top=True,h=360),'Sumy dla wybranych lat. Zielone: dochody; czerwone: wydatki; kreskowanie: saldo (kolor zależy od jego znaku). Pierwsza grupa: budżet państwa (MF); druga: cały sektor (GUS, ESA 2010). Różnice wynikają z zakresu jednostek, konsolidacji transferów i ujęcia memoriałowego.',card=False)
+            show_fig(style_fig(fig,legend_top=True,h=360),'Sumy dla wybranych lat. Szary: budżet państwa (MF); niebieski: cały sektor instytucji rządowych i samorządowych (GUS, ESA 2010). Różnice wynikają z zakresu jednostek, konsolidacji transferów i ujęcia memoriałowego.',card=False)
         a,b=st.columns(2)
         with a:
             with pob_visual_panel():
                 st.subheader('Dochody i wydatki sektora')
-                fig=px.line(df.rename(columns={'Dochody S.13':'Dochody publiczne','Wydatki S.13':'Wydatki publiczne'}),x='Rok',y=['Dochody publiczne','Wydatki publiczne'],markers=True,color_discrete_sequence=[P['pos'],P['neg']])
+                fig=px.line(df.rename(columns={'Dochody S.13':'Dochody publiczne','Wydatki S.13':'Wydatki publiczne'}),x='Rok',y=['Dochody publiczne','Wydatki publiczne'],markers=True,color_discrete_sequence=['#169b63','#db4354'])
                 fig.update_layout(yaxis_title='mld zł',xaxis_title=None);fig.update_xaxes(dtick=1)
                 show_fig(style_fig(fig,legend_top=True,h=360),'Dochody i wydatki sektora S.13 w nominalnych mld zł. Odstęp to deficyt lub nadwyżka, nie dług. Na kwoty wpływają m.in. inflacja, podatki i świadczenia. GUS.',card=False)
         with b:
             with pob_visual_panel():
                 st.subheader('Dług EDP i saldo sektora')
-                fig=px.line(df.rename(columns={'Saldo S.13 / PKB':'Wynik finansów / PKB','Dług / PKB':'Dług publiczny / PKB'}),x='Rok',y=['Dług publiczny / PKB','Wynik finansów / PKB'],markers=True,color_discrete_sequence=[P['neg'],P['neutral']])
+                fig=px.line(df.rename(columns={'Saldo S.13 / PKB':'Wynik finansów / PKB','Dług / PKB':'Dług publiczny / PKB'}),x='Rok',y=['Dług publiczny / PKB','Wynik finansów / PKB'],markers=True,color_discrete_sequence=['#6554c7','#d97706'])
                 fig.update_layout(yaxis_title='% PKB',xaxis_title=None);fig.update_xaxes(dtick=1)
                 show_fig(style_fig(fig,legend_top=True,h=360),'EDP to skonsolidowany dług brutto sektora S.13 na koniec roku; B.9 to roczne saldo. Obie miary w % nominalnego PKB. Unijne wartości referencyjne: dług 60%, deficyt 3%. Źródło: GUS, ESA 2010.',card=False)
         with pob_visual_panel():
@@ -1591,7 +1586,7 @@ def pob_show_public_finance():
                     total=sum(values.values())
                     st.subheader('Struktura wydatków · '+opis_zakresu_lat(available))
                     breakdown=pd.DataFrame([{'Funkcja':cofog_TOP[k],'Kwota (mld zł)':v,'Udział (%)':100*v/total,'Przykłady':POB_COF_EXAMPLES[k]} for k,v in values.items()]).sort_values('Kwota (mld zł)')
-                    fig=px.bar(breakdown,y='Funkcja',x='Kwota (mld zł)',orientation='h',color='Funkcja',color_discrete_map={name:P["spend_tones"][i] for i,name in enumerate(cofog_TOP.values())},hover_data=['Udział (%)','Przykłady'])
+                    fig=px.bar(breakdown,y='Funkcja',x='Kwota (mld zł)',orientation='h',color='Funkcja',color_discrete_sequence=POB_CHART_COLORS,hover_data=['Udział (%)','Przykłady'])
                     fig.update_layout(showlegend=False,yaxis_title=None)
                     show_fig(style_fig(fig,h=480),'Wydatki według celu, w mld zł (Eurostat COFOG; dane źródłowe MIO_NAC przeliczono z mln zł w module Eurostatu). Każda funkcja jest odrębną kategorią klasyfikacji; udział liczony jest względem sumy dziesięciu funkcji. Dane mogą różnić się od bieżącej notyfikacji GUS wskutek rewizji.',card=False)
                     st.dataframe(breakdown.sort_values('Kwota (mld zł)',ascending=False).round(2),hide_index=True,use_container_width=True)
@@ -1660,7 +1655,7 @@ def pob_show_bill():
             with pob_visual_panel():
                 pob65_anchor('bill-funding')
                 st.subheader('Skąd pochodzą środki na wydatki?')
-                st.html(f'<div class="pob-bill59-financing"><div class="pob-bill59-flow"><div><b>Dochody publiczne</b><strong style="color:{P["pos"]}">{pl(revenue,0)} zł</strong></div><div class="pob-bill59-track"><span style="--bar-width:{100*revenue/maxval:.4f}%;--bar-color:{P["pos"]}"></span></div></div><div class="pob-bill59-flow"><div><b>Wydatki publiczne</b><strong style="color:{P["neg"]}">{pl(amount,0)} zł</strong></div><div class="pob-bill59-track"><span style="--bar-width:{100*amount/maxval:.4f}%;--bar-color:{P["neg"]}"></span></div></div><div class="pob-bill59-gap"><small>{"Luka finansowania" if gap>=0 else "Nadwyżka dochodów"} · {period_label}</small><strong>{pl(abs(gap),0)} zł</strong></div></div>')
+                st.html(f'<div class="pob-bill59-financing"><div class="pob-bill59-flow"><div><b>Dochody publiczne</b><strong>{pl(revenue,0)} zł</strong></div><div class="pob-bill59-track"><span style="--bar-width:{100*revenue/maxval:.4f}%;--bar-color:#169b63"></span></div></div><div class="pob-bill59-flow"><div><b>Wydatki publiczne</b><strong>{pl(amount,0)} zł</strong></div><div class="pob-bill59-track"><span style="--bar-width:{100*amount/maxval:.4f}%;--bar-color:#7560bd"></span></div></div><div class="pob-bill59-gap"><small>{"Luka finansowania" if gap>=0 else "Nadwyżka dochodów"} · {period_label}</small><strong>{pl(abs(gap),0)} zł</strong></div></div>')
                 pob65_insight('Dlaczego te kwoty się różnią?', ('Wydatki są wyższe od dochodów o ' if gap>=0 else 'Dochody są wyższe od wydatków o ')+pl(abs(gap),0)+' zł w tym przeliczeniu. To część wyniku sektora przypadająca statystycznie na wybraną liczbę osób, nie osobiste zobowiązanie.')
                 pob_visual_note('Dochody obejmują podatki, składki i inne wpływy całego sektora. Różnica między wydatkami a dochodami pokazuje potrzebę finansowania lub nadwyżkę. Kwoty przeliczono na wybraną liczbę osób i okres; nie jest to podatek ani osobiste zadłużenie.')
         detail_year,details,approx=pob_bill59_detail(year,live)
@@ -1672,7 +1667,7 @@ def pob_show_bill():
                    'Udział (%)':100*v/sum_cof,'Na mieszkańca rocznie (zł)':v*1e9/detail_pop,
                    'Rachunek (zł)':v*1e9/detail_pop*people/detail_div} for k,v in details.items()]
             table=pd.DataFrame(rows).sort_values('Rachunek (zł)',ascending=False)
-            colors=dict(zip(cofog_TOP,P["spend_tones"]))
+            colors=dict(zip(cofog_TOP,["#2563eb", "#0d9488", "#d97706", "#7c3aed", "#a162b8", "#0891b2", "#65a30d", "#b7791f", "#64748b", "#43699c"]))
             icons={'GF01':'▤','GF02':'◇','GF03':'✦','GF04':'↗','GF05':'♧','GF06':'⌂','GF07':'+','GF08':'♪','GF09':'▣','GF10':'♥'}
             with pob_visual_panel():
                 pob65_anchor('bill-structure')
@@ -1686,7 +1681,7 @@ def pob_show_bill():
                 items=[]
                 for i,row in enumerate(table.to_dict('records')):
                     k=row['Kod']; color=colors[k]; cost=row['Rachunek (zł)']; share=row['Udział (%)']
-                    items.append(f'<div class="pob-bill59-category" style="--item-color:{color};--bar-width:{100*cost/max_cost:.4f}%;--delay:{min(i,9)*35}ms"><span class="pob-bill59-symbol" aria-hidden="true">{pob80_cofog_icon(k,color)}</span><div class="pob-bill59-category-copy"><b>{escape(row["Kategoria"])}</b><small>{escape(row["Przykłady"])}</small><div class="pob-bill59-track"><span></span></div></div><div class="pob-bill59-category-value"><strong>{pl(cost,0)} zł</strong><small>{pl(share,1)}%</small></div></div>')
+                    items.append(f'<div class="pob-bill59-category" style="--item-color:{color};--bar-width:{100*cost/max_cost:.4f}%;--delay:{min(i,9)*35}ms"><span class="pob-bill59-symbol" aria-hidden="true">{icons[k]}</span><div class="pob-bill59-category-copy"><b>{escape(row["Kategoria"])}</b><small>{escape(row["Przykłady"])}</small><div class="pob-bill59-track"><span></span></div></div><div class="pob-bill59-category-value"><strong>{pl(cost,0)} zł</strong><small>{pl(share,1)}%</small></div></div>')
                 st.html(f'<div class="pob-bill59-list">{"".join(items)}</div><div class="pob-bill59-total"><b>Suma funkcji · {detail_year}</b><strong>{pl(sum_cof*1e9/detail_pop*people/detail_div,0)} zł</strong></div>')
                 pob_visual_note('Każda pozycja pokazuje średni koszt danej funkcji publicznej, przeliczony na liczbę osób i okres. Pasek porównuje kwotę z największą kategorią; procent jest udziałem w sumie funkcji. Struktura może różnić się od ogółem z powodu innego roku, rewizji lub zaokrągleń. Nie rozdzielamy różnicy sztucznie.')
                 export=table.copy(); export.insert(0,'Rok',detail_year); export['Liczba osób']=people; export['Okres']=period; export['Metoda']='Przybliżenie z udziałów COFOG' if approx else 'Eurostat MIO_NAC'
@@ -1785,19 +1780,18 @@ def pob_show_debt():
         b.metric('EDP / PKB · 2025',pl(100*POB_FISCAL[2025][2]/POB_FISCAL[2025][3],1)+'%')
         c.metric('Odsetki / PKB · plan 2026',pl(100*amount/4154.807,2)+'%')
         d.metric('Odsetki na osobę · miesiąc',pl(amount*1e9/12/pop,0)+' zł')
-        st.html(pob80_debt_compare(2598.3,2147.8))
         a,b=st.columns(2)
         with a:
             st.markdown('**Dług EDP · mld zł**')
             series=pd.DataFrame(sorted(historical.items()),columns=['Okres','Dług EDP (mld zł)'])
             series['Data']=[pob_quarter_end(p).date() for p in series.Okres]
-            fig=px.line(series,x='Data',y='Dług EDP (mld zł)',markers=True,color_discrete_sequence=[P['neg']],hover_data=['Okres'])
-            st.plotly_chart(pob74_chart_depth(style_fig(fig,h=310)),use_container_width=True,theme=None,key='hist77')
+            fig=px.line(series,x='Data',y='Dług EDP (mld zł)',markers=True,color_discrete_sequence=['#dc4056'],hover_data=['Okres'])
+            st.plotly_chart(style_fig(fig,h=310),use_container_width=True,theme=None,key='hist77')
         with b:
             st.markdown('**Odsetki · mld zł**')
             hist=pd.DataFrame([{'Rok':str(vy),'Odsetki (mld zł)':v,'Status':'Plan' if vy==2026 else 'Wykonanie'} for vy,v in POB_INTEREST_MLD.items()])
-            fig=px.bar(hist,x='Rok',y='Odsetki (mld zł)',color='Status',text_auto='.1f',color_discrete_map={'Wykonanie':P['neg'],'Plan':P['plan_spend']},pattern_shape='Status',pattern_shape_map={'Wykonanie':'','Plan':'/'})
-            st.plotly_chart(pob74_chart_depth(style_fig(fig,legend_top=True,h=310)),use_container_width=True,theme=None,key='cost77')
+            fig=px.bar(hist,x='Rok',y='Odsetki (mld zł)',color='Status',text_auto='.1f',color_discrete_map={'Wykonanie':'#c4152f','Plan':'#d97706'})
+            st.plotly_chart(style_fig(fig,legend_top=True,h=310),use_container_width=True,theme=None,key='cost77')
     with st.container(key='notes77'):
         st.subheader('Objaśnienia i źródła')
         with st.expander('Dług i przeliczniki'):
@@ -1934,7 +1928,7 @@ def pob_map57_payload(features, values, field):
         if not path:continue
         if not np.isfinite(v): color='#94a3b8'; text='Brak pełnych danych'; opacity=.52
         else:
-            color=pob80_sign(v) if field=='Saldo' else pob80_semantic(field,P['neutral'])
+            color=('#0d9488' if v>=0 else '#dc5265') if field=='Saldo' else '#527bc5'
             # Natężenie barwy pokazuje względną wielkość kwoty w widocznym obszarze.
             opacity=.28+.55*math.sqrt(abs(v)/vmax)
             text=pl(v/1e6,2)+' mln zł'
@@ -1946,7 +1940,7 @@ def pob_map57_payload(features, values, field):
 def pob_geo_chart(features, values, field, key, card=True, active=None, action='Kliknij obszar, aby przejść dalej'):
     units=pob_map57_payload(features,values,field)
     if not units: return None
-    legend=[[P['pos'],'Nadwyżka'],[P['neg'],'Deficyt']] if field=='Saldo' else [[pob80_semantic(field,P['neutral']),field]]
+    legend=[['#0d9488','Nadwyżka'],['#dc5265','Deficyt']] if field=='Saldo' else [['#527bc5',field]]
     legend.append(['#94a3b8','Brak pełnych danych'])
     dark=P['scheme']=='dark'
     event=pob_map57_component()(units=units,context=key,active=active,action=action,legend=legend,colors={'ink':P['text'],'bg':'#101b2c' if dark else '#f0f3f8','surface':'#1c2b43' if dark else '#ffffff','line':'#52637d' if dark else '#ffffff'},key=key,default=None)
@@ -2297,16 +2291,6 @@ P.update(bg=_pob64_bg,card=_pob64_surface,panel=_pob64_surface,accent=(pob64_ink
     th=pob64_mix(_pob64_surface,_pob64_colors[0],.10 if _pob64_dark else .05),
     grid=pob64_mix(_pob64_surface,_pob64_colors[0],.20 if _pob64_dark else .13))
 
-
-# V80 — semantyczny system wizualizacji Civic Spectrum.
-P["pos"] = "#15803D" if P["scheme"]=="light" else "#4ADE80"
-P["neg"] = "#C92742" if P["scheme"]=="light" else "#FB7185"
-P["neutral"] = "#52677F" if P["scheme"]=="light" else "#9BB7D4"
-P["income_tones"] = (["#15803D","#29985F","#075C39","#43A775","#176C53","#63BB8A","#238A3B","#3D8B68","#7AC8A1","#116446"]
-                     if P["scheme"]=="light" else ["#4ADE80","#6BD69A","#2CBF76","#86E5B0","#39A66C","#A3EBC1","#54C76B","#45BA91","#B8EFD1","#77D59A"])
-P["spend_tones"] = (["#C92742","#E15B67","#9E2338","#D84638","#B94563","#F07E82","#AC3742","#D9667A","#E48F8C","#8C3047"]
-                    if P["scheme"]=="light" else ["#FB7185","#F59399","#F04F68","#FF816E","#ED7399","#FFABB0","#D75A67","#FB90AB","#FFC2B9","#EC6E80"])
-P["plan_spend"] = P["spend_tones"][5]
 
 POLAND = [
     (14.25, 53.92), (14.45, 53.93), (15.58, 54.18), (16.40, 54.43), (16.85, 54.58),
@@ -3067,22 +3051,8 @@ section[data-testid="stSidebar"] > div::before {
 
 st.html(BASE_CSS.substitute(**P, map="", active_tab=("btn_podsumowanie" if st.session_state.current_tab == TAB_1 else ("btn_kategorie" if st.session_state.current_tab == TAB_2 else "btn_samorzady")), active_theme="theme_light" if st.session_state.theme == "light" else "theme_dark"))
 
-
-GREEN, RED = tuple(bytes.fromhex(P["pos"][1:])), tuple(bytes.fromhex(P["neg"][1:]))
-color_map_typ = {"Dochody": P["pos"], "Wydatki": P["neg"]}
-
-def pob80_semantic(label, fallback=None):
-    # Kolor wskazuje rodzaj kwoty, nie to, czy jej zmiana jest korzystna.
-    t=str(label).casefold().strip()
-    if 'pokrycie' in t or 'realizacja' in t or 'saldo' in t or 'wynik' in t or 'różnica' in t or 'deficyt' in t or 'nadwyżka' in t:
-        return fallback
-    if t.startswith(('doch','wpływ','przychod','przychód','revenue','income')): return P["pos"]
-    if t.startswith(('wydat','dług','odset','koszt','obsługa długu','spend','debt','interest')): return P["neg"]
-    return fallback
-
-def pob80_sign(value):
-    return P["pos"] if value>=0 else P["neg"]
-
+GREEN, RED = (16, 185, 129), (239, 68, 68)
+color_map_typ = {"Dochody": "#10B981", "Wydatki": "#EF4444"}
 FONT = "Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
 TRACE_OPACITY = 0.88
 
@@ -3106,7 +3076,7 @@ def get_measure_col(m):
     return "Wykonanie_mld_PLN" if m == "Wykonanie" else "Plan_mld_PLN"
 
 
-POB_CHART_COLORS = [P["neutral"],"#477CB4","#7D91A5","#B48449","#66758B"]
+POB_CHART_COLORS = ["#2563eb", "#0d9488", "#d97706", "#7c3aed", "#db2777", "#0891b2", "#65a30d", "#ea580c", "#64748b", "#be123c"]  # V63: stałe kolory kategorii, niezależne od palety portalu
 
 def pob_chart_hover(fig):
     """Czytelna karta natywnego Plotly: kontekst, główna wartość, szczegóły."""
@@ -3296,29 +3266,11 @@ def pob_metric_with_note(parent, explanation, *args, **kwargs):
 
 
 def pob74_chart_depth(fig):
-    # Satin relief: solid faces, fine edge and a restrained highlight.
-    # Fallback for older Plotly builds without rounded bars.
-    try:
-        fig.update_layout(barcornerradius=5)
-    except (ValueError,TypeError):
-        pass
-    edge='rgba(15,23,42,0.18)' if P['scheme']=='light' else 'rgba(255,255,255,0.24)'
+    # Native styling also survives Plotly image export; data and geometry unchanged.
+    edge='rgba(15,23,42,0.22)' if P['scheme']=='light' else 'rgba(255,255,255,0.24)'
     for trace in fig.data:
-        kind=trace.type
-        if kind=='bar':
-            if trace.marker.line.width is None and trace.marker.line.color is None:
-                trace.marker.line.update(width=.8,color=edge)
-        elif kind=='scatter' and getattr(trace,'hoverinfo',None)!='skip':
-            role=pob80_semantic(getattr(trace,'name',''))
-            # Preserve category tones and map symbols; only named income/spend series.
-            if role and isinstance(trace.line.color,str):
-                trace.line.color=role
-                if trace.fill and trace.fill!='none': trace.fillcolor=rgba(hex_rgb(role),.09)
-                if trace.marker.color is None or isinstance(trace.marker.color,str): trace.marker.color=role
-            if 'markers' in (trace.mode or '') and trace.marker.line.width is None:
-                trace.marker.line.update(width=1.5,color=P['card'])
-        elif kind=='pie' and trace.marker.line.width is None:
-            trace.marker.line.update(width=1.5,color=P['card'])
+        if trace.type=='bar' and trace.marker.line.width is None and trace.marker.line.color is None:
+            trace.marker.line.update(width=.8,color=edge)
     return fig
 
 
@@ -3403,16 +3355,9 @@ def spark_svg(values, stroke):
 
 def kpi_card(title, value, delta_text, delta_color, description, icon_html, icon_bg, spark_values=None, kind=""):
     """Jednoliniowy HTML; Streamlit nie interpretuje fragmentów jako Markdown-code."""
-    role=pob80_semantic(title)
-    icon_bg=role or icon_bg
-    value_color=role or P["text"]
-    if 'saldo' in str(title).lower() or 'wynik' in str(title).lower():
-        if str(value).strip().startswith(('-', '−')): value_color=P["neg"]
-        elif re.match(r'^\+?\d',str(value).strip()): value_color=P["pos"]
-        if value_color!=P["text"]: icon_bg=value_color
     spark = spark_svg(spark_values or [], icon_bg) if spark_values is not None else ""
     return (
-        f'<div class="kpi-card {kind}" style="--pob80-value:{value_color}">'
+        f'<div class="kpi-card {kind}">'
         f'<div class="kpi-top"><div class="kpi-icon" style="background:{icon_bg}">{icon_html}</div>'
         f'<div class="kpi-headline">{escape(str(title))}</div></div>'
         f'<div class="kpi-value">{escape(str(value))}</div>'
@@ -3431,7 +3376,7 @@ def donut_chart(df, typ, measure_col, hole_title):
     part = df[df["Typ_Pozycji"] == typ].groupby("Kategoria_Główna")[measure_col].sum().reset_index().sort_values(measure_col, ascending=False)
     if part.empty:
         return None
-    fig = px.pie(part, names="Kategoria_Główna", values=measure_col, hole=0.62, color_discrete_sequence=(P["income_tones"] if typ == "Dochody" else P["spend_tones"]))
+    fig = px.pie(part, names="Kategoria_Główna", values=measure_col, hole=0.62, color_discrete_sequence=(["#16A34A", "#22C55E", "#86EFAC", "#15803D", "#BBF7D0"] if typ == "Dochody" else ["#2563eb", "#7c3aed", "#0d9488", "#d97706", "#db2777", "#64748b"]))
     fig.update_traces(textinfo="none", hovertemplate="<b>%{label}</b><br>Kwota: %{value:,.1f} mld zł<br>Udział: %{percent:.1%}<extra></extra>", marker=dict(line=dict(color=P["bg"], width=2)))
     fig.update_layout(annotations=[dict(text=hole_title, x=0.5, y=0.5, showarrow=False, font=dict(size=15, color=P["text"], family=FONT))], showlegend=True, legend=dict(orientation="v", x=1.0, y=0.5, xanchor="left", yanchor="middle", font=dict(size=11)), margin=dict(l=10, r=10, t=10, b=10))
     return style_fig(fig, h=300)
@@ -3444,7 +3389,7 @@ def trend_chart(df_trend, measure, result_mode=False):
         piv["Wynik_mld_PLN"] = piv.get("Dochody", 0) - piv.get("Wydatki", 0)
         piv = piv.reset_index()
         fig = px.line(piv, x="Rok", y="Wynik_mld_PLN", markers=True)
-        fig.update_traces(line_color=P["neg"] if (piv["Wynik_mld_PLN"]<=0).all() else P["pos"] if (piv["Wynik_mld_PLN"]>=0).all() else P["neutral"])
+        fig.update_traces(line_color="#F59E0B")
         modern_lines(fig)
         fig.add_hline(y=0, line_dash="dash", line_color=P["muted"])
     else:
@@ -3470,8 +3415,8 @@ def budget_flow_render(df, typ):
         return
     total = float(part.sum())
     income = typ == "Dochody"
-    accent = P['pos'] if income else P['neg']
-    accent_soft = rgba(hex_rgb(accent),.13)
+    accent = '#14b8a6' if income else '#e11d48'
+    accent_soft = 'rgba(20,184,166,0.18)' if income else 'rgba(225,29,72,0.18)'
     direction_label = 'Wpływy zasilające budżet państwa' if income else 'Wydatki wypływające z budżetu państwa'
     definitions = {
         'VAT': 'Podatek od towarów i usług, pobierany przy sprzedaży opodatkowanych towarów i usług.',
@@ -3535,86 +3480,8 @@ select(-1);
 
 
 # V66 — portal obywatelski, koncepcja 03. Kafle to nawigacja po rzeczywistych danych.
-def pob67_icon(name,color):
-    paths={'scale':'M12 3v18M5 7h14M5 7l-4 8h8L5 7m14 0-4 8h8l-4-8M7 21h10',
-        'landmark':'M3 9 12 3l9 6H3m2 3v6m5-6v6m4-6v6m5-6v6M3 21h18',
-        'chart':'M3 3v18h18M7 16v-5m5 5V7m5 9V4',
-        'map':'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15',
-        'wallet':'M3 6h18v13H3zM3 6l14-4v4M16 11h5v4h-5z',
-        'clock':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 4v5l4 2',
-        'game':'M7 7h10c3 0 4 3 5 7s-2 6-5 3l-2-2H9l-2 2c-3 3-6 1-5-3s2-7 5-7m0 3v4m-2-2h4m7 0h.01m3 2h.01'}
-    vector=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{paths[name]}"/></svg>'
-    return 'data:image/svg+xml;base64,'+base64.b64encode(vector.encode()).decode()
-
-
-def pob80_cofog_icon(code,color):
-    paths={
-        'GF01':'M3 9 12 3l9 6H3m2 3v6m5-6v6m4-6v6m5-6v6M3 21h18',
-        'GF02':'M12 2 3 6v6c0 5 5 9 9 10 4-1 9-5 9-10V6l-9-4m-4 10 3 3 5-6',
-        'GF03':'M12 2 4 6v6c0 5 4 9 8 10 4-1 8-5 8-10V6l-8-4m-3 10h6m-3-3v6',
-        'GF04':'M3 19h18M5 16v-5m5 5V8m5 8v-5m5 5V4M3 8l6-4 5 3 6-4',
-        'GF05':'M5 20C3 8 10 4 22 3c-1 12-6 19-17 17m0 0L17 8',
-        'GF06':'M3 11 12 3l9 8M5 9v12h14V9M10 21v-7h4v7',
-        'GF07':'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
-        'GF08':'M9 18V5l12-2v13M9 6l12-2M9 18a3 2 0 1 1-3-2h3m12 0a3 2 0 1 1-3-2h3',
-        'GF09':'M12 6C8 3 4 4 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-2-1-6-2-10 1v15',
-        'GF10':'M12 21S2 14 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 6-10 13-10 13Z'}
-    path=paths.get(code,paths['GF01'])
-    svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{path}"/></svg>'
-    uri='data:image/svg+xml;base64,'+base64.b64encode(svg.encode()).decode()
-    return f'<img src="{uri}" alt="" style="width:24px;height:24px;display:block;margin:auto">'
-
-
 def pob_page_shell(title, lead, kicker="OBSZAR ANALITYCZNY"):
-    # Wykorzystanie istniejących fotografii z intro; żadnych nowych zależności ani plików.
-    tab=st.session_state.current_tab
-    ico,photo={
-        TAB_SUMMARY:('chart',1),TAB_1:('scale',1),TAB_2:('chart',1),
-        TAB_3:('map',2),TAB_4:('game',1),TAB_5:('landmark',0),
-        TAB_6:('landmark',1),TAB_7:('wallet',2),TAB_8:('clock',1),
-    }.get(tab,('chart',1))
-    scene=POB_INTRO_SCENES[photo]
-    photo_uri='data:image/jpeg;base64,'+scene['poster_b64']
-    caption=escape(scene['city']+' · '+scene['caption'])
-    icon_uri=pob67_icon(ico,P['neutral'])
-    st.html(f'<section class="pob66-hero pob66-compact pob80-hero">'
-            f'<div class="pob66-intro"><div class="pob80-kicker"><span class="pob80-icon"><img src="{icon_uri}" alt=""></span><div class="pob-page-kicker">{escape(kicker)}</div></div>'
-            f'<h1 class="pob-page-title">{escape(title)}</h1><p class="pob-page-desc">{escape(lead)}</p></div>'
-            f'<figure class="pob80-photo"><img src="{photo_uri}" alt="{caption}"><figcaption>{caption}</figcaption></figure></section>')
-
-
-def pob80_coverage(income, spend):
-    # 100 zł wydatków: wspólna skala i proporcje, z zachowaniem nadwyżek oraz zer.
-    import math
-    income,spend=float(income),float(spend)
-    if not (math.isfinite(income) and math.isfinite(spend)) or income<0 or spend<=0: return ''
-    ratio=100*income/spend
-    covered=min(100,max(0,ratio))
-    gap=max(0,100-ratio)
-    surplus=max(0,ratio-100)
-    scale=max(100,ratio)
-    left=100*covered/scale; red=100*gap/scale; extra=100*surplus/scale
-    detail=(f'{pl(gap,2)} zł brakujących środków' if gap>0 else f'{pl(surplus,2)} zł nadwyżki ponad 100 zł' if surplus>0 else 'pełne pokrycie wydatków')
-    marks=''.join(f'<i style="left:{i*10/scale*100:.3f}%"></i>' for i in range(1,11))
-    return (f'<section class="pob80-coverage"><div class="pob80-cover-head"><div><strong>Na każde 100 zł wydatków</strong>'
-            f'<p>Dochody odpowiadają {pl(ratio,2)} zł na każde 100 zł wydatków · {escape(detail)}.</p></div>'
-            f'<b style="color:{P["pos"]}">{pl(ratio,1)}%</b></div>'
-            f'<div class="pob80-scale" role="img" aria-label="Dochody: {pl(ratio,2)} zł na 100 zł wydatków">'
-            f'<span style="width:{left:.5f}%;background:{P["pos"]}"></span>'
-            f'<span style="width:{red:.5f}%;background:{P["neg"]}"></span>'
-            f'<span class="pob80-extra" style="width:{extra:.5f}%;background:{P["income_tones"][2]}"></span>{marks}</div>'
-            f'<div class="pob80-scale-legend"><span><i style="background:{P["pos"]}"></i>{pl(covered,2)} zł pokryte dochodami</span>'
-            +(f'<span><i style="background:{P["neg"]}"></i>{pl(gap,2)} zł do sfinansowania</span>' if gap>0 else '')
-            +(f'<span><i style="background:{P["income_tones"][2]}"></i>{pl(surplus,2)} zł nadwyżki</span>' if surplus>0 else '')
-            +'</div></section>')
-
-
-
-def pob80_debt_compare(edp,pdp):
-    rows=[]
-    for name,val,color in [('EDP · miara unijna',edp,P['neg']),('PDP · miara krajowa',pdp,P['spend_tones'][2])]:
-        rows.append(f'<div class="pob80-debt-row"><span>{name}</span><div class="pob80-scale"><span style="width:{100*val/max(edp,pdp):.4f}%;background:{color}"></span></div><b style="color:{P["neg"]}">{pl(val,1)} mld zł</b></div>')
-    return '<section class="pob80-coverage"><div class="pob80-cover-head"><div><strong>Dwie miary, jeden dzień</strong><p>Stan na 30.06.2026 · MF · różnica zakresu i wyceny.</p></div><b>'+pl(edp-pdp,1)+' <small>mld zł różnicy</small></b></div>'+''.join(rows)+'</section>'
+    st.html(f'<section class="pob66-hero pob66-compact"><div class="pob66-intro"><div class="pob-page-kicker">{escape(kicker)}</div><h1 class="pob-page-title">{escape(title)}</h1><p class="pob-page-desc">{escape(lead)}</p></div></section>')
 
 
 def pob_filter_header(text, label="Ustawienia analizy"):
@@ -4843,50 +4710,6 @@ st.html("""<style>
 .stApp .st-key-pob65_full_clock77 .pob-v48-toolbar{margin:0!important}
 @media(max-width:740px){.stApp.stApp{--pob-gap:8px;--pob-pad:8px}}
 </style>""")
-# V80 — wspólny, lekko wypukły styl i wielokolorowa nawigacja.
-st.html("""<style>
-.stApp{--income80:__INCOME__;--spend80:__SPEND__;--neutral80:__NEUTRAL__;--nav-spectrum:linear-gradient(90deg,#4285F4 0%,#4285F4 22%,#EA4335 34%,#FBBC05 53%,#34A853 78%,#4285F4 100%);}
-.stApp .st-key-pob_banner .st-key-nav_tabs{--nav-underline:var(--nav-spectrum)!important;}
-.stApp .st-key-pob_banner .st-key-nav_tabs button::after{background:var(--nav-spectrum)!important;height:4px!important;border-radius:4px!important;animation:none!important;}
-.stApp .st-key-pob_banner.st-key-pob_banner .st-key-pob64_hero{padding:clamp(12px,1.5vw,25px)!important;}
-.stApp .pob80-hero{display:flex!important;flex-direction:column;gap:12px;width:100%;min-width:0;text-align:left!important;}
-.stApp .pob80-hero .pob66-intro{min-width:0;max-width:none!important}
-.stApp .pob80-hero .pob-page-kicker{margin:0!important;color:var(--neutral80)!important}
-.stApp .pob80-kicker{display:flex;align-items:center;gap:9px;margin-bottom:8px}
-.stApp .pob80-icon{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--neutral80) 9%,var(--v64-paper));border:1px solid var(--v64-line);flex-shrink:0}
-.stApp .pob80-icon img{width:20px;height:20px}
-.stApp .pob80-photo{position:relative;margin:0!important;overflow:hidden;border-radius:12px;height:clamp(64px,6.8vw,108px);width:100%;border:1px solid var(--v64-line);box-shadow:0 3px 8px #11182714}
-.stApp .pob80-photo img{width:100%;height:100%;object-fit:cover;object-position:center 55%;display:block}
-.stApp .pob80-photo figcaption{position:absolute;bottom:0;right:0;max-width:95%;padding:5px 9px;border-radius:8px 0 0 0;background:#111827ce;color:white;font-size:10px;line-height:1.4}
-.stApp .pob80-coverage{padding:16px 20px;border:1px solid var(--v64-line);border-radius:16px;background:var(--v64-paper);box-shadow:0 2px 6px #1018270d;margin:0;min-width:0}
-.stApp .pob80-cover-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:12px}
-.stApp .pob80-cover-head strong{font-size:clamp(15px,1.35vw,22px);font-weight:730}
-.stApp .pob80-cover-head p{font-size:13px;color:var(--v64-muted);margin:4px 0 0}
-.stApp .pob80-cover-head>b{font-size:clamp(22px,2.1vw,36px);letter-spacing:-.05em;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
-.stApp .pob80-cover-head>b small{font-size:11px;letter-spacing:0;display:block;font-weight:550;color:var(--v64-muted)}
-.stApp .pob80-scale{height:20px;border-radius:6px;position:relative;display:flex;overflow:hidden;background:color-mix(in srgb,var(--v64-muted) 13%,var(--v64-paper));box-shadow:inset 0 1px 3px #11182712}
-.stApp .pob80-scale>span{display:block;flex-shrink:0;height:100%;box-shadow:inset 0 2px #ffffff38,inset 0 -2px #00000014;transform-origin:left;animation:pob80-grow .65s ease-out both}
-.stApp .pob80-scale>i{position:absolute;inset:0 auto 0 0;width:1px;background:#ffffff55;pointer-events:none}
-.stApp .pob80-scale-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;margin-top:8px}
-.stApp .pob80-scale-legend span{display:inline-flex;align-items:center;gap:5px}
-.stApp .pob80-scale-legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
-.stApp .pob80-extra{border-left:2px solid var(--v64-paper)}
-.stApp .pob80-debt-row{display:grid;grid-template-columns: minmax(110px,1fr) minmax(80px,2.6fr) minmax(110px,1fr);align-items:center;gap:12px;margin-top:9px;font-size:13px}
-.stApp .pob80-debt-row b{text-align:right;font-variant-numeric:tabular-nums}
-.stApp .kpi-card .kpi-value{color:var(--pob80-value,var(--v64-ink))!important}
-.stApp .pob-bill59-value,.stApp .pob-bill59-total strong,.stApp .pob-bill59-category .pob-bill59-amount{color:var(--spend80)!important}
-.stApp .pob-bill59-symbol img{filter:none!important;}
-.stApp :is(.pob68-track i,.pob-public-track span,.pob-bill59-track span,.game65-track span,.pob73-div-fill){background-image:none!important;box-shadow:inset 0 2px #ffffff33,inset 0 -2px #00000012,0 1px 3px #11182715!important}
-.stApp :is(.pob67-metric,.pob-public-sector,.pob72-month,.stMetric,.pob72-viz){background-image:none!important;box-shadow:0 2px 4px #1118270a,inset 0 1px #ffffff26!important}
-.stApp [data-testid="stPlotlyChart"]>div{background-image:none!important}
-.stApp [data-testid="stPlotlyChart"] :is(.barlayer .point>path,.waterfalllayer .point>path){filter:drop-shadow(0 2px 1.4px #13223820);stroke:rgba(22,33,49,.16)!important;stroke-width:.7px!important}
-.stApp [data-testid="stPlotlyChart"] :is(.pielayer .slice .surface,.scatterlayer .points .point,.scatterlayer .js-line){filter:drop-shadow(0 2px 1.2px #1322381b)}
-.stApp .pob-visual-note strong:first-child{display:inline-flex;align-items:center;gap:5px}
-.stApp .pob-visual-note strong:first-child::before{content:'i';display:inline-grid;place-items:center;width:15px;height:15px;border:1px solid currentColor;border-radius:50%;font:700 10px Georgia,serif}
-@keyframes pob80-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@media(max-width:680px){.stApp .pob80-coverage{padding:12px}.stApp .pob80-cover-head{align-items:flex-start}.stApp .pob80-debt-row{grid-template-columns:1fr 1fr}.stApp .pob80-debt-row .pob80-scale{grid-row:2;grid-column:1/-1}.stApp .pob80-cover-head>b{white-space:normal}}
-@media(prefers-reduced-motion:reduce){.stApp .pob80-scale>span{animation:none!important}}
-</style>""".replace('__INCOME__',P['pos']).replace('__SPEND__',P['neg']).replace('__NEUTRAL__',P['neutral']))
 _pob71_tab=st.session_state.current_tab
 _pob71_banner=pob_banner.container(key="pob71_banner")
 with _pob71_banner:
@@ -5050,7 +4873,6 @@ def pob65_render_page():
                     'i wydatki ze wszystkich tych lat, a następnie odejmujemy wydatki od dochodów. '
                     'Nie jest to wynik pojedynczego roku ani średnia roczna.<div class="pob-data-context"><strong>Znaczenie i wpływ:</strong> Deficyt zwiększa potrzebę finansowania państwa; jego wpływ na dług zależy także od operacji finansowych i innych zmian. Nadwyżka może ograniczać potrzeby pożyczkowe.</div></div></div>',
                     unsafe_allow_html=True)
-            st.html(pob80_coverage(d_wyk,w_wyk))
             st.markdown('<div class="pob52-gap" aria-hidden="true"></div>', unsafe_allow_html=True)
             with st.container(key="pob_overview_kpis"):
                 pob65_anchor('budget-kpi')
@@ -5148,7 +4970,7 @@ def pob65_render_page():
                         debt = pd.DataFrame([{"Rok":y,"Koszt_mld":DEBT_SERVICE_MLD[y]} for y in wybrane_lata])
                         wyk_debt = px.bar(debt,x="Rok",y="Koszt_mld",text="Koszt_mld",
                                           labels={"Koszt_mld":"Wykonanie (mld zł)","Rok":""})
-                        wyk_debt.update_traces(marker_color=P["neg"],texttemplate="%{y:.1f}",textposition="outside")
+                        wyk_debt.update_traces(marker_color=P["accent"],texttemplate="%{y:.1f}",textposition="outside")
                         wyk_debt.update_xaxes(type="category")
                         show_fig(style_fig(wyk_debt,h=420), 'Część 79 budżetu państwa: odsetki, dyskonto i inne koszty obsługi długu Skarbu Państwa. Wydatek roczny, nie spłata kapitału ani odsetki całego S.13. MF.', card=False)
     elif st.session_state.current_tab == TAB_3:
@@ -5245,6 +5067,16 @@ def pob67_summary_data(year):
         'gap_person':(e-r)*1000/POB_POP[year], 'interest':POB_INTEREST_MLD[year]}
 
 
+def pob67_icon(name,color):
+    paths={'scale':'M12 3v18M5 7h14M5 7l-4 8h8L5 7m14 0-4 8h8l-4-8M7 21h10',
+        'landmark':'M3 9 12 3l9 6H3m2 3v6m5-6v6m4-6v6m5-6v6M3 21h18',
+        'chart':'M3 3v18h18M7 16v-5m5 5V7m5 9V4',
+        'map':'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15',
+        'wallet':'M3 6h18v13H3zM3 6l14-4v4M16 11h5v4h-5z',
+        'clock':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 4v5l4 2',
+        'game':'M7 7h10c3 0 4 3 5 7s-2 6-5 3l-2-2H9l-2 2c-3 3-6 1-5-3s2-7 5-7m0 3v4m-2-2h4m7 0h.01m3 2h.01'}
+    vector=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{paths[name]}"/></svg>'
+    return 'data:image/svg+xml;base64,'+base64.b64encode(vector.encode()).decode()
 
 
 def pob68_number(value):
@@ -5268,10 +5100,10 @@ def pob68_metric(metric, raw):
 def pob68_summary_hero(x):
     year=x['year']
     m=lambda v:pl(v,1)
-    items=[(('Dochody budżetu',m(x['budget_income']),'mld zł','Wykonanie roczne','income'),P['pos']),
-           (('Wydatki budżetu',m(x['budget_spend']),'mld zł','Wykonanie roczne','spend'),P['neg']),
-           (('Wynik budżetu',m(x['budget_balance']),'mld zł','Dochody minus wydatki',''),pob80_sign(x['budget_balance'])),
-           (('Dług EDP',m(x['debt_gdp']),'% PKB',f'Stan na 31.12.{year}','negative'),P['neg'])]
+    items=[(('Dochody budżetu',m(x['budget_income']),'mld zł','Wykonanie roczne','income'),'#169b63'),
+           (('Wydatki budżetu',m(x['budget_spend']),'mld zł','Wykonanie roczne','spend'),'#7560bd'),
+           (('Wynik budżetu',m(x['budget_balance']),'mld zł','Dochody minus wydatki',''),'#c4152f' if x['budget_balance']<0 else '#169b63'),
+           (('Dług EDP',m(x['debt_gdp']),'% PKB',f'Stan na 31.12.{year}','negative'),'#c4152f')]
     with _pob72_metrics_slot:
         st.html(f'<section class="pob68-hero pob73-hero-head" style="display:block;min-width:0"><div class="pob67-eyebrow">NAJWAŻNIEJSZE LICZBY · {year}</div><div class="pob73-hero-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">{"".join(pob68_metric(metric,color) for metric,color in items)}</div></section>')
 
@@ -5286,8 +5118,8 @@ def pob73_arc_svg(value, upper, color, ring=False):
     dash=f'{ratio:.5f} 100'
     ink=P['text']; muted=P['muted']; dark=P['scheme']=='dark'
     track=pob64_mix(P['card'],P['muted'],.16 if dark else .13)
-    light=pob64_mix(color,'#ffffff',.13)
-    shade=pob64_mix(color,'#101827',.10)
+    light=pob64_mix(color,'#ffffff',.32)
+    shade=pob64_mix(color,'#101827',.24)
     label=escape(pl(value,1))
     # Geometry stays planar: a bevel and soft shadow, no false perspective.
     style=f'<style>.sweep{{stroke-dasharray:{dash};animation:pobSweep .9s cubic-bezier(.15,.7,.25,1) both}}@keyframes pobSweep{{from{{stroke-dasharray:0 100}}to{{stroke-dasharray:{dash}}}}}@media(prefers-reduced-motion:reduce){{.sweep{{animation:none}}}}</style>'
@@ -5297,14 +5129,14 @@ def pob73_arc_svg(value, upper, color, ring=False):
         geom='cx="80" cy="80" r="60"'
         trackshape=f'<circle {geom} fill="none" stroke="{track}" stroke-width="19"/>'
         active=f'<circle class="sweep" {geom} fill="none" stroke="url(#depth)" stroke-width="19" pathLength="100" stroke-dasharray="{dash}" transform="rotate(-90 80 80)" filter="url(#lift)"/>'
-        gleam=f'<circle class="sweep" {geom} fill="none" stroke="url(#rim)" stroke-width="2" pathLength="100" stroke-dasharray="{dash}" transform="rotate(-90 80 80)"/>'
+        gleam=f'<circle class="sweep" {geom} fill="none" stroke="url(#rim)" stroke-width="4" pathLength="100" stroke-dasharray="{dash}" transform="rotate(-90 80 80)"/>'
         text=f'<g font-family="system-ui,Arial,sans-serif" text-anchor="middle"><text x="80" y="80" font-size="29" font-weight="780" fill="{ink}">{label}%</text><text x="80" y="100" font-size="12" fill="{muted}">PKB</text></g>'
     else:
         opening='<svg xmlns="http://www.w3.org/2000/svg" width="280" height="166" viewBox="0 0 280 166">'
         geom='d="M24 132 A116 116 0 0 1 256 132"'
         trackshape=f'<path {geom} fill="none" stroke="{track}" stroke-width="21" stroke-linecap="butt"/>'
         active=f'<path class="sweep" {geom} fill="none" stroke="url(#depth)" stroke-width="21" pathLength="100" stroke-dasharray="{dash}" filter="url(#lift)"/>'
-        gleam=f'<path class="sweep" {geom} fill="none" stroke="url(#rim)" stroke-width="2" pathLength="100" stroke-dasharray="{dash}"/>'
+        gleam=f'<path class="sweep" {geom} fill="none" stroke="url(#rim)" stroke-width="4" pathLength="100" stroke-dasharray="{dash}"/>'
         ticks=[]
         for i in range(5):
             angle=math.pi*(1-i/4)
@@ -5327,18 +5159,18 @@ def pob72_gauge(title, value, caption, color, minimum_max=100):
 
 def pob72_visual(key,x,metrics):
     if key=='budget':
-        return pob72_gauge('Pokrycie wydatków dochodami',100*x['budget_income']/x['budget_spend'],'100% oznacza, że dochody wystarczają na wszystkie wydatki budżetu państwa.',P['pos'])
+        return pob72_gauge('Pokrycie wydatków dochodami',100*x['budget_income']/x['budget_spend'],'100% oznacza, że dochody wystarczają na wszystkie wydatki budżetu państwa.','#169b63')
     if key=='cofog':
         v=max(POB_COF_PCT_2024.values())
-        uri=pob73_arc_svg(v,100,P['neg'],ring=True)
+        uri=pob73_arc_svg(v,100,'#7560bd',ring=True)
         return f'<div class="pob72-viz pob72-orbit"><img class="pob73-ring-img" src="{uri}" width="160" height="160" loading="eager" alt="Ochrona socjalna: {pl(v,1)}% PKB w 2024 r." style="display:block;width:100%;max-width:144px;height:auto"><div><div class="pob72-viz-title">Ochrona socjalna na tle PKB</div><p>Największa funkcja wydatków w zestawieniu 2024. Pełny pierścień oznacza 100% PKB, nie sumę wydatków publicznych.</p></div></div>'
     if key=='bill':
         monthly=x['per_person']/12
-        tint=pob64_mix(P['card'],P['neg'],.21)
+        tint=pob64_mix(P['card'],'#7560bd',.21)
         cells=''.join(f'<div class="pob72-month" style="--pob72-delay:{i*45}ms;background:{tint};min-height:32px"><b>{i+1:02d}</b></div>' for i in range(12))
         return f'<div class="pob72-viz"><div class="pob72-viz-title">Roczna kwota podzielona na 12 miesięcy</div><div class="pob72-months" aria-hidden="true" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px">{cells}</div><div class="pob72-month-value"><b data-pob68-n="{monthly}" data-pob68-d="0">{pl(monthly,0)}</b> zł / miesiąc</div><p>Równe części statystycznej średniej rocznej, a nie rzeczywiste wydatki w poszczególnych miesiącach.</p></div>'
     if key=='debt':
-        return pob72_gauge('Dług EDP w relacji do PKB',x['debt_gdp'],f'Stan na koniec {x["year"]} r. w relacji do nominalnego PKB. Skala miernika nie jest oceną bezpieczeństwa długu.',P['neg'])
+        return pob72_gauge('Dług EDP w relacji do PKB',x['debt_gdp'],f'Stan na koniec {x["year"]} r. w relacji do nominalnego PKB. Skala miernika nie jest oceną bezpieczeństwa długu.','#c4152f')
     if key=='game':
         values=[pob68_number(metrics[i][1]) or 0 for i in (0,1)]
         limit=max(1,*[abs(v) for v in values])
@@ -5346,7 +5178,7 @@ def pob72_visual(key,x,metrics):
         for i,v in enumerate(values):
             width=50*abs(v)/limit
             left=50-width if v<0 else 50
-            color=pob80_sign(v)
+            color='#c4152f' if v<0 else '#169b63'
             origin='right' if v<0 else 'left'
             segments.append(f'<div class="pob72-div-row"><span>{escape(metrics[i][0])}</span><div class="pob72-div-track" style="height:14px;position:relative;background:{P["border"]}"><span class="pob73-div-fill" aria-hidden="true" style="position:absolute;left:{left:.4f}%;width:{width:.4f}%;height:100%;background:{color};--pob73-origin:{origin}"></span></div><b>{escape(metrics[i][1])} mld zł</b></div>')
         return '<div class="pob72-viz"><div class="pob72-viz-title">Jak zmienia się saldo?</div>'+''.join(segments)+'<div class="pob72-div-legend"><span>Deficyt</span><span>0</span><span>Nadwyżka</span></div><p>Wspólna skala dla obu wyników, obliczona na podstawie bieżącego scenariusza.</p></div>'
@@ -5357,10 +5189,10 @@ def pob67_section(key, page, eyebrow, heading, narrative, metrics, note, icon, t
     dark=P['scheme']=='dark'
     accents=['#3157b8','#d05a7a','#b37b17','#209b86','#7560bd','#c4152f']
     c=pob64_ink(accents[tone],P['card'],dark)
-    semantic={'income':P['pos'],'spend':P['neg'],'negative':P['neg'],'positive':P['pos']}
+    semantic={'income':'#169b63','spend':'#7560bd','negative':'#c4152f','positive':'#169b63'}
     # W Civic Story widoczne od razu są tylko najważniejsze liczby; pozostałe nie giną.
     visible={'budget':[0,1],'cofog':[0],'bill':[0],'debt':[0,1],'game':[1]}[key]
-    def raw(i): return semantic.get(metrics[i][4],P['spend_tones'][i%len(P['spend_tones'])] if key in ('cofog','bill','debt') else P['neutral'])
+    def raw(i): return semantic.get(metrics[i][4],accents[(tone+i)%len(accents)])
     tiles=[pob68_metric(metrics[i],raw(i)) for i in visible]
     rows=list(metrics)
     if key=='cofog':
@@ -5374,7 +5206,7 @@ def pob67_section(key, page, eyebrow, heading, narrative, metrics, note, icon, t
         parts=[]
         for i,v in enumerate(vals):
             label,value,unit,_,_=metrics[i]
-            color=raw(i) if key=='budget' else P['spend_tones'][i%len(P['spend_tones'])]
+            color=raw(i) if key=='budget' else ['#7560bd','#209b86','#b37b17','#3157b8'][i%4]
             parts.append(f'<div><div class="pob68-barhead"><span>{escape(label)}</span><b>{escape(value)} {escape(unit)}</b></div><div class="pob68-track" aria-hidden="true"><i style="--bar-width:{max(0,min(100,100*v/maximum)):.3f}%;--bar-color:{color};display:block;width:{max(0,min(100,100*v/maximum)):.3f}%;height:12px;background:{color};border-radius:7px" aria-hidden="true"></i></div></div>')
         bars='<div class="pob68-bars">'+''.join(parts)+'</div>'
     if key=='budget':
