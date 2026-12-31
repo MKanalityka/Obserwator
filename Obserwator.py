@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-# Polski Obserwator Budżetowy — V53 — nowa identyfikacja wizualna.
-# Uruchom: streamlit run Obserwator_V82_Polish_Prism.py
+# Polski Obserwator Budżetowy — V83 — Kafelki, Spektrum 07.
+# Uruchom: streamlit run Obserwator_Spektrum.py
 # Biblioteki (instalacja jednorazowa):
 # pip install "streamlit>=1.49,<2" "pandas>=2.2,<3" "numpy>=1.26,<3" "plotly>=5.23,<7" "requests>=2.31,<3" "openpyxl>=3.1,<4"
 # Nie potrzeba dodatkowych plików .py, .mp4, .csv ani .json.
@@ -1485,14 +1485,15 @@ def pob_public_header(kicker,title,lead):
 def pob_show_public_finance():
     all_df = pob_fiscal_frame().sort_values('Rok')
     years = all_df.Rok.astype(int).tolist()
+    start_preset,start_range=pob83_period_default(('sector',),years)
     with pob_header.container(key="top_filters_overview"):
         with st.container(key="pob_filter_period"):
             st.html('<div class="pob-filter-stephead pob71-step1"><b>Wybierz okres analizy</b><span>Skorzystaj z szybkiego wyboru lub ustaw własny zakres.</span></div>')
-            preset = st.segmented_control('Szybki wybór okresu', ['Cały okres','Ostatnie 5 lat','Ostatni rok','Własny zakres'], default='Ostatnie 5 lat', key='public_year_preset', label_visibility='collapsed') or 'Cały okres'
+            preset = st.segmented_control('Szybki wybór okresu', ['Cały okres','Ostatnie 5 lat','Ostatni rok','Własny zakres'], default=start_preset, key='public_year_preset', label_visibility='collapsed') or 'Cały okres'
         with st.container(key="pob_filter_range"):
             if preset == 'Własny zakres':
                 st.html('<div class="pob-filter-stephead pob71-step2"><b>Dostosuj zakres</b><span>Ustaw początek i koniec przedziału.</span></div>')
-                start,end = st.select_slider('Lata od–do', options=years, value=(years[0],years[-1]), key='public_year_range',label_visibility='collapsed')
+                start,end = st.select_slider('Lata od–do', options=years, value=start_range, key='public_year_range',label_visibility='collapsed')
                 selected = [y for y in years if start <= y <= end]
             else:
                 selected = years[-1:] if preset == 'Ostatni rok' else years[-5:] if preset == 'Ostatnie 5 lat' else years
@@ -1627,26 +1628,68 @@ def pob_bill59_detail(year, live):
     return detail_year, details, approx
 
 
+
+def pob83_receipt(year, people, period_label, amount, pop, divisor, approx):
+    # Zaokrąglenie na samym końcu. Dwie widoczne pozycje sumują się do grosza.
+    from decimal import Decimal, ROUND_HALF_UP
+    def cents(v):
+        return Decimal(str(v)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    def line(label, value):
+        return f'<div class="sp83-lineitem"><span>{escape(label)}</span><b>{pl(value,2)} zł</b></div>'
+    gross = cents(amount)
+    if year in POB_FISCAL:
+        revenue = cents(POB_FISCAL[year][0] * 1e6 / pop * people / divisor)
+        delta = gross - revenue
+        lines = line('Z dochodów sektora', revenue)
+        lines += line('Z deficytu' if delta >= 0 else 'Nadwyżka do odjęcia',delta)
+    else:
+        lines = line('Wydatki według COFOG', gross)
+        lines += '<div class="sp83-missing">Brak podziału finansowania dla tego roku.</div>'
+    basis = ' · szacunek' if approx and year not in POB_FISCAL else ''
+    return (f'<article class="sp83-ticket" aria-label="Rachunek wydatków publicznych"><div class="sp83-receipttop">'
+            f'{pob83_icon("bill","#006F6B",34)}<span>{year} / {people} os.</span></div>'
+            '<div class="sp83-receipttitle">Twój rachunek</div>'
+            f'<div class="sp83-lines">{lines}</div><div class="sp83-sumlabel">Łącznie · {escape(period_label)}{basis}</div>'
+            f'<div class="sp83-grand" aria-live="polite">{pl(gross,2)} <span>zł</span></div>'
+            '<div class="sp83-barcode" aria-hidden="true"></div></article>')
+
 def pob_show_bill():
     with st.spinner('Pobieranie struktury wydatków z Eurostatu…'):
         live,err=pob_bill_cofog()
     years=sorted((set(POB_FISCAL)|set(live)|{2024}) & set(POB_POP))
+    home_year=st.session_state.get('pob83_home_year') if st.session_state.get('pob83_origin')=='bill' else None
     with pob_header.container(key='top_filters_bill'):
-        a,b=st.columns(2,gap='small',vertical_alignment='top')
-        year=a.selectbox('Rok rachunku',years,index=len(years)-1,key='pob_bill_year')
-        people=b.number_input('Liczba osób',min_value=1,max_value=12,value=1,step=1,key='pob_bill_people',help='Liczba osób w gospodarstwie domowym.')
-        period=st.segmented_control('Pokaż wydatki w przeliczeniu na',['Rok','Miesiąc','Dzień'],default='Rok',key='pob_bill_period') or 'Rok'
-    divisor=pob_bill59_divisor(year,period)
+        year=st.selectbox('Rok rachunku',years,index=years.index(home_year) if home_year in years else len(years)-1,key='pob_bill_year')
     pop=POB_POP[year]*1000
     details,approx=pob_bill_breakdown(year,live)
     total=POB_FISCAL[year][1]/1000 if year in POB_FISCAL else sum(details.values())
     annual=total*1e9/pop
-    amount=annual*people/divisor
-    period_label={'Rok':'rocznie','Miesiąc':'miesięcznie','Dzień':'dziennie'}[period]
+    st.html(POB83_BILL_CSS)
     with st.container(key='pob_bill59_dashboard'):
         with pob_visual_panel():
             pob65_anchor('bill-total')
-            st.html(f'<div class="pob-bill59-hero"><div class="pob-bill59-main"><div class="pob-bill59-kicker">TWÓJ RACHUNEK · {year}</div><div class="pob-bill59-title">Średni koszt wydatków publicznych</div><div class="pob-bill59-value">{pl(amount,0)} <span>zł</span></div><div class="pob-bill59-lead">{people} os. w gospodarstwie · {period_label}</div><p>Taką kwotę otrzymujemy, dzieląc wydatki całego sektora publicznego przez liczbę mieszkańców. To statystyczne przeliczenie, nie Twój podatek ani rachunek do zapłaty.</p></div><div class="pob-bill59-facts"><div><small>Na osobę rocznie</small><strong>{pl(annual,0)} zł</strong></div><div><small>Na osobę miesięcznie</small><strong>{pl(annual/12,0)} zł</strong></div><div><small>Wydatki publiczne w Polsce · {year}</small><strong>{pl(total,1)} mld zł</strong></div></div></div>')
+            with st.container(key='pob83_checkout'):
+                controls, ticket=st.columns([1.13,1],gap='large',vertical_alignment='center')
+                with controls:
+                    st.html(f'<div class="sp83-intro"><div>Wydatki sektora publicznego · {year}</div>'
+                            '<div role="heading" aria-level="2">Ile przypada na Twoją rodzinę?</div></div>')
+                    with st.container(key='pob83_persons'):
+                        choice=st.radio('Liczba osób',list(range(1,8)),horizontal=True,key='pob83_size',
+                                        format_func=lambda n:str(n) if n<7 else '7–12')
+                        if choice==7:
+                            people=st.number_input('Osoby w gospodarstwie',min_value=7,max_value=12,value=7,step=1,key='pob83_extra')
+                        else:
+                            people=choice
+                    with st.container(key='pob83_period'):
+                        period=st.radio('Okres rachunku',['Rok','Miesiąc','Dzień'],horizontal=True,
+                                        label_visibility='collapsed',key='pob_bill_period')
+                    divisor=pob_bill59_divisor(year,period)
+                    amount=annual*people/divisor
+                    period_label={'Rok':'rocznie','Miesiąc':'miesięcznie','Dzień':'dziennie'}[period]
+                    st.html('<div class="sp83-caveat">To średnia statystyczna. Kwota nie określa wysokości Twoich podatków.</div>')
+                    st.html('<a class="sp83-tobreakdown" href="#pob65-bill-structure" target="_self">Zobacz podział wydatków</a>')
+                with ticket:
+                    st.html(pob83_receipt(year,people,period_label,amount,pop,divisor,approx))
         if year in POB_FISCAL:
             rev,exp,_,_=POB_FISCAL[year]
             revenue=rev*1e6/pop*people/divisor
@@ -2168,8 +2211,17 @@ if "splash_shown" not in st.session_state:
     st.session_state.splash_shown = False
 
 
+def pob83_period_default(keys, years):
+    if st.session_state.get("pob83_origin") in keys:
+        year=st.session_state.get("pob83_home_year")
+        if year in years:
+            return ("Ostatni rok" if year==years[-1] else "Własny zakres"), (year,year)
+    return "Ostatnie 5 lat", (years[0],years[-1])
+
+
 def set_tab(name):
     st.session_state.current_tab = name
+    st.session_state.pop("pob83_origin",None)
 
 
 def set_theme(name):
@@ -4046,16 +4098,17 @@ with pob_banner.container(key="site_nav"):
         with c_fullscreen:
             with st.container(key="pob_fullscreen_control"):
                 components.html(pob_tool_theme(POB_FULLSCREEN_HTML), height=42, scrolling=False)
-    with st.container(key="nav_tabs"):
-        tabs = st.columns(8, gap="small", vertical_alignment="center")
-        for slot, label, key, page in zip(
-            tabs,
-            ["Finanse Państwa w pigułce", "Stan Budżetu", "Finanse Publiczne", "Eurostat COFOG", "Finanse samorządów", "Twój rachunek od Państwa", "Licznik długu", "Zaprojektuj budżet"],
-            ["nav_summary", "nav_overview", "nav_public", "nav_cofog", "nav_regions", "nav_bill", "nav_debt", "nav_game"],
-            [TAB_SUMMARY, TAB_1, TAB_6, TAB_5, TAB_3, TAB_7, TAB_8, TAB_4],
-        ):
-            with slot:
-                st.button(label, key=key, use_container_width=True, on_click=set_tab, args=(page,))
+    if st.session_state.current_tab != TAB_SUMMARY:
+        with st.container(key="nav_tabs"):
+            tabs = st.columns(8, gap="small", vertical_alignment="center")
+            for slot, label, key, page in zip(
+                tabs,
+                ["Kafelki", "Stan Budżetu", "Finanse Publiczne", "Eurostat COFOG", "Finanse samorządów", "Twój rachunek od Państwa", "Licznik długu", "Zaprojektuj budżet"],
+                ["nav_summary", "nav_overview", "nav_public", "nav_cofog", "nav_regions", "nav_bill", "nav_debt", "nav_game"],
+                [TAB_SUMMARY, TAB_1, TAB_6, TAB_5, TAB_3, TAB_7, TAB_8, TAB_4],
+            ):
+                with slot:
+                    st.button(label, key=key, use_container_width=True, on_click=set_tab, args=(page,))
 
 # ---------------------------------------------------------
 # FILTRY 2.0 — szybkie presety i interaktywny zakres lat (2016–2025).
@@ -4767,12 +4820,8 @@ _pob71_tab=st.session_state.current_tab
 _pob71_banner=pob_banner.container(key="pob71_banner")
 with _pob71_banner:
     if _pob71_tab == TAB_SUMMARY:
-        with st.container(key="pob72_summary_banner"):
-            _pob72_left,_pob72_right=st.columns([1.08,1],gap="large",vertical_alignment="top")
-            with _pob72_left:
-                _pob68_hero_slot=st.container(key="pob64_hero")
-                pob_header=st.container(key="pob_header")
-            _pob72_metrics_slot=_pob72_right.container(key="pob71_summary_metrics")
+        _pob68_hero_slot=None
+        pob_header=st.container(key="pob83_top")
     else:
         _pob71_left,_pob71_right=st.columns([1.08,1],gap="large",vertical_alignment="top")
         _pob68_hero_slot=_pob71_left.container(key="pob64_hero")
@@ -4793,19 +4842,20 @@ _overview_filter_col=pob_header
 
 if st.session_state.current_tab == TAB_1:
     wybrany_typ = "Wszystkie"
+    _start_preset,_start_range=pob83_period_default(('tax','budget'),lata_dostepne)
     with _overview_filter_col.container(key="top_filters_overview"):
         with st.container(key="pob_filter_period"):
             st.html('<div class="pob-filter-stephead pob71-step1"><b>Wybierz okres analizy</b><span>Skorzystaj z szybkiego wyboru lub ustaw własny zakres.</span></div>')
             preset = st.segmented_control(
                 "Szybki wybór okresu", ["Cały okres", "Ostatnie 5 lat", "Ostatni rok", "Własny zakres"],
-                key="filter_year_preset", default="Ostatnie 5 lat", label_visibility="collapsed"
+                key="filter_year_preset", default=_start_preset, label_visibility="collapsed"
             ) or "Cały okres"
         with st.container(key="pob_filter_range"):
             if preset == "Własny zakres":
                 st.html('<div class="pob-filter-stephead pob71-step2"><b>Dostosuj zakres</b><span>Ustaw początek i koniec przedziału.</span></div>')
                 dolny, gorny = st.select_slider(
                     "Lata od–do", options=lata_dostepne,
-                    value=(lata_dostepne[0], lata_dostepne[-1]), key="filter_year_range", label_visibility="collapsed"
+                    value=_start_range, key="filter_year_range", label_visibility="collapsed"
                 )
                 wybrane_lata = list(range(int(dolny), int(gorny) + 1))
             else:
@@ -5120,247 +5170,371 @@ def pob67_summary_data(year):
         'gap_person':(e-r)*1000/POB_POP[year], 'interest':POB_INTEREST_MLD[year]}
 
 
-def pob67_icon(name,color):
-    paths={'scale':'M12 3v18M5 7h14M5 7l-4 8h8L5 7m14 0-4 8h8l-4-8M7 21h10',
-        'landmark':'M3 9 12 3l9 6H3m2 3v6m5-6v6m4-6v6m5-6v6M3 21h18',
-        'chart':'M3 3v18h18M7 16v-5m5 5V7m5 9V4',
-        'map':'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15',
-        'wallet':'M3 6h18v13H3zM3 6l14-4v4M16 11h5v4h-5z',
-        'clock':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 4v5l4 2',
-        'game':'M7 7h10c3 0 4 3 5 7s-2 6-5 3l-2-2H9l-2 2c-3 3-6 1-5-3s2-7 5-7m0 3v4m-2-2h4m7 0h.01m3 2h.01'}
-    vector=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{paths[name]}"/></svg>'
-    return 'data:image/svg+xml;base64,'+base64.b64encode(vector.encode()).decode()
+POB83_TILES_CSS = r'''<style>
+
+/* Spektrum 07. Lokalne style tylko dla strony startowej. */
+.stApp:has(.st-key-pob83_grid) {--sp83-gap:clamp(12px,1vw,20px);--sp83-width:1560px}
+.stApp .st-key-pob_banner.st-key-pob_banner.st-key-pob_banner:has(.st-key-pob83_top) .st-key-pob71_banner.st-key-pob71_banner{
+ padding:0!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;min-height:0!important}
+.stApp .st-key-pob_banner .st-key-pob83_top [data-testid="stHorizontalBlock"]{
+ display:grid!important;grid-template-columns:minmax(0,1fr) 128px!important;align-items:center!important;gap:12px!important;padding:clamp(10px,1.4vw,25px) 0 6px!important}
+.stApp .st-key-pob83_top :is([data-testid="stColumn"],[data-testid="column"]){width:100%!important;min-width:0!important;flex:unset!important}
+.stApp .st-key-pob83_top .sp83-heading{font:800 clamp(32px,3.55vw,58px)/1.12 Inter,system-ui,sans-serif!important;color:var(--v64-ink,inherit)!important;letter-spacing:-.05em!important}
+.stApp .st-key-pob83_grid.st-key-pob83_grid{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:var(--sp83-gap,15px)!important;width:100%!important;max-width:none!important;margin:0 auto!important;align-items:stretch!important}
+.stApp .st-key-pob83_grid > :not([class*="st-key-pob83_cell_"]):has([class*="st-key-pob83_cell_"]),
+.stApp .st-key-pob83_grid > :not([class*="st-key-pob83_cell_"]) > :not([class*="st-key-pob83_cell_"]):has([class*="st-key-pob83_cell_"]){display:contents!important}
+.stApp .st-key-pob83_grid [class*="st-key-pob83_cell_"]{
+ width:100%!important;max-width:none!important;min-width:0!important;height:100%!important;min-height:0!important;align-self:stretch!important;
+ position:relative!important;isolation:isolate;gap:0!important;padding:0!important;margin:0!important;border:0!important;background:none!important;
+ border-radius:clamp(17px,1.42vw,25px)!important;transition:transform .23s ease,box-shadow .25s ease!important;
+ container-type:inline-size;animation:sp83-enter .5s cubic-bezier(.15,.83,.21,1) var(--lag,0s) backwards}
+.st-key-pob83_cell_budget{grid-area:1/1/2/7}
+.st-key-pob83_cell_bill{grid-area:1/7/2/10;--lag:45ms}
+.st-key-pob83_cell_debt{grid-area:1/10/2/13;--lag:90ms}
+.st-key-pob83_cell_local{grid-area:2/1/3/4;--lag:135ms}
+.st-key-pob83_cell_sector{grid-area:2/4/3/9;--lag:180ms}
+.st-key-pob83_cell_game{grid-area:2/9/4/13;--lag:225ms}
+.st-key-pob83_cell_cofog{grid-area:3/1/4/6;--lag:270ms}
+.st-key-pob83_cell_tax{grid-area:3/6/4/9;--lag:315ms}
+.stApp .st-key-pob83_grid [class*="st-key-pob83_cell_"] :is([data-testid="stVerticalBlock"],[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stElementContainer"],[data-testid="stHtml"],[data-testid="stButton"]){
+ width:100%!important;max-width:none!important;min-width:0!important;gap:0!important;margin:0!important;padding:0!important;height:100%!important;min-height:0!important;display:block!important}
+.stApp .st-key-pob83_grid [class*="st-key-pob83_cell_"] [data-testid="stElementContainer"]:has(.sp83-card){flex:1 1 auto!important}
+.stApp .st-key-pob83_grid [class*="st-key-pob83_cell_"] :is([class*="st-key-pob83_open_"],[data-testid="stElementContainer"]:has([data-testid="stButton"])){
+ display:block!important;position:absolute!important;inset:0!important;z-index:5!important;height:100%!important;width:100%!important;padding:0!important}
+.stApp .st-key-pob83_grid.st-key-pob83_grid [class*="st-key-pob83_open_"] button{
+ position:absolute!important;inset:0!important;border:0!important;border-radius:20px!important;
+ width:100%!important;height:100%!important;opacity:0!important;cursor:pointer!important;margin:0!important;padding:0!important}
+.stApp .st-key-pob83_grid [class*="st-key-pob83_cell_"]:has(button:focus-visible){outline:3px solid #0B90F6!important;outline-offset:4px!important}
+.stApp .st-key-pob83_grid [class*="st-key-pob83_cell_"]:hover{transform:translateY(-4px);box-shadow:0 12px 25px #21164820!important}
+.stApp .st-key-pob83_grid [class*="st-key-pob83_cell_"]:active{transform:scale(.992)}
+.stApp .sp83-card{box-sizing:border-box;position:relative;overflow:hidden;isolation:isolate;background:var(--tile);color:var(--ink83)!important;display:flex;flex-direction:column;align-items:stretch;
+ height:100%;width:100%;min-height:clamp(200px,22vh,258px);border-radius:clamp(17px,1.42vw,25px);
+ padding:clamp(18px,1.65vw,32px);font-family:Inter,system-ui,sans-serif;}
+.stApp .sp83-card :is(div,span){color:inherit!important;font-family:inherit!important}
+.stApp .sp83-card .sp83-top{display:flex;align-items:center;gap:10px;font-weight:720!important;font-size:14px!important;line-height:1.3}
+.stApp .sp83-card .sp83-top img{width:22px;height:22px}
+.stApp .sp83-card .sp83-name{font-size:clamp(1.38rem,1.76vw,2.1rem)!important;font-weight:790!important;line-height:1.13!important;letter-spacing:-.047em!important;margin:14px 0 24px}
+.stApp .sp83-card .sp83-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:auto;position:relative;animation:sp83-enter .48s ease .18s backwards}
+.stApp .sp83-card.sp83-budget .sp83-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.stApp .sp83-card .sp83-num{font-size:clamp(1.13rem,1.5vw,1.82rem)!important;line-height:1.16!important;font-weight:770!important;letter-spacing:-.047em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stApp .sp83-card .sp83-num span{font-size:.58em!important;font-weight:650!important;line-height:inherit!important;letter-spacing:-.014em;}
+.stApp .sp83-card .sp83-label{font-size:clamp(13px,.85vw,15px)!important;line-height:1.28!important;margin-top:6px;letter-spacing:-.014em;font-weight:500!important}
+.sp83-photo,.sp83-shade,.sp83-symbol,.sp83-line,.sp83-ring{position:absolute;z-index:-1;pointer-events:none}
+.sp83-photo,.sp83-shade{inset:0;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover;object-position:55% 40%}
+.sp83-photo{animation:sp83-photo 8s ease-out both}
+.sp83-shade{background:linear-gradient(90deg,#241445fa 0%,#30205ab5 47%,#30205a28 100%),linear-gradient(0deg,#170e37d9 0%,transparent 73%)}
+.sp83-symbol{width:32%;right:-4%;bottom:-12%;opacity:.135;transform:rotate(-13deg);transition:transform .5s}
+.sp83-symbol img{width:100%;height:auto;max-width:none}
+.sp83-line{height:auto;top:17%;width:38%;right:5%;opacity:.42;animation:sp83-reveal .9s .36s both}
+.sp83-ring{width:24%;aspect-ratio:1;right:4%;top:12%;border-radius:50%;background:conic-gradient(white var(--pct),#ffffff47 0);opacity:.37;mask-image:radial-gradient(circle,transparent 54%,black 55%);animation:sp83-turn 1s .21s both}
+.sp83-game .sp83-symbol{width:45%;right:24%;top:30%;bottom:auto;opacity:.5;animation:sp83-glide 4s ease-in-out infinite alternate}
+.stApp .sp83-sector .sp83-metrics,.stApp .sp83-cofog .sp83-metrics{max-width:84%}
+@container(max-width:345px){
+ .stApp .sp83-card{padding:18px}
+ .stApp .sp83-card .sp83-num{font-size:clamp(1.02rem,6.1cqw,1.3rem)!important}
+ .stApp .sp83-card .sp83-metrics{gap:7px;max-width:none}
+ .stApp .sp83-card .sp83-name{font-size:clamp(1.22rem,7.3cqw,1.48rem)!important}
+ .stApp .sp83-card .sp83-label{font-size:13px!important}
+ .stApp .sp83-card .sp83-ring{top:53%;opacity:.12}
+}
+@container(max-width:280px){
+ .stApp .sp83-card .sp83-metrics{grid-template-columns:1fr;gap:10px}
+ .stApp .sp83-card .sp83-item{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+ .stApp .sp83-card .sp83-label{order:-1;max-width:47%;margin:0}
+ .stApp .sp83-card .sp83-num{font-size:1.03rem!important}
+}
+@media(min-width:1051px) and (max-width:1250px){.stApp .sp83-card{min-height:218px}.sp83-game .sp83-symbol{top:34%}}
+@media(max-width:1050px){
+ .stApp .st-key-pob83_grid.st-key-pob83_grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .stApp .st-key-pob83_grid [class*="st-key-pob83_cell_"]{grid-area:auto!important}
+ .stApp .st-key-pob83_grid .st-key-pob83_cell_budget,.stApp .st-key-pob83_grid .st-key-pob83_cell_game{grid-column:1/-1!important}
+ .stApp .st-key-pob83_grid .st-key-pob83_cell_game{grid-row:5!important}
+ .sp83-game .sp83-symbol{width:24%;right:4%;top:10%;opacity:.26}
+ .stApp .sp83-game .sp83-metrics{width:65%}
+ .stApp .sp83-card{min-height:190px}
+}
+@media(max-width:660px){
+ .stApp .st-key-pob_banner .st-key-pob83_top [data-testid="stHorizontalBlock"]{grid-template-columns:1fr 113px!important;gap:8px!important}
+ .stApp .st-key-pob83_top .sp83-heading{font-size:clamp(22px,6.5vw,33px)!important}
+ .stApp .st-key-pob83_grid.st-key-pob83_grid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ .stApp .st-key-pob83_grid .st-key-pob83_cell_game{grid-row:auto!important}
+ .stApp .sp83-card{padding:20px;min-height:170px}
+ .stApp .sp83-card .sp83-name{font-size:1.46rem!important;margin:13px 0 21px}
+ .stApp .sp83-card .sp83-num{font-size:1.3rem!important}
+ .stApp .sp83-card .sp83-label{font-size:.84rem!important}
+ .stApp .sp83-card .sp83-metrics{width:100%;max-width:100%;gap:13px}
+ .stApp .sp83-card .sp83-symbol{width:25%;bottom:-11%;opacity:.13}
+ .stApp .sp83-card .sp83-ring{top:10%;opacity:.16;width:22%}
+ .stApp .sp83-card.sp83-budget .sp83-metrics{grid-template-columns:1fr;gap:7px}
+ .stApp .sp83-budget .sp83-item{display:flex;gap:9px;justify-content:space-between;align-items:baseline}
+ .stApp .sp83-budget .sp83-label{order:-1;font-size:.95rem!important;margin:0}
+ .stApp .sp83-card .sp83-shade{background:linear-gradient(95deg,#271743fa,#30205aaa),linear-gradient(0deg,#1c113ab3,transparent)}
+}
+@keyframes sp83-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sp83-reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes sp83-photo{from{transform:scale(1.065)}to{transform:scale(1)}}
+@keyframes sp83-glide{from{transform:rotate(-11deg) translateY(-4px)}to{transform:rotate(-7deg) translateY(6px)}}
+@keyframes sp83-turn{from{opacity:0;transform:rotate(-90deg) scale(.8)}}
+@media(prefers-reduced-motion:reduce){.stApp .st-key-pob83_grid *{animation:none!important;transition:none!important}}
 
 
-def pob68_number(value):
-    try:
-        return float(str(value).replace(' ','').replace('\u202f','').replace(' ','').replace(',','.').replace('−','-'))
-    except (ValueError,TypeError):
-        return None
+.stApp.stApp.stApp:has(.st-key-pob83_grid){background:__SPCANVAS__!important}
+.stApp.stApp .st-key-pob83_top .sp83-heading{color:__SPTEXT__!important}
+.stApp.stApp:has(.st-key-pob83_grid) [data-testid="stMainBlockContainer"]{max-width:1600px!important;margin-inline:auto!important;padding-inline:clamp(12px,3vw,54px)!important}
+.stApp.stApp .st-key-pob83_grid.st-key-pob83_grid.st-key-pob83_grid{row-gap:var(--sp83-gap,15px)!important;column-gap:var(--sp83-gap,15px)!important}
+@media(max-width:660px){.stApp.stApp:has(.st-key-pob83_grid) [data-testid="stMainBlockContainer"]{padding-inline:10px!important}}
+@container(max-width:310px){.sp83-line{top:8%;width:30%}}
 
 
-def pob68_metric(metric, raw):
-    label,value,unit,detail,kind=metric
-    dark=P['scheme']=='dark'
-    ink=pob64_ink(raw,P['card'],dark)
-    tint=pob64_mix(P['card'],raw,.17 if dark else .115)
-    n=pob68_number(value)
-    # Pełna wartość jest zawsze obecna w HTML, również bez JavaScript.
-    count=f' data-pob68-n="{n}" data-pob68-d="{1 if "," in str(value) else 0}"' if n is not None and abs(n) != float("inf") and n == n else ''
-    return f'<div class="pob67-metric" style="--metric-ink:{ink};--metric-bg:{tint}"><span class="pob67-label">{escape(label)}</span><strong><span{count}>{escape(value)}</span> <em>{escape(unit)}</em></strong><small>{escape(detail)}</small></div>'
+/* Starszy selectbox umieszcza obok wartości drugi, pusty wskaźnik. */
+.stApp.stApp .st-key-pob_banner .st-key-pob83_top .st-key-pob72_year [data-baseweb="select"] > div{padding:0 28px 0 0!important}
+.stApp.stApp .st-key-pob_banner .st-key-pob83_top .st-key-pob72_year [data-baseweb="select"] > div > div:first-child{padding:9px 0 8px 12px!important;flex:1 1 100%!important;min-width:60px!important}
+.stApp.stApp .st-key-pob_banner .st-key-pob83_top .st-key-pob72_year [data-baseweb="select"] > div > div:last-child:not(:first-child):not(:has(input)){display:none!important}
+.stApp.stApp .st-key-pob_banner .st-key-pob83_top .st-key-pob72_year [data-baseweb="select"] [data-testid="stSelectboxVirtualDropdown"]{white-space:nowrap!important}
+@media(max-width:355px){.stApp.stApp .st-key-pob_banner .st-key-pob83_top [data-testid="stHorizontalBlock"]{grid-template-columns:1fr 98px!important}.stApp.stApp .st-key-pob83_top .sp83-heading{font-size:21px!important}}
+
+</style>'''
+
+POB83_BILL_CSS = r'''<style>
+
+/* Pierwszy panel rachunku. Pozostałe wykresy i eksport korzystają z tych samych filtrów. */
+.stApp .st-key-pob_bill59_dashboard [class*="st-key-pob_visual_"]:has(.st-key-pob83_checkout){
+ background:var(--sp83-tint)!important;box-shadow:none!important;border:1px solid var(--sp83-border)!important;
+ border-radius:24px!important;padding:clamp(20px,3vw,52px)!important}
+.stApp .st-key-pob_bill59_dashboard{--sp83-tint:__TINT__;--sp83-ink:__INK__;--sp83-accent:__ACCENT__;--sp83-dim:__DIM__;--sp83-border:__BORDER__;--sp83-pick:__PICK__}
+.stApp .st-key-pob83_checkout *{box-sizing:border-box}
+.stApp .st-key-pob83_checkout [data-testid="stHorizontalBlock"]{display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)!important;gap:clamp(24px,4vw,82px)!important;align-items:center!important}
+.stApp .st-key-pob83_checkout [data-testid="stHorizontalBlock"]>:is([data-testid="stColumn"],[data-testid="column"]){width:100%!important;min-width:0!important;flex:unset!important}
+.stApp .st-key-pob83_checkout :is([data-testid="stColumn"],[data-testid="column"]) [data-testid="stVerticalBlock"]{gap:15px!important}
+.stApp .sp83-intro>div:first-child{color:var(--sp83-accent)!important;font-size:clamp(.78rem,1vw,.94rem)!important;letter-spacing:.08em;text-transform:uppercase;font-weight:780!important}
+.stApp .sp83-intro>div:last-child{font-family:Inter,system-ui,sans-serif!important;color:var(--sp83-ink)!important;font-size:clamp(2rem,3.8vw,4.35rem)!important;max-width:15ch;line-height:1.09!important;letter-spacing:-.06em;font-weight:800!important;margin:16px 0 18px;text-wrap:balance}
+.stApp .st-key-pob83_checkout [data-testid="stRadio"]>label p{color:var(--sp83-ink)!important;font-size:1rem!important;font-weight:630!important}
+.stApp .st-key-pob83_checkout [role="radiogroup"]{display:flex!important;align-items:center;gap:7px!important;flex-wrap:wrap!important;padding:0!important;max-width:100%}
+.stApp .st-key-pob83_checkout [role="radiogroup"] label{
+ margin:0!important;background:var(--sp83-pick)!important;color:var(--sp83-ink)!important;border:1px solid var(--sp83-border)!important;
+ cursor:pointer;border-radius:11px!important;min-height:44px!important;min-width:45px;padding:10px 12px!important;display:inline-flex!important;align-items:center;justify-content:center;position:relative;transition:background .22s}
+.stApp .st-key-pob83_checkout [role="radiogroup"] label>div:first-child:has(input),.stApp .st-key-pob83_checkout [role="radiogroup"] label>div:first-child:not(:has(p)){
+ width:1px!important;height:1px!important;position:absolute!important;clip-path:inset(50%);overflow:hidden}
+.stApp .st-key-pob83_checkout [role="radiogroup"] label :is(div,p,span){margin:0!important;padding:0!important;font-weight:700!important;font-size:1rem!important;color:inherit!important}
+.stApp .st-key-pob83_checkout [role="radiogroup"] label:has(input:checked){color:white!important;background:#006F6B!important;border-color:#006F6B!important;box-shadow:0 3px 8px #003d4a20}
+.stApp .st-key-pob83_checkout [role="radiogroup"] label:hover{border-color:var(--sp83-accent)!important}
+.stApp .st-key-pob83_checkout [role="radiogroup"] label:has(input:focus-visible){outline:3px solid #F8BB47!important;outline-offset:3px}
+.stApp .st-key-pob83_persons [role="radiogroup"] label:not(:has(input[value="6"]))::before{--sp83-person-icon:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgc3Ryb2tlPSJibGFjayIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxjaXJjbGUgY3g9IjEyIiBjeT0iNyIgcj0iNCIvPjxwYXRoIGQ9Ik00IDIxYTggNyAwIDAgMSAxNiAwIi8+PC9zdmc+");content:''!important;display:inline-block!important;width:17px;height:18px;margin-right:5px;vertical-align:-3px;background:currentColor;mask:var(--sp83-person-icon) center/contain no-repeat}
+.stApp .st-key-pob83_period [role="radiogroup"]{gap:3px!important;padding:4px!important;border-radius:13px;width:max-content;background:color-mix(in srgb,var(--sp83-accent) 9%,transparent)}
+.stApp .st-key-pob83_period [role="radiogroup"] label{border-color:transparent!important;background:transparent!important;min-height:39px!important;padding:7px 14px!important}
+.stApp .st-key-pob83_period [role="radiogroup"] label:has(input:checked){background:var(--sp83-pick)!important;border-color:transparent!important;color:var(--sp83-ink)!important}
+.stApp .sp83-caveat{font-size:.97rem!important;line-height:1.55!important;color:var(--sp83-dim)!important;max-width:52ch}
+.stApp a.sp83-tobreakdown{background:#006F6B!important;color:white!important;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;font-weight:700!important;text-decoration:none!important;padding:14px 21px;min-height:48px;line-height:1.3!important;font-size:1rem!important}
+.stApp a.sp83-tobreakdown:hover{background:#035751!important}
+.stApp #pob65-bill-structure{scroll-margin-top:135px}
+.stApp .st-key-pob83_checkout .sp83-ticket{position:relative;background:#fff;color:#152444!important;box-shadow:0 14px 30px #17294b0d;isolation:isolate;padding:clamp(24px,3vw,50px);margin:9px auto;width:100%;max-width:720px}
+.stApp .sp83-ticket:after,.stApp .sp83-ticket:before{content:'';position:absolute;inset:auto 0 -7px;height:8px;background:linear-gradient(135deg,#fff 50%,transparent 51%) 0 0/14px 14px,linear-gradient(225deg,#fff 50%,transparent 51%) 0 0/14px 14px}
+.stApp .sp83-ticket:before{top:-7px;transform:rotate(180deg)}
+.stApp .sp83-ticket .sp83-receipttop,.stApp .sp83-ticket .sp83-lineitem{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stApp .sp83-ticket :is(div,b,span){color:inherit!important;font-family:ui-monospace,Consolas,monospace!important;line-height:1.4!important;font-variant-numeric:tabular-nums}
+.stApp .sp83-ticket .sp83-receipttop{font-weight:750!important;font-size:clamp(1rem,1.25vw,1.3rem)!important;color:#006F6B!important}
+.stApp .sp83-ticket .sp83-receipttitle{font:800 clamp(1.7rem,2.4vw,2.55rem)/1.16 Inter,system-ui,sans-serif!important;letter-spacing:-.045em!important;margin:23px 0}
+.stApp .sp83-ticket .sp83-lines{padding:21px 0;display:grid;gap:15px;border-block:1px dashed #8290a7}
+.stApp .sp83-ticket .sp83-lineitem{font-size:clamp(.915rem,1.17vw,1.22rem)!important}
+.stApp .sp83-ticket .sp83-lineitem b{margin-left:auto;white-space:nowrap;font-weight:750!important}
+.stApp .sp83-ticket .sp83-sumlabel{font-size:.96rem!important;margin:24px 0 10px;color:#364d68!important}
+.stApp .sp83-ticket .sp83-grand{font:800 clamp(1.8rem,3.43vw,4rem)/1.2 Inter,system-ui,sans-serif!important;letter-spacing:-.055em!important;white-space:nowrap;color:#00635F!important;animation:sp83-count .38s ease both}
+.stApp .sp83-ticket .sp83-grand span{font:700 .53em Inter,system-ui,sans-serif!important;letter-spacing:-.03em}
+.stApp .sp83-ticket .sp83-barcode{height:clamp(30px,3.3vw,53px);margin:27px 0 0;animation:sp83-print .75s both;background:repeating-linear-gradient(90deg,#172746 0 2px,transparent 2px 6px,#172746 6px 7px,transparent 7px 10px,#172746 10px 16px,transparent 16px 19px,#172746 19px 22px,transparent 22px 24px,#172746 24px 25px,transparent 25px 31px)}
+@keyframes sp83-count{from{transform:translateY(7px);opacity:0}}
+@keyframes sp83-print{from{clip-path:inset(0 100% 0 0)}}
+@media(max-width:980px){
+ .stApp .st-key-pob83_checkout [data-testid="stHorizontalBlock"]{grid-template-columns:minmax(0,1fr)!important;gap:23px!important}
+ .stApp .sp83-intro>div:last-child{max-width:22ch;margin:12px 0 5px}
+ .stApp .st-key-pob83_checkout .sp83-ticket{max-width:none}
+ .stApp .sp83-ticket .sp83-grand{font-size:clamp(2rem,7vw,3rem)!important}
+}
+@media(max-width:550px){
+ .stApp .st-key-pob_bill59_dashboard [class*="st-key-pob_visual_"]:has(.st-key-pob83_checkout){padding:15px!important}
+ .stApp .st-key-pob83_checkout [role="radiogroup"] label{min-width:35px;padding:7px 9px!important}
+ .stApp .st-key-pob83_persons [role="radiogroup"] label:not(:has(input[value="6"]))::before{display:none!important}
+ .stApp .st-key-pob83_checkout [role="radiogroup"]{gap:4px!important}
+ .stApp .st-key-pob83_checkout .sp83-ticket{padding:21px 17px}
+ .stApp .sp83-ticket .sp83-lineitem{font-size:.85rem!important;gap:4px}
+ .stApp .sp83-ticket .sp83-grand{font-size:clamp(1.5rem,7.9vw,2.2rem)!important}
+}
+@media(prefers-reduced-motion:reduce){.stApp .sp83-ticket *{animation:none!important}}
 
 
-def pob68_summary_hero(x):
-    year=x['year']
-    m=lambda v:pl(v,1)
-    items=[(('Dochody budżetu',m(x['budget_income']),'mld zł','Wykonanie roczne','income'),'#169b63'),
-           (('Wydatki budżetu',m(x['budget_spend']),'mld zł','Wykonanie roczne','spend'),'#7560bd'),
-           (('Wynik budżetu',m(x['budget_balance']),'mld zł','Dochody minus wydatki',''),'#c4152f' if x['budget_balance']<0 else '#169b63'),
-           (('Dług EDP',m(x['debt_gdp']),'% PKB',f'Stan na 31.12.{year}','negative'),'#c4152f')]
-    with _pob72_metrics_slot:
-        st.html(f'<section class="pob68-hero pob73-hero-head" style="display:block;min-width:0"><div class="pob67-eyebrow">NAJWAŻNIEJSZE LICZBY · {year}</div><div class="pob73-hero-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">{"".join(pob68_metric(metric,color) for metric,color in items)}</div></section>')
+.stApp .st-key-pob83_checkout label[data-testid="stRadioOption"]>div>div:first-child:not(:has(p)){display:none!important}
+.stApp .st-key-pob83_checkout label[data-testid="stRadioOption"]>div{gap:0!important}
+.stApp .st-key-pob83_persons [role="radiogroup"] label{padding-inline:10px!important}
+.stApp .sp83-ticket:after,.stApp .sp83-ticket:before{background:linear-gradient(135deg,#fff 49%,transparent 51%) 0 0/14px 14px repeat-x,linear-gradient(225deg,#fff 49%,transparent 51%) 7px 0/14px 14px repeat-x}
+@media(max-width:550px){.stApp .st-key-pob83_persons [role="radiogroup"] label{padding-inline:6px!important;min-width:32px!important}}
+
+.stApp .st-key-pob83_checkout .st-key-pob83_period [role="radiogroup"] label:has(input:checked){box-shadow:0 2px 6px #003d4a20,inset 0 0 0 1.5px var(--sp83-accent)!important}
+.stApp .st-key-pob83_checkout .st-key-pob83_extra [data-testid="stNumberInput"] input{color:var(--sp83-ink)!important;background:var(--sp83-pick)!important}
+@media(min-width:981px) and (max-width:1180px){.stApp .st-key-pob83_persons [role="radiogroup"] label{padding-inline:7px!important}}
+</style>'''
+POB83_BILL_CSS=POB83_BILL_CSS.replace("__TINT__", "#102A32" if P["scheme"]=="dark" else "#EAF5F4")
+POB83_BILL_CSS=POB83_BILL_CSS.replace("__INK__", "#F2FAFF" if P["scheme"]=="dark" else "#161C40")
+POB83_BILL_CSS=POB83_BILL_CSS.replace("__ACCENT__", "#70DECD" if P["scheme"]=="dark" else "#006F6B")
+POB83_BILL_CSS=POB83_BILL_CSS.replace("__DIM__", "#C5D8DF" if P["scheme"]=="dark" else "#495C69")
+POB83_BILL_CSS=POB83_BILL_CSS.replace("__BORDER__", "#36505B" if P["scheme"]=="dark" else "#D1E4E4")
+POB83_BILL_CSS=POB83_BILL_CSS.replace("__PICK__", "#1D3744" if P["scheme"]=="dark" else "#FFFFFF")
 
 
-def pob73_svg_uri(svg):
-    return 'data:image/svg+xml;base64,'+base64.b64encode(svg.encode('utf-8')).decode('ascii')
+# Spektrum (07) — wspólna mapa barw strony startowej i nawigacji.
+# Ostatni kafelek otwiera już istniejące źródła dochodów w Stanie Budżetu.
+POB83_THEME = {
+    'budget': ('#30205A', '#FFFFFF', 'nav_overview', TAB_1, 'Budżet państwa'),
+    'bill':   ('#006F6B', '#FFFFFF', 'nav_bill',     TAB_7, 'Twój rachunek'),
+    'debt':   ('#F8BB47', '#23173D', 'nav_debt',     TAB_8, 'Dług publiczny'),
+    'local':  ('#A92D54', '#FFFFFF', 'nav_regions',  TAB_3, 'Samorządy'),
+    'sector': ('#2158B2', '#FFFFFF', 'nav_public',   TAB_6, 'Finanse publiczne'),
+    'game':   ('#512894', '#FFFFFF', 'nav_game',     TAB_4, 'Symulator budżetu'),
+    'cofog':  ('#DBC1FE', '#23173D', 'nav_cofog',    TAB_5, 'Cele wydatków'),
+    'tax':    ('#FBA79D', '#23173D', 'nav_overview', TAB_1, 'Podatki'),
+}
 
+# Grafiki liniowe mają własne style, niezależne od globalnych reguł w aplikacji.
+POB83_PATHS = {
+    'budget':'M2 9h20L12 3 2 9Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20',
+    'bill':'M4 2l2 1.5L9 2l3 1.5L15 2l3 1.5L20 2v20l-2-1.5L15 22l-3-1.5L9 22l-3-1.5L4 22ZM8 8h8M8 12h8M8 16h5',
+    'debt':'M3 3v18h18M6 15l4-6 4 3 6-7m-5 0h5v5',
+    'local':'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3ZM9 2v17M15 5v17',
+    'sector':'M2 7l10-5 10 5-10 5L2 7Zm0 5 10 5 10-5M2 17l10 5 10-5',
+    'game':'M3 5h5m5 0h8M8 3v4m-5 5h11m5 0h2m-7-2v4M3 19h4m5 0h9M7 17v4',
+    'cofog':'M10 3a9 9 0 1 0 11 11H10ZM13 2v9h9a9 9 0 0 0-9-9Z',
+    'tax':'M5 19 19 5M9 7a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Zm11 10a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z',
+}
 
-def pob73_arc_svg(value, upper, color, ring=False):
-    import math
-    ratio=max(0.0,min(100.0,100.0*value/upper))
-    dash=f'{ratio:.5f} 100'
-    ink=P['text']; muted=P['muted']; dark=P['scheme']=='dark'
-    track=pob64_mix(P['card'],P['muted'],.16 if dark else .13)
-    light=pob64_mix(color,'#ffffff',.32)
-    shade=pob64_mix(color,'#101827',.24)
-    label=escape(pl(value,1))
-    # Geometry stays planar: a bevel and soft shadow, no false perspective.
-    style=f'<style>.sweep{{stroke-dasharray:{dash};animation:pobSweep .9s cubic-bezier(.15,.7,.25,1) both}}@keyframes pobSweep{{from{{stroke-dasharray:0 100}}to{{stroke-dasharray:{dash}}}}}@media(prefers-reduced-motion:reduce){{.sweep{{animation:none}}}}</style>'
-    defs=f'''<defs><linearGradient id="depth" x1="0" y1="0" x2="0.85" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="{light}"/><stop offset=".40" stop-color="{color}"/><stop offset="1" stop-color="{shade}"/></linearGradient><linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".35"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient><filter id="lift" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="2.3" flood-color="#101827" flood-opacity=".20"/></filter></defs>'''
-    if ring:
-        opening='<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">'
-        geom='cx="80" cy="80" r="60"'
-        trackshape=f'<circle {geom} fill="none" stroke="{track}" stroke-width="19"/>'
-        active=f'<circle class="sweep" {geom} fill="none" stroke="url(#depth)" stroke-width="19" pathLength="100" stroke-dasharray="{dash}" transform="rotate(-90 80 80)" filter="url(#lift)"/>'
-        gleam=f'<circle class="sweep" {geom} fill="none" stroke="url(#rim)" stroke-width="4" pathLength="100" stroke-dasharray="{dash}" transform="rotate(-90 80 80)"/>'
-        text=f'<g font-family="system-ui,Arial,sans-serif" text-anchor="middle"><text x="80" y="80" font-size="29" font-weight="780" fill="{ink}">{label}%</text><text x="80" y="100" font-size="12" fill="{muted}">PKB</text></g>'
-    else:
-        opening='<svg xmlns="http://www.w3.org/2000/svg" width="280" height="166" viewBox="0 0 280 166">'
-        geom='d="M24 132 A116 116 0 0 1 256 132"'
-        trackshape=f'<path {geom} fill="none" stroke="{track}" stroke-width="21" stroke-linecap="butt"/>'
-        active=f'<path class="sweep" {geom} fill="none" stroke="url(#depth)" stroke-width="21" pathLength="100" stroke-dasharray="{dash}" filter="url(#lift)"/>'
-        gleam=f'<path class="sweep" {geom} fill="none" stroke="url(#rim)" stroke-width="4" pathLength="100" stroke-dasharray="{dash}"/>'
-        ticks=[]
-        for i in range(5):
-            angle=math.pi*(1-i/4)
-            x1=140+100*math.cos(angle); y1=132-100*math.sin(angle)
-            x2=140+94*math.cos(angle); y2=132-94*math.sin(angle)
-            ticks.append(f'<path d="M{x1:.2f} {y1:.2f}L{x2:.2f} {y2:.2f}" stroke="{muted}" stroke-opacity=".55" stroke-width="1.3"/>')
-        text=''.join(ticks)+f'<g font-family="system-ui,Arial,sans-serif" text-anchor="middle"><text x="140" y="117" font-size="40" font-weight="780" fill="{ink}">{label}%</text><text x="24" y="155" font-size="12" fill="{muted}">0%</text><text x="256" y="155" font-size="12" fill="{muted}">{escape(pl(upper,0))}%</text></g>'
-    return pob73_svg_uri(opening+style+defs+trackshape+(active+gleam if ratio>0 else '')+text+'</svg>')
+def pob83_icon(key, color, size=23):
+    vector=(f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 24 24">'
+            f'<path d="{POB83_PATHS[key]}" stroke="{color}" stroke-width="{1.75 if size<50 else 1.15}" '
+            'fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+    return '<img alt="" aria-hidden="true" src="data:image/svg+xml;base64,' + base64.b64encode(vector.encode()).decode('ascii')+'">'
 
+def pob83_open(key, year):
+    """Przełączanie paneli używa tego samego stanu co zwykłe przyciski nawigacji."""
+    st.session_state.pob83_home_year = year
+    if key == 'tax':
+        st.session_state.pob83_jump_tax = True
+    set_tab(POB83_THEME[key][3])
+    st.session_state.pob83_origin = key
 
-def pob72_gauge(title, value, caption, color, minimum_max=100):
-    import math
-    if not math.isfinite(value) or value<0:
-        return f'<div class="pob72-viz"><div class="pob72-viz-title">{escape(title)}</div><p>Brak danych do obliczenia wskaźnika.</p><p>{escape(caption)}</p></div>'
-    upper=max(minimum_max,math.ceil(value/25)*25)
-    uri=pob73_arc_svg(value,upper,color)
-    alt=escape(f'{title}: {pl(value,1)}%. Skala od 0 do {pl(upper,0)}%.')
-    return f'<div class="pob72-viz pob72-gauge"><div class="pob72-viz-title">{escape(title)}</div><img class="pob73-gauge-img" src="{uri}" alt="{alt}" width="280" height="166" loading="eager" style="display:block;max-width:100%;width:280px;height:auto;margin:0 auto"><p>{escape(caption)}</p></div>'
+def pob83_nav():
+    origin=st.session_state.get('pob83_origin')
+    accent={'nav_summary':('#30205A','#FFFFFF')}
+    for k,(bg,fg,nav,tab,_) in POB83_THEME.items():
+        if k!='tax' or (origin=='tax' and st.session_state.current_tab==TAB_1):
+            accent[nav]=(bg,fg)
+    out=[]
+    for nav,(bg,fg) in accent.items():
+        root=f'.stApp .st-key-pob_banner.st-key-pob_banner .st-key-nav_tabs.st-key-nav_tabs .st-key-{nav}'
+        out.append(f'{root} button{{--nav-underline:{bg}!important;--banner-tab-active:{bg}!important;'
+                   f'--banner-active-ink:{fg}!important;--banner-tab-hover:color-mix(in srgb,{bg} 13%,transparent)!important}}'
+                   f'{root} button::after{{background:{bg}!important}}'
+                   f'{root} button:hover{{background:color-mix(in srgb,{bg} 14%,transparent)!important}}'
+                   f'{root} button:focus-visible{{outline:3px solid {bg}!important;outline-offset:3px!important}}')
+        if nav==active_key:
+            out.append(f'{root} button,{root} button:hover{{background:{bg}!important;color:{fg}!important;'
+                       f'border-color:{bg}!important;border-radius:12px!important;box-shadow:none!important}}'
+                       f'{root} button :is(p,span,div){{color:{fg}!important}}'
+                       f'{root} button::after{{opacity:0!important}}'
+                       f'{root} button::before,{root} button p::before{{background-color:{fg}!important}}')
+    st.html('<style>'+''.join(out)+'</style>')
 
+def pob83_values(year):
+    x=pob67_summary_data(year)
+    result,_,_=sim_game_state(ANNUAL_TOTALS[2025],SPENDING_COMPONENTS[2025],INCOME_COMPONENTS[2025])
+    def cash(label, value):
+        return label, pl(value,1).replace('-', '−'), 'mld zł'
+    def pct(label, value):
+        return label, pl(value,1), '% PKB'
+    fiscal=POB_FISCAL[year]
+    return {
+        'budget': (year,[cash('Dochody',x['budget_income']),cash('Wydatki',x['budget_spend']),cash('Wynik',x['budget_balance'])]),
+        'bill': (year,[('Rocznie na osobę',pl(x['per_person'],0),'zł'),('Miesięcznie',pl(x['per_person']/12,0),'zł')]),
+        'debt': (year,[cash('Dług EDP',x['debt']),pct('W relacji do PKB',x['debt_gdp'])]),
+        'local': (2025,[cash('Dochody JST',math.fsum(r[2] for r in REGIONAL_JST_2025)),
+                       cash('Wydatki JST',math.fsum(r[3] for r in REGIONAL_JST_2025))]),
+        'sector': (year,[cash('Dochody sektora',fiscal[0]/1000),cash('Wydatki sektora',fiscal[1]/1000)]),
+        'game': (2025,[cash('Wydatki w symulacji',result['wydatki']),cash('Wynik w symulacji',result['wynik'])]),
+        'cofog': (2024,[pct('Ochrona socjalna',POB_COF_PCT_2024['GF10']),pct('Zdrowie',POB_COF_PCT_2024['GF07'])]),
+        'tax': (year,[cash('VAT',INCOME_COMPONENTS[year]['VAT'][1]),cash('Akcyza',INCOME_COMPONENTS[year]['Akcyza'][1])])
+    }
 
-def pob72_visual(key,x,metrics):
+def pob83_art(key, fg, year):
     if key=='budget':
-        return pob72_gauge('Pokrycie wydatków dochodami',100*x['budget_income']/x['budget_spend'],'100% oznacza, że dochody wystarczają na wszystkie wydatki budżetu państwa.','#169b63')
-    if key=='cofog':
-        v=max(POB_COF_PCT_2024.values())
-        uri=pob73_arc_svg(v,100,'#7560bd',ring=True)
-        return f'<div class="pob72-viz pob72-orbit"><img class="pob73-ring-img" src="{uri}" width="160" height="160" loading="eager" alt="Ochrona socjalna: {pl(v,1)}% PKB w 2024 r." style="display:block;width:100%;max-width:144px;height:auto"><div><div class="pob72-viz-title">Ochrona socjalna na tle PKB</div><p>Największa funkcja wydatków w zestawieniu 2024. Pełny pierścień oznacza 100% PKB, nie sumę wydatków publicznych.</p></div></div>'
-    if key=='bill':
-        monthly=x['per_person']/12
-        tint=pob64_mix(P['card'],'#7560bd',.21)
-        cells=''.join(f'<div class="pob72-month" style="--pob72-delay:{i*45}ms;background:{tint};min-height:32px"><b>{i+1:02d}</b></div>' for i in range(12))
-        return f'<div class="pob72-viz"><div class="pob72-viz-title">Roczna kwota podzielona na 12 miesięcy</div><div class="pob72-months" aria-hidden="true" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px">{cells}</div><div class="pob72-month-value"><b data-pob68-n="{monthly}" data-pob68-d="0">{pl(monthly,0)}</b> zł / miesiąc</div><p>Równe części statystycznej średniej rocznej, a nie rzeczywiste wydatki w poszczególnych miesiącach.</p></div>'
+        photo=next((x.get('poster_b64') for x in POB_INTRO_SCENES if x['slug']=='warszawa_pkin_dzien'),None)
+        return ('<img class="sp83-photo" src="data:image/jpeg;base64,'+photo+'" alt="">' if photo else '')+'<div class="sp83-shade"></div>'
+    if key=='sector':
+        inc,spend,*_=POB_FISCAL[year]
+        ratio=100*inc/spend
+        return f'<span class="sp83-ring" aria-hidden="true" style="--pct:{ratio:.3f}%"></span>'
     if key=='debt':
-        return pob72_gauge('Dług EDP w relacji do PKB',x['debt_gdp'],f'Stan na koniec {x["year"]} r. w relacji do nominalnego PKB. Skala miernika nie jest oceną bezpieczeństwa długu.','#c4152f')
-    if key=='game':
-        values=[pob68_number(metrics[i][1]) or 0 for i in (0,1)]
-        limit=max(1,*[abs(v) for v in values])
-        segments=[]
-        for i,v in enumerate(values):
-            width=50*abs(v)/limit
-            left=50-width if v<0 else 50
-            color='#c4152f' if v<0 else '#169b63'
-            origin='right' if v<0 else 'left'
-            segments.append(f'<div class="pob72-div-row"><span>{escape(metrics[i][0])}</span><div class="pob72-div-track" style="height:14px;position:relative;background:{P["border"]}"><span class="pob73-div-fill" aria-hidden="true" style="position:absolute;left:{left:.4f}%;width:{width:.4f}%;height:100%;background:{color};--pob73-origin:{origin}"></span></div><b>{escape(metrics[i][1])} mld zł</b></div>')
-        return '<div class="pob72-viz"><div class="pob72-viz-title">Jak zmienia się saldo?</div>'+''.join(segments)+'<div class="pob72-div-legend"><span>Deficyt</span><span>0</span><span>Nadwyżka</span></div><p>Wspólna skala dla obu wyników, obliczona na podstawie bieżącego scenariusza.</p></div>'
-    return ''
+        series=[100*d/g for y,(_,_,d,g) in sorted(POB_FISCAL.items()) if y<=year]
+        if len(series)>1:
+            lo,hi=min(series),max(series)
+            pts=' '.join(f'{4+i*128/(len(series)-1):.2f},{41-35*(v-lo)/(hi-lo or 1):.2f}' for i,v in enumerate(series))
+            svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="136" height="46"><polyline points="{pts}" stroke="{fg}" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
+            return '<img alt="" class="sp83-line" src="data:image/svg+xml;base64,'+base64.b64encode(svg.encode()).decode('ascii')+'">'
+    return '<div class="sp83-symbol" aria-hidden="true">'+pob83_icon(key,fg,180)+'</div>'
 
-
-def pob67_section(key, page, eyebrow, heading, narrative, metrics, note, icon, tone, link, featured=False, summary_data=None):
-    dark=P['scheme']=='dark'
-    accents=['#3157b8','#d05a7a','#b37b17','#209b86','#7560bd','#c4152f']
-    c=pob64_ink(accents[tone],P['card'],dark)
-    semantic={'income':'#169b63','spend':'#7560bd','negative':'#c4152f','positive':'#169b63'}
-    # W Civic Story widoczne od razu są tylko najważniejsze liczby; pozostałe nie giną.
-    visible={'budget':[0,1],'cofog':[0],'bill':[0],'debt':[0,1],'game':[1]}[key]
-    def raw(i): return semantic.get(metrics[i][4],accents[(tone+i)%len(accents)])
-    tiles=[pob68_metric(metrics[i],raw(i)) for i in visible]
-    rows=list(metrics)
-    if key=='cofog':
-        rows=[(cofog_TOP[k],pl(v,1),'% PKB','COFOG · 2024','') for k,v in sorted(POB_COF_PCT_2024.items(),key=lambda z:-z[1])]
-    details=''.join(f'<div class="pob68-detail-row"><span>{escape(label)}<small>{escape(detail)}</small></span><b>{escape(value)} {escape(unit)}</b></div>' for label,value,unit,detail,_ in rows)
-    bars=''
-    if key in ('budget','cofog'):
-        count=2 if key=='budget' else len(metrics)
-        vals=[pob68_number(metrics[i][1]) or 0 for i in range(count)]
-        maximum=max(vals) or 1
-        parts=[]
-        for i,v in enumerate(vals):
-            label,value,unit,_,_=metrics[i]
-            color=raw(i) if key=='budget' else ['#7560bd','#209b86','#b37b17','#3157b8'][i%4]
-            parts.append(f'<div><div class="pob68-barhead"><span>{escape(label)}</span><b>{escape(value)} {escape(unit)}</b></div><div class="pob68-track" aria-hidden="true"><i style="--bar-width:{max(0,min(100,100*v/maximum)):.3f}%;--bar-color:{color};display:block;width:{max(0,min(100,100*v/maximum)):.3f}%;height:12px;background:{color};border-radius:7px" aria-hidden="true"></i></div></div>')
-        bars='<div class="pob68-bars">'+''.join(parts)+'</div>'
-    if key=='budget':
-        # Procent w narracji pochodzi z dokładnych danych (nie z zaokrąglonych kafli).
-        meaning=f'Wynik budżetu to {metrics[2][1]} mld zł. Ujemny wynik oznacza deficyt, a dodatni nadwyżkę. Deficyt dotyczy jednego okresu i nie jest tym samym co cały dług publiczny.'
-    elif key=='cofog':
-        meaning=f'Największą funkcją w zapisanym zestawieniu 2024 jest {metrics[0][0].lower()} ({metrics[0][1]}% PKB). W rozwinięciu znajdziesz wszystkie dziesięć funkcji.'
-    elif key=='bill':
-        meaning=f'To średnio {metrics[2][1]} zł miesięcznie na mieszkańca. Wartość pokazuje skalę wspólnych wydatków, a nie faktyczne obciążenie konkretnej osoby.'
-    elif key=='debt':
-        meaning=f'Dług jest stanem zobowiązań, a odsetki kosztem za dany rok. Stan kwartalny z 30.06.2026 i plan odsetek na 2026 są dostępne w szczegółach, oddzielnie od danych rocznych.'
-    else:
-        meaning=f'Zmiana salda względem wykonania bazowego wynosi {metrics[2][1]} mld zł. To wynik Twojego scenariusza w istniejącym modelu, nie prognoza zachowania gospodarki.'
-    extra=pob72_visual(key,summary_data,metrics) if summary_data is not None else ''
-    with st.container(key='pob67_section_'+key):
-        pob65_anchor('summary-'+key)
-        st.html(f'<section class="pob67-section {"pob67-featured" if featured else ""}" style="--section-accent:{c}"><header class="pob67-heading"><span class="pob67-icon"><img src="{pob67_icon(icon,c)}" alt=""></span><div><div class="pob67-eyebrow">{escape(eyebrow)}</div><h2>{escape(heading)}</h2><p>{escape(narrative)}</p></div></header><div class="pob72-section-body"><div class="pob72-section-data"><div class="pob67-metrics {"pob68-single" if len(tiles)==1 else ""}">{"".join(tiles)}</div>{bars}</div>{extra}</div><p class="pob68-meaning"><b>Co to oznacza?</b> {escape(meaning)}</p><details class="pob68-details"><summary>Więcej danych i objaśnień</summary>{details}<p class="pob67-note">{escape(note)}</p></details></section>')
-        st.button(link+'  →',key='pob67_open_'+key,on_click=set_tab,args=(page,))
-
-
-# Animacje uruchamiane po wejściu sekcji w widok; dane pozostają statycznie dostępne
-# przy blokadzie iframe, wyłączonym JS lub preferencji ograniczonego ruchu.
-POB68_ANIMATION_HTML=r'''<!doctype html><meta charset="utf-8"><script>
-(()=>{let w,d;try{w=parent;d=w.document;void d.body}catch(e){return}
-if(w.__pob68Story)w.__pob68Story.dispose();
-if(w.matchMedia('(prefers-reduced-motion: reduce)').matches||!w.IntersectionObserver)return;
-let disposed=false,mo,io,raf=0;const tracked=new WeakSet();
-const selector='.pob73-hero-head,.st-key-pob67_summary .pob67-section';
-function number(el){const final=el.textContent,n=Number(el.dataset.pob68N),digits=Number(el.dataset.pob68D);if(!Number.isFinite(n))return;const format=new w.Intl.NumberFormat('pl-PL',{minimumFractionDigits:digits,maximumFractionDigits:digits});const begin=w.performance.now();function step(t){if(disposed||!el.isConnected){if(el.isConnected)el.textContent=final;return}const p=Math.min(1,(t-begin)/720);el.textContent=p===1?final:format.format(n*(1-Math.pow(1-p,3)));if(p<1)w.requestAnimationFrame(step)}w.requestAnimationFrame(step)}
-io=new w.IntersectionObserver(entries=>{for(const entry of entries){if(entry.isIntersecting){const el=entry.target;el.classList.add('pob68-seen');el.querySelectorAll('[data-pob68-n]').forEach(number);io.unobserve(el)}}},{threshold:.08});
-function scan(){raf=0;if(disposed)return;d.querySelectorAll(selector).forEach(el=>{if(!tracked.has(el)){tracked.add(el);el.classList.add('pob68-animated');io.observe(el)}})}
-mo=new w.MutationObserver(records=>{if(!raf&&records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.(selector)||n.querySelector?.(selector)))))raf=w.requestAnimationFrame(scan)});mo.observe(d.body,{childList:true,subtree:true});scan();
-const controller={dispose(){disposed=true;mo.disconnect();io.disconnect();if(raf)w.cancelAnimationFrame(raf)}};w.__pob68Story=controller;window.addEventListener('pagehide',()=>{if(w.__pob68Story===controller){controller.dispose();delete w.__pob68Story}},{once:true});})();
-</script>'''
-
+def pob83_tile(key, year, metrics):
+    bg,fg,_,_,title=POB83_THEME[key]
+    nums=''.join(f'<div class="sp83-item"><div class="sp83-num">{escape(value)} <span>{escape(unit)}</span></div>'
+                 f'<div class="sp83-label">{escape(label)}</div></div>' for label,value,unit in metrics)
+    date=f'Baza {year}' if key=='game' else str(year)
+    return (f'<article class="sp83-card sp83-{key}" style="--tile:{bg};--ink83:{fg}">'
+            f'{pob83_art(key,fg,year)}<div class="sp83-top">{pob83_icon(key,fg)}<span>{date}</span></div>'
+            f'<div class="sp83-name" role="heading" aria-level="2">{escape(title)}</div>'
+            f'<div class="sp83-metrics">{nums}</div></article>')
 
 def pob67_show_summary():
-    with pob_header.container(key='top_filters_summary'):
-        st.html('<div class="pob72-filter-title">Zakres danych <span>· wybierz rok</span></div>')
-        year=st.segmented_control('Rok danych rocznych',sorted(POB_FISCAL,reverse=True),default=max(POB_FISCAL),selection_mode='single',key='pob72_year',label_visibility='collapsed')
-        if year is None:
-            year=max(POB_FISCAL)
-        st.caption('Dane roczne zmieniają się wraz z wyborem roku. COFOG, dane kwartalne i gra mają osobne daty odniesienia.')
-    x=pob67_summary_data(year)
-    pob68_summary_hero(x)
-    m=lambda v:pl(v,1)
-    sign=lambda v:'negative' if v<0 else 'positive' if v>0 else ''
-    top=sorted(POB_COF_PCT_2024.items(),key=lambda z:-z[1])[:4]
-    result,_,_=sim_game_state(ANNUAL_TOTALS[2025],SPENDING_COMPONENTS[2025],INCOME_COMPONENTS[2025])
-    with st.container(key='pob67_summary'):
-        pob67_section('budget',TAB_1,f'STAN BUDŻETU · {year} · WYKONANIE',
-            'Czy dochody wystarczają na wydatki?',
-            f'Budżet pokazuje finanse, za które administracja centralna i państwo realizują swoje zadania. W {year} r. dochody pokryły {m(100*x["budget_income"]/x["budget_spend"])}% wydatków.',[
-                ('Dochody',m(x['budget_income']),'mld zł',f'{m(x["budget_income_exec"])}% planu','income'),
-                ('Wydatki',m(x['budget_spend']),'mld zł',f'{m(x["budget_spend_exec"])}% planu','spend'),
-                ('Wynik budżetu',m(x['budget_balance']),'mld zł','Dochody minus wydatki',sign(x['budget_balance']))],
-            'Źródło: MF, roczne sprawozdania z wykonania budżetu państwa. Kwoty nominalne. Nie jest to bilans całego sektora publicznego.','scale',0,'Przejdź do Stanu Budżetu',True,summary_data=x)
+    st.html(POB83_TILES_CSS)
+    years=sorted(POB_FISCAL, reverse=True)
+    remembered=st.session_state.get('pob83_home_year',years[0])
+    with pob_header:
+        left,right=st.columns([5,1],gap='small',vertical_alignment='center')
+        with left:
+            st.html('<div class="sp83-heading" role="heading" aria-level="1">Wybierz temat</div>')
+        with right:
+            year=st.selectbox('Rok danych rocznych',years,index=years.index(remembered) if remembered in years else 0,
+                              key='pob72_year',label_visibility='collapsed')
+    st.session_state.pob83_home_year=year
+    values=pob83_values(year)
+    with st.container(key='pob83_grid'):
+        for key,(stamp,metrics) in values.items():
+            with st.container(key='pob83_cell_'+key):
+                st.html(pob83_tile(key,stamp,metrics))
+                st.button(POB83_THEME[key][4], key='pob83_open_'+key, on_click=pob83_open,
+                          args=(key,year),use_container_width=True)
+    with st.expander('Źródła i daty danych',expanded=False):
+        st.markdown(f'[MF · wykonanie budżetu]({SOURCES_MF[year]}) · [GUS · finanse sektora]({POB_GUS_FISCAL_URL}) · [Eurostat · COFOG]({cofog_BROWSER_URL}) · [GUS · ludność]({POB_GUS_POP_FINAL_URL}) · [MF · dług]({POB_DEBT_MF}) · [Samorządy](https://budzetpanstwa.pl/samorzady)')
+        st.caption('Rok zmienia kwoty budżetu, podatków, sektora, długu EDP na koniec roku oraz wydatki na osobę. Wykres liniowy pokazuje relację długu EDP do PKB. Pierścień pokazuje, jaką część wydatków sektora pokrywają dochody.')
+        st.caption('Samorządy obejmują sumę zaokrąglonych danych JST w 16 województwach za 2025 r. bez konsolidacji transferów. Udziały COFOG dotyczą 2024 r. Symulator pokazuje wydatki i wynik budżetu w bieżącym scenariuszu. Punktem wyjścia jest wykonanie za 2025 r.')
+        st.caption('Rachunek jest średnią statystyczną na mieszkańca. Kwoty pokazujemy po zaokrągleniu, a wynik obliczamy przed zaokrągleniem.')
 
-        c1,c2=st.columns(2,gap='large')
-        with c1:
-            pob67_section('cofog',TAB_5,'EUROSTAT COFOG · 2024',
-                'Na co przeznaczamy publiczne pieniądze?',
-                'COFOG porządkuje wydatki według ich celu. Poniżej cztery największe funkcje w zapisanym zestawieniu, wyrażone jako odsetek PKB — nie jako odsetek wszystkich wydatków.',[
-                    (cofog_TOP[k],m(v),'% PKB','Wydatki według funkcji','') for k,v in top],
-                'Źródło: Eurostat, COFOG 2024, wbudowane zaokrąglone udziały w PKB. Pełne dziesięć funkcji i dane z API są dostępne w zakładce COFOG.','chart',1,'Odkryj pełną strukturę COFOG',summary_data=x)
-        with c2:
-            pob67_section('bill',TAB_7,f'TWÓJ RACHUNEK OD PAŃSTWA · {year}',
-                'Jak duża jest ta skala w przeliczeniu na mieszkańca?',
-                'Podzielmy wydatki całego sektora przez liczbę ludności. To statystyczna średnia, która pomaga zrozumieć skalę, ale nie jest podatkiem ani indywidualnym rachunkiem.',[
-                    ('Wydatki na mieszkańca',pl(x['per_person'],0),'zł','Na osobę rocznie','spend'),
-                    ('Dochody na mieszkańca',pl(x['income_person'],0),'zł','Na osobę rocznie','income'),
-                    ('Wydatki miesięcznie',pl(x['per_person']/12,0),'zł','Średnia na osobę',''),
-                    ('Różnica wydatków i dochodów',pl(x['gap_person'],0),'zł','Na osobę rocznie','negative' if x['gap_person']>0 else 'positive')],
-                f'Źródło: GUS, wydatki i dochody sektora oraz ludność na koniec {year} r. Liczby przeliczane tak samo jak w rachunku platformy.','wallet',4,'Sprawdź swój rachunek',summary_data=x)
-        c3,c4=st.columns(2,gap='large')
-        with c3:
-            pob67_section('debt',TAB_8,f'LICZNIK DŁUGU · {year} / 2026',
-                'Ile wynosi zadłużenie i ile kosztuje?',
-                'Dług to stan zobowiązań na określony dzień. Odsetki są rocznym kosztem finansowania i stanowią część wydatków, a nie odrębny dług.',[
-                    ('Dług publiczny EDP',m(x['debt']),'mld zł',f'31.12.{year} · {m(x["debt_gdp"])}% PKB','negative'),
-                    ('Odsetki od długu',m(x['interest']),'mld zł',f'Wykonanie {year} · D.41','negative'),
-                    ('Dług EDP · dane kwartalne','2 598,3','mld zł','30.06.2026 · wbudowana kopia MF','negative'),
-                    ('Odsetki · plan 2026',m(POB_INTEREST_MLD[2026]),'mld zł','Plan roczny, nie wykonanie','')],
-                'Źródło: GUS, MF i Eurostat. Podsumowanie pokazuje stan zapisany w aplikacji, nie licznik na żywo; w zakładce długu dostępny jest aktualizowany szacunek.','clock',5,'Otwórz Licznik długu',summary_data=x)
 
-        with c4:
-            pob67_section('game',TAB_4,'ZAPROJEKTUJ BUDŻET · SYMULACJA NA BAZIE 2025',
-                'A gdyby decyzje budżetowe należały do Ciebie?',
-                'Zmień parametry podatków lub finansowanie wybranych programów i obserwuj wynik. Poniżej bieżący scenariusz zapisany w sesji albo wartości bazowe, jeśli jeszcze nie grałeś.',[
-                    ('Saldo bazowe',m(result['wynik_baza']),'mld zł','Wykonanie 2025',sign(result['wynik_baza'])),
-                    ('Saldo Twojego projektu',m(result['wynik']),'mld zł','Scenariusz symulacji',sign(result['wynik'])),
-                    ('Zmiana salda',m(result['delta_wyniku']),'mld zł','Względem bazy',sign(result['delta_wyniku'])),
-                    ('Parametry decyzyjne',str(len(sim_game_defaults())),'','Podatki i wydatki','')],
-                'Model statyczny z istniejącego symulatora. Wynik nie jest prognozą gospodarki ani oficjalnym projektem ustawy budżetowej.','game',0,'Zagraj i zaprojektuj budżet',summary_data=x)
+POB83_CONTROLS_CSS = r"""<style>/* Obsługa kontrolek Streamlit opartych zarówno na React Aria, jak i na Base Web. */
+.stApp.stApp .st-key-pob_banner :is(.st-key-pob72_year,.st-key-pob_bill_year) .react-aria-ComboBox [role="group"]{
+ border:1px solid __YEARBORDER__!important;border-radius:10px!important;background:__YEARBG__!important;color:__YEARTEXT__!important}
+.stApp.stApp .st-key-pob_banner :is(.st-key-pob72_year,.st-key-pob_bill_year) .react-aria-ComboBox [role="group"] :is(button,input,svg){
+ color:__YEARTEXT__!important;background:transparent!important}
+.stApp.stApp .st-key-pob_banner :is(.st-key-pob72_year,.st-key-pob_bill_year) .react-aria-ComboBox input{font-size:15px!important;font-weight:650!important;padding-inline:12px 0!important;min-width:0!important}
+.stApp.stApp .st-key-pob_banner :is(.st-key-pob72_year,.st-key-pob_bill_year) .react-aria-ComboBox [role="group"]:focus-within{outline:2px solid #6187D5!important}
+@media(max-width:900px){
+ .stApp.stApp .st-key-pob_banner .st-key-pob_brandbar [data-testid="stHorizontalBlock"]{row-gap:15px!important}
+ .stApp.stApp .st-key-pob_banner .st-key-pob_brandbar .nav-brand .pob-brand-lockup{width:min(166px,100%)!important}
+}
+@media(max-width:600px){.stApp.stApp .st-key-pob_banner .st-key-pob_brandbar .nav-brand{padding-bottom:10px!important}}
+</style>"""
+_pob83_dark = P['scheme']=='dark'
+st.html(POB83_CONTROLS_CSS.replace('__YEARBG__','#223249' if _pob83_dark else '#FFFFFF')
+        .replace('__YEARBORDER__','#40516C' if _pob83_dark else '#DDE2EB')
+        .replace('__YEARTEXT__','#F8FAFC' if _pob83_dark else '#23173D'))
+POB83_TILES_CSS = (POB83_TILES_CSS.replace('__SPCANVAS__','#0B1220' if _pob83_dark else '#FBF9FF')
+                    .replace('__SPTEXT__','#F8FAFC' if _pob83_dark else '#23173D'))
 
-        with st.expander('Źródła i daty danych',expanded=False):
-            st.markdown(f'[MF · wykonanie budżetu]({SOURCES_MF[year]}) · [GUS · finanse sektora]({POB_GUS_FISCAL_URL}) · [Eurostat · COFOG]({cofog_BROWSER_URL}) · [GUS · ludność]({POB_GUS_POP_FINAL_URL}) · [MF · dług]({POB_DEBT_MF}) · [Eurostat · odsetki]({POB_INTEREST_SOURCE})')
-            st.caption('Podsumowanie korzysta z danych zapisanych w platformie. Nie łączy różnych zakresów instytucjonalnych ani okresów w jedną sumę. Otwórz właściwy moduł, aby poznać pełną metodologię, szczegóły i dostępne aktualizacje.')
-        with st.container(key='pob68_story_animation'):
-            components.html(POB68_ANIMATION_HTML,height=0,scrolling=False)
-
+if st.session_state.current_tab != TAB_SUMMARY:
+    pob83_nav()
 
 _tab65=st.session_state.current_tab
 if _tab65 == TAB_SUMMARY:
@@ -5375,6 +5549,14 @@ elif _tab65 in POB65_OUTLINE:
 else:
     with st.container(key='pob65_full_'+('game' if _tab65==TAB_4 else 'map')):
         pob65_render_page()
+
+# Skrót z kafelka Podatki. Nie zmieniaj pozycji przy kolejnych zmianach filtrów.
+if st.session_state.current_tab==TAB_1 and st.session_state.pop('pob83_jump_tax',False):
+    components.html('''<script>(()=>{let d;try{d=parent.document}catch(e){return}let n=0;
+        function seek(){let t=d.getElementById("pob65-budget-income");
+            if(t){t.scrollIntoView({block:"start",behavior:"instant"});return}
+            if(++n<60)setTimeout(seek,70)}
+        setTimeout(seek,160)})()</script>''',height=0,scrolling=False)
 
 # Znacznik gotowości raportu: film może zacząć wcześniej, lecz raport odsłania się dopiero po zakończeniu filmu i gotowości strony.
 if _pob_intro_emitted:
